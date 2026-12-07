@@ -244,3 +244,57 @@ def aplicar_veto_vocativo_y_eviccion(
             ctx.pov_actual_id = None
 
     return linea_reconstruida, personaje_final
+
+
+_RE_VERBO_MENTAL_ACOT = re.compile(
+    r'\b(?:pens[oó]|sospechaba|reflexion[oó]|medit[oó]|cavil[oó]|se\s+dijo|se\s+pregunt[oó]|'
+    r'consider[oó]|concluy[oó]|dedujo|imagin[oó]|record[oó])\b',
+    re.IGNORECASE,
+)
+
+
+def normalizar_linea_dialogo_comillas(
+    linea_sin_marc: str,
+    tag_pre: str,
+    regex_verbos_acotacion: re.Pattern,
+    regex_verbos_percepcion: re.Pattern,
+    es_texto_acotacion_fn: Callable[[str], bool],
+) -> Optional[str]:
+    """Normaliza parlamentos con comillas + acotación (`«...» —verbo`) o parlamentos autónomos."""
+    pref = f"—{tag_pre} " if tag_pre else "—"
+    m_em = re.match(
+        r'^(?:—|--)?\s*(?:[“"«]([^”"»\n]+)[”"»]|([A-ZÁÉÍÓÚÑ][^—\n]+?))\s*,?\s*—\s*([^\n]+)$',
+        linea_sin_marc,
+    )
+    if m_em:
+        v_acot = m_em.group(3).strip()
+        if (
+            (regex_verbos_acotacion.search(v_acot) or es_texto_acotacion_fn(v_acot))
+            and not regex_verbos_percepcion.search(v_acot)
+            and not _RE_VERBO_MENTAL_ACOT.search(v_acot)
+        ):
+            contenido = (m_em.group(1) or m_em.group(2)).strip()
+            return f"{pref}{contenido} —{v_acot}"
+
+    m_coma = re.match(r'^[“"«]([^”"»\n]+)[”"»]\s*,\s*([a-záéíóúñ][^\n]+)$', linea_sin_marc)
+    if m_coma:
+        v_acot = m_coma.group(2).strip()
+        if (
+            (regex_verbos_acotacion.search(v_acot) or es_texto_acotacion_fn(v_acot))
+            and not regex_verbos_percepcion.search(v_acot)
+            and not _RE_VERBO_MENTAL_ACOT.search(v_acot)
+        ):
+            return f"{pref}{m_coma.group(1).strip()} —{v_acot}"
+
+    if tag_pre and (m_q := re.match(r'^[“"«]([^”"»\n]+)[”"»]\s*([.!?]?)$', linea_sin_marc)):
+        return f"—{tag_pre} {m_q.group(1).strip()}{m_q.group(2)}"
+
+    m_full = re.match(r'^«([^«»\n]+)»\s*([.!?]?)$', linea_sin_marc)
+    if m_full:
+        contenido = m_full.group(1).strip()
+        punct = m_full.group(2)
+        termina_oracion = contenido.endswith((".", "!", "?", "…")) or punct in (".", "!", "?")
+        if len(contenido.split()) >= 5 and termina_oracion:
+            return f"—{contenido}{punct}"
+
+    return None

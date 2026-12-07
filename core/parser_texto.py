@@ -13,7 +13,7 @@ from core.nlp_pensamientos_y_cajas import GestorPensamientosYCajasNLP
 
 from core.parser_bloques_estructurales import EstadoLoopCapitulo, ProcesadorBloquesEstructurales
 from core.parser_dialogo_acotacion import ResolvedorAcotaciones
-from core.parser_dialogo_atribucion import es_item_lista_no_dialogo
+from core.parser_dialogo_atribucion import es_item_lista_no_dialogo, normalizar_linea_dialogo_comillas
 from core.parser_dialogo_linea import ProcesadorLineaDialogo
 from core.parser_entidades_badges import GestorEntidadesBadges
 from core.parser_formato_epico import FormateadorEpico
@@ -211,15 +211,15 @@ class ParserTexto:
                 es_linea_dialogo = False
 
             if not es_linea_dialogo:
-                m_pseudo = re.match(r'^(?:—|--)?\s*(?:[“"«]([^”"»\n]+)[”"»]|([A-ZÁÉÍÓÚ][^—\n]+?))\s*—\s*([a-záéíóúñA-ZÁÉÍÓÚ\s,]+[.!?]?)$', linea_sin_marc)
-                if m_pseudo:
-                    v_acot = m_pseudo.group(3).strip()
-                    if (self._regex_verbos_acotacion.search(v_acot) or self.dialogo_nlp.es_texto_acotacion(v_acot)) and not self._regex_verbos_percepcion.search(v_acot):
-                        contenido = (m_pseudo.group(1) or m_pseudo.group(2)).strip()
-                        linea = f"—{tag_pre} {contenido} —{v_acot}" if tag_pre else f"—{contenido} —{v_acot}"
-                        es_linea_dialogo = True
-                elif tag_pre and (m_cita_q := re.match(r'^[“"«]([^”"»\n]+)[”"»]\s*([.!?]?)$', linea_sin_marc)):
-                    linea = f"—{tag_pre} {m_cita_q.group(1).strip()}{m_cita_q.group(2)}"
+                linea_q = normalizar_linea_dialogo_comillas(
+                    linea_sin_marc,
+                    tag_pre,
+                    self._regex_verbos_acotacion,
+                    self._regex_verbos_percepcion,
+                    self.dialogo_nlp.es_texto_acotacion,
+                )
+                if linea_q is not None:
+                    linea = linea_q
                     es_linea_dialogo = True
                 else:
                     linea = re.sub(r'⟦H:[^⟧]+⟧\s*', '', linea)

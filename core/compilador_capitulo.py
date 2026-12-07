@@ -13,6 +13,7 @@ from core.compilacion_resultado import (
     actualizar_navegacion_vecinos_atomico,
     construir_diagnostico_motor,
 )
+from core.gestor_ia_orquestador import resetear_estado_traduccion_hilo
 from core.motor_efectos import MotorEfectos
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_texto import ParserTexto
@@ -79,6 +80,7 @@ def ejecutar_compilacion_capitulo(
 
     t_s1 = audit.elapsed_ms() if aud_on else 0.0
     es_ingles = MotorTraduccionLiteraria.detectar_idioma(texto_crudo) == "en"
+    resetear_estado_traduccion_hilo(engine.gestor_ia, es_ingles=es_ingles)
     audit.establecer_contexto("en" if es_ingles else "es", "bilingue" if es_ingles else "monolingue")
     es_cache_hit = False
     cache_key = ""

@@ -100,6 +100,20 @@ def _construir_reporte_trad(
     }
 
 
+def resetear_estado_traduccion_hilo(gestor: Any, es_ingles: bool) -> None:
+    """Limpia estado thread-local previo entre compilaciones `en -> es` sobre un mismo motor."""
+    if gestor is None:
+        return
+    gestor.ultimo_cache_schema_version = None
+    gestor.ultimo_cache_schema_stale = False
+    if es_ingles:
+        gestor.ultimo_reporte_traduccion = {}
+    else:
+        gestor.ultimo_reporte_traduccion = _construir_reporte_trad(
+            "nativo_espanol", False, False, "", None, False, "100% Nativo (Español)",
+        )
+
+
 def ejecutar_corutina_sync(coro: Coroutine[Any, Any, Any]) -> Any:
     """
     Ejecuta una corrutina desde código síncrono sin capturar RuntimeError del cuerpo de la corrutina.

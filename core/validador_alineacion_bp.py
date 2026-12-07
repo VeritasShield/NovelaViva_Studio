@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, List, Optional, Set
 
 from core.auditoria_hooks import resumen_texto
 from core.nlp_lexico_dialogo import VERBOS_GESTO_REACCION
+from core.parser_dialogo_atribucion import es_item_lista_no_dialogo
 from core.repositorio_global import repositorio_global
 from core.validador_blueprint import SegmentoOrigen
 
@@ -103,6 +104,9 @@ def alinear_y_corregir_traduccion(
             lineas_pre.append(l_strip)
             continue
         if l_clean.startswith(("—", "--")):
+            if not _RE_MARCADOR_HABLANTE.search(l_strip) and es_item_lista_no_dialogo(l_clean):
+                lineas_pre.append(l_strip)
+                continue
             m_narr = re.search(
                 r'^(?:—|--)\s*(?:(?i:Haa\.\.\.|Uff|Ah\.\.\.))?\s*(?:—|--)\s*([A-ZÁÉÍÓÚ][a-záéíóúñ]+\s+(?i:se\s+esforz[oó]).*?)(?:—|--)\.?$',
                 l_strip,
@@ -115,6 +119,8 @@ def alinear_y_corregir_traduccion(
                     audit.registrar_decision_validador("validador_doble_check", "narrativa_raya_alucinada", idx_l, "modificado", l_strip[:80], narr_pura[:80], "Raya alucinada removida")
                 lineas_pre.append(narr_pura)
                 continue
+            indices_dialogo.add(len(lineas_pre))
+        elif re.match(r'^«[^»\n]+»\s*,?\s*—\s*\S+', l_clean):
             indices_dialogo.add(len(lineas_pre))
         lineas_pre.append(l_strip)
 

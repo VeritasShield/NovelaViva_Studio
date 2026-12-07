@@ -91,9 +91,9 @@ def convertir_comillas_a_rayas(texto: str) -> str:
             lineas_convertidas.append(f"{narracion}\n\n—{habla}")
             continue
 
-        # Regla 1: Diálogo seguido de acotación
+        # Regla 1: Diálogo seguido de acotación (con o sin raya antes del verbo)
         m_acot_final = re.match(
-            r'^[“"”«]\s*([^”"“»\n]+?)\s*[,]?\s*[”"“»]\s*,?\s*([a-zA-ZáéíóúñÁÉÍÓÚÑ]+.*)$',
+            r'^[“"”«]\s*([^”"“»\n]+?)\s*[,]?\s*[”"“»]\s*,?\s*(?:—\s*)?([a-zA-ZáéíóúñÁÉÍÓÚÑ]+.*)$',
             linea_limpia
         )
         if m_acot_final:
@@ -113,7 +113,8 @@ def convertir_comillas_a_rayas(texto: str) -> str:
                 r'dijo|pregunt[oó]|respondi[oó]|exclam[oó]|murmur[oó]|susurr[oó]|suspir[oó]|grit[oó]|coment[oó]|'
                 r'remarc[oó]|refunfuñ[oó]|prometi[oó]|inquir[ií][oó]|declar[oó]|añadi[oó]|continu[oó]|'
                 r'proclam[oó]|profiri[oó]|rugi[oó]|bram[oó]|sise[oó]|jade[oó]|resopl[oó]|buf[oó]|'
-                r'reprendi[oó]|regañ[oó]|amonest[oó])\b',
+                r'reprendi[oó]|regañ[oó]|amonest[oó]|asinti[oó]|agreg[oó]|sonri[oó]|confes[oó]|'
+                r'contest[oó]|replic[oó]|objet[oó]|advirti[oó]|explic[oó]|asegur[oó]|confirm[oó]|brome[oó]|neg[oó])\b',
                 acotacion,
                 re.IGNORECASE
             )) and not tiene_modificador_interno
