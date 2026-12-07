@@ -23,9 +23,10 @@ def desempaquetar_dialogos_multiples(texto: str) -> str:
     if not texto:
         return ""
 
-    texto = re.sub(r'(?<=[.!?])\s+([A-ZÁÉÍÓÚ][^.\n]+:\s*(?:⟦[HP]:|—))', r'\n\n\1', texto)
-    texto = re.sub(r'(?<=:)\s+(?=⟦[HP]:|—)', r'\n\n', texto)
-    texto = re.sub(r'([.!?»”"])\s+(?=⟦[HP]:)', r'\1\n\n', texto)
+    pat_tag_apertura = r'(?:⟦H:[^⟧]+⟧\s*(?:—|--|[«“"])|⟦P:[^⟧|]+\|)'
+    texto = re.sub(rf'(?<=[.!?])\s+([A-ZÁÉÍÓÚ][^.\n]+:\s*(?:{pat_tag_apertura}|—))', r'\n\n\1', texto)
+    texto = re.sub(rf'(?<=:)\s+(?={pat_tag_apertura}|—)', r'\n\n', texto)
+    texto = re.sub(rf'([.!?»”"])\s+(?={pat_tag_apertura})', r'\1\n\n', texto)
     texto = re.sub(r'(?<=[.!?])\s+(?=(?:Como\s+era\s+su\s+rutina|Mientras\s+tanto|Por\s+su\s+parte|Por\s+otro\s+lado|En\s+cambio)\b)', r'\n\n', texto)
 
     parrafos = texto.split("\n\n")

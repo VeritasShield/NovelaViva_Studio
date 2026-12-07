@@ -12,7 +12,7 @@ from core.parser_modelos import (
     PATRON_MODIFICADOR_INTERNO_TEXTO, PATRON_PENSAMIENTO_PUNTUADO, PATRON_SALIDA_SALA,
     PATRON_VERBOS_ACCION_NARRATIVA, PATRON_VOCAL_RESCUE, detectar_clase_elemental_escritura
 )
-from core.parser_pensamiento_cierre import procesar_cierre_penso_dual
+from core.parser_pensamiento_cierre import detectar_cita_efimera_sola, evaluar_corte_escena_tras_pensamiento, procesar_cierre_penso_dual
 from core.parser_sincronizador_pov import SincronizadorCognitivoPOV
 
 logger = logging.getLogger("NovelaViva.ParserNarrativaPensamientos")
@@ -25,12 +25,7 @@ class ProcesadorNarrativaPensamientos:
         self.sincronizador_pov = SincronizadorCognitivoPOV(ctx)
 
     def procesar_parrafo_narrativo(
-        self,
-        linea: str,
-        idx: int,
-        lineas: List[str],
-        elementos: List[ElementoTexto],
-        estado: EstadoLoopCapitulo
+        self, linea: str, idx: int, lineas: List[str], elementos: List[ElementoTexto], estado: EstadoLoopCapitulo
     ) -> int:
         """Procesa un párrafo narrativo evaluando monólogos interiores, leyes cognitivas y Regla 5B."""
         aud = getattr(self.ctx, "audit", None)
@@ -78,8 +73,7 @@ class ProcesadorNarrativaPensamientos:
         contexto_8p = " ".join(e.contenido_raw for e in elementos[-8:]) if elementos else ""
         css_el, icono_el = detectar_clase_elemental_escritura(linea + " " + contexto_8p)
 
-        es_intro_efim = bool(elementos and elementos[-1].tipo == "parrafo" and re.search(r'\b(?:manchas?|gotas?|humedad|sangre|tinta|cenizas?|runas?|stains?|drops?|moisture)\b[^:\n]*:\s*$', elementos[-1].contenido_raw, re.IGNORECASE))
-        m_efimera_sola = re.match(r'^«([^»\n]+)»\.?$', linea.strip()) if es_intro_efim else re.match(r'^«(S[íi]\.?|Yes\.?|No\.?|\.\.\.|…)»\.?$', linea.strip(), re.IGNORECASE)
+        es_intro_efim, m_efimera_sola = detectar_cita_efimera_sola(linea, elementos)
         if m_efimera_sola:
             cls_extra = f" {css_el}" if (css_el and css_el != "fx-escritura-agua") else ""
             html_efim = f'<div class="fx-escritura-efimera{cls_extra}"><span class="efimera-gota">{icono_el}</span> «{m_efimera_sola.group(1).strip()}»</div>'
@@ -251,14 +245,15 @@ class ProcesadorNarrativaPensamientos:
             txt_tras = parrafo_em[m_split.start(2):].strip()
             if not re.match(r'^(?:mientras|aunque|cuando|donde|antes\s+de|despu[eé]s\s+de|al\s+\w+(?:ar|er|ir))\b', txt_tras, re.IGNORECASE) and len(txt_tras.split()) >= 2:
                 p_pens = parrafo_em[:m_split.start(2)].strip()
-                elem_pens = ElementoTexto(tipo="parrafo", contenido_raw=linea, contenido_html=f'<p>{p_pens}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo})
+                raw_pens = re.sub(r'<span[^>]*thought-badge[^>]*>.*?</span>\s*', '', p_pens).strip()
+                elem_pens = ElementoTexto(tipo="parrafo", contenido_raw=raw_pens, contenido_html=f'<p>{p_pens}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo})
                 marcar_pov_elem(elem_pens, self.ctx, pov_antes, gemini_tag_raw=p_tag_raw, gemini_tag_resuelto=p_tag_resuelto, pensador_id_final=pensador_parrafo, origen_atribucion=OrigenAtribucion.GEMINI_TAG if p_tag_resuelto else (OrigenAtribucion.SOLILOQUIO_POV if pensador_parrafo else OrigenAtribucion.SIN_ATRIBUIR))
                 elementos.append(elem_pens)
                 self.ctx.ultimo_elemento_narrativo = elem_pens
                 estado.total_parrafos_emitidos += 1
 
-                sujs_tras = [p for _, _, _, p, es_o in self.ctx.dialogo_nlp.buscar_menciones_personajes(txt_tras) if not es_o]
-                if sujs_tras and pensador_parrafo and sujs_tras[0] != pensador_parrafo:
+                sujs_tras, corte_escena_tras = evaluar_corte_escena_tras_pensamiento(self.ctx, txt_tras, pensador_parrafo)
+                if corte_escena_tras:
                     elementos.append(ElementoTexto(tipo="separador", contenido_raw="***", contenido_html='<div class="separador-escena">✦ ✦ ✦</div>'))
                     self.ctx.reiniciar_cola_ping_pong(reset_interlocutores=True)
                 if len(set(sujs_tras)) == 1:

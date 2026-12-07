@@ -21,6 +21,11 @@ _RE_LINEA_PENSAMIENTO_LEGACY = re.compile(
     r'^\s*(?:\d+\.\s*)?PENSAMIENTOS\s+INTERNOS\s*\(<em>\)[^\n]*$',
     re.IGNORECASE,
 )
+_RE_LINEA_LEGACY_DUPLICADA = re.compile(
+    r'^\s*(?:\d+\.\s*)?(?:DI[ÁA]LOGOS\s+Y\s+ATRIBUCI[ÓO]N\b|NOTAS\s+DEL\s+EDITOR\b|FIDELIDAD\s+ESTRUCTURAL\b)[^\n]*$',
+    re.IGNORECASE,
+)
+_RE_REGLAS_CABECERA = re.compile(r'^\s*REGLAS\s+OBLIGATORIAS\s+DE\s+SALIDA\s*:\s*$', re.IGNORECASE)
 
 
 def _limpiar_texto_breve(texto: Any, max_chars: int = 60) -> str:
@@ -31,19 +36,32 @@ def _limpiar_texto_breve(texto: Any, max_chars: int = 60) -> str:
 
 
 def sanitizar_template_prompt_traduccion(prompt_template: str) -> str:
-    """Depura directivas legadas (<figure>/<svg>, <em> global) y placeholders sin mutar config.json."""
+    """Depura directivas legadas duplicadas (<figure>/<svg>, <em>, placeholders) y renumera reglas base."""
     if not prompt_template or not isinstance(prompt_template, str):
         return ""
     lineas_depuradas: List[str] = []
+    num_regla = 0
     for linea in prompt_template.splitlines():
-        if _RE_LINEA_VINETA_LEGACY.search(linea) or _RE_LINEA_PENSAMIENTO_LEGACY.search(linea):
+        if (
+            _RE_LINEA_VINETA_LEGACY.search(linea)
+            or _RE_LINEA_PENSAMIENTO_LEGACY.search(linea)
+            or _RE_LINEA_LEGACY_DUPLICADA.search(linea)
+        ):
             continue
         if re.search(r'^\s*Texto\s+a\s+traducir\s*:\s*$', linea, re.IGNORECASE):
             continue
-        limpia = re.sub(r'\{glosario\}|\{texto\}', '', linea)
+        limpia = re.sub(r'\b(el\s+glosario)\s+\{glosario\}', r'\1 estructurado', linea, flags=re.IGNORECASE)
+        limpia = re.sub(r'\bseg[úu]n\s*\{glosario\}', 'según el glosario estructurado', limpia, flags=re.IGNORECASE)
+        limpia = re.sub(r'\{glosario\}', 'el glosario estructurado', limpia) if re.search(r'\S+\s+\{glosario\}', limpia) else re.sub(r'\{glosario\}', '', limpia)
+        limpia = re.sub(r'\{texto\}', '', limpia)
         limpia = re.sub(r'\s+siguiendo\s+ESTRICTAMENTE\s+el\s+glosario\s+de\s+personajes\s+registrados\s*:\s*$', '.', limpia, flags=re.IGNORECASE)
-        if limpia.strip():
-            lineas_depuradas.append(limpia.rstrip())
+        limpia = re.sub(r'\s{2,}(?=[.,;:])', '', limpia).rstrip()
+        if not limpia.strip():
+            continue
+        if not _RE_REGLAS_CABECERA.match(limpia) and re.match(r'^\s*\d+\.\s+', limpia):
+            num_regla += 1
+            limpia = re.sub(r'^\s*\d+\.', f'{num_regla}.', limpia, count=1)
+        lineas_depuradas.append(limpia)
     return re.sub(r'\n{3,}', '\n\n', "\n".join(lineas_depuradas)).strip()
 
 

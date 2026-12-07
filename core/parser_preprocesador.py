@@ -112,6 +112,37 @@ def _formatear_fx_dinamico_match(m: re.Match) -> str:
     return f'<span class="fx-dinamico {css_cls}">{escapar_html(m.group("text"))}</span>'
 
 
+_RE_LINEA_DIALOGO_TAG = re.compile(r'^(?:⟦H:[^⟧]+⟧\s*)*(?:—|--|[«“"])')
+_RE_TAG_H_NO_DIALOGO = re.compile(r'⟦H:[^⟧]+⟧(?![ \t]*(?:—|--|[«“"]))\s*')
+
+
+def _purgar_tags_h_narrativos(texto: str, audit: Optional[Any] = None) -> str:
+    """Elimina tags ⟦H:...⟧ incrustados en prosa no dialogal preservando intactos los diálogos (incl. mid-acotación)."""
+    if not texto or "⟦H:" not in texto:
+        return texto
+    purgados = 0
+    lineas_out = []
+    for linea in texto.splitlines():
+        s = linea.lstrip()
+        if not s or "⟦H:" not in s or _RE_LINEA_DIALOGO_TAG.match(s):
+            lineas_out.append(linea)
+            continue
+        nueva, n = _RE_TAG_H_NO_DIALOGO.subn("", linea)
+        purgados += n
+        lineas_out.append(nueva.strip() if n else linea)
+    if purgados > 0 and audit and getattr(audit, "habilitado", False):
+        audit.registrar_decision_validador(
+            "parser_preprocesamiento",
+            "purga_tag_h_narrativo",
+            0,
+            "eliminado",
+            f"tags_h_narrativos={purgados}",
+            "",
+            f"{purgados} tag(s) ⟦H:...⟧ eliminados de líneas no dialogales",
+        )
+    return "\n".join(lineas_out)
+
+
 def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     """Segmenta, traduce si es inglés, pre-sanitiza una vez y extrae propuestas/FX sin duplicidad."""
     audit = getattr(ctx, "audit", None)
@@ -129,6 +160,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
             audit=audit,
         )
     texto_segmentado = sanitizar_rayas_espurias_y_asteriscos(texto_segmentado)
+    texto_segmentado = _purgar_tags_h_narrativos(texto_segmentado, audit=audit)
     texto_segmentado = SanitizadorLiterario.convertir_introduccion_a_inciso(texto_segmentado)
     texto_segmentado = re.sub(r'—:\s*(?=[¡¿A-ZÁÉÍÓÚ])', ':\n\n—', texto_segmentado)
 

@@ -51,6 +51,18 @@ PATRON_IDIOMAS_SOMATICOS_BLOQUEADOS = re.compile(
     re.IGNORECASE
 )
 
+# SSOT: Verbos transitivos cuyo complemento directo es una parte somática ('constriñendo el alma de X')
+PATRON_VERBO_TRANSITIVO_SOMATICO = re.compile(
+    r'\b(?:constriñendo|constriñ[oó]|atacando|atac[oó]|rodeando|rode[oó]|sujetando|sujet[oó]|'
+    r'golpeando|golpe[oó]|atravesando|atraves[oó]|mirando|mir[oó]|observando|observ[oó]|'
+    r'tocando|toc[oó]|viendo|vio|destruyendo|destruy[oó]|devorando|devor[oó]|aplastando|aplast[oó]|'
+    r'aferrando|aferr[oó]|envolviendo|envolvi[oó]|capturando|captur[oó]|sellando|sell[oó]|'
+    r'desgarrando|desgarr[oó]|consumiendo|consumi[oó]|perforando|perfor[oó]|'
+    r'constricting|attacking|surrounding|gripping|piercing|watching|crushing|devouring)\s+'
+    r'(?:el|la|los|las|su|sus|un|una|the)\s*$',
+    re.IGNORECASE,
+)
+
 PREPOSICIONES_OBJETO: Set[str] = {
     "a", "al", "hacia", "contra", "de", "del", "at", "to", "towards", "unto", "against", "of"
 }

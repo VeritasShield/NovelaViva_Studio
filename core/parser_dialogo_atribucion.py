@@ -90,10 +90,11 @@ def aplicar_fallback_atribucion(
     # 1. Lookahead directo (excluye líneas de diálogo o introducciones ':')
     if linea_siguiente:
         sig_limpia = linea_siguiente.strip()
-        if not sig_limpia.endswith(":") and not sig_limpia.startswith(("—", "--", "⟦H:")):
-            menciones_sig = ctx.dialogo_nlp.buscar_menciones_personajes(sig_limpia)
+        sig_sin_tag = re.sub(r'^(?:⟦[HP]:[^⟧]+⟧\s*)+', '', sig_limpia).strip()
+        if sig_sin_tag and not sig_sin_tag.endswith(":") and not sig_sin_tag.startswith(("—", "--", "«", "“", '"')):
+            menciones_sig = ctx.dialogo_nlp.buscar_menciones_personajes(sig_sin_tag)
             sujetos_sig = [s_pid for _, _, _, s_pid, es_obj in menciones_sig if not es_obj]
-            if sujetos_sig and (_PATRON_ACCION_SIGUIENTE.search(sig_limpia) or ctx.dialogo_nlp.re_verbo_habla.search(sig_limpia)):
+            if sujetos_sig and (_PATRON_ACCION_SIGUIENTE.search(sig_sin_tag) or ctx.dialogo_nlp.re_verbo_habla.search(sig_sin_tag)):
                 personaje_final = sujetos_sig[0]
                 ctx._ultimo_origen_fallback = OrigenAtribucion.LOOKAHEAD
                 return adjuntar_badge_fn(personaje_final, tokens, linea_reconstruida, "dijo"), personaje_final

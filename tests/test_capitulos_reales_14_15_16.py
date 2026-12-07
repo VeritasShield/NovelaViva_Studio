@@ -75,7 +75,11 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     txt_adm = _texto_limpio(nodos[idx_adm])
     assert "[ 💭 Ji Zhixiu ]" in txt_adm
     assert idx_adm + 1 < len(nodos)
-    assert "Lin Jie estaba enderezando" in _texto_limpio(nodos[idx_adm + 1])
+    idx_sig = idx_adm + 1
+    if idx_sig < len(nodos) and "separador-escena" in (nodos[idx_sig].get("class") or []):
+        idx_sig += 1
+    assert idx_sig < len(nodos)
+    assert "Lin Jie estaba enderezando" in _texto_limpio(nodos[idx_sig])
     assert len(datos["soup"].find_all(class_="separador-escena")) >= 1
 
     # 4. Pensamiento interno de Ji Zhixiu sobre el sello de Haywood

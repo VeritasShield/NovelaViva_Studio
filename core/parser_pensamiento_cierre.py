@@ -3,11 +3,65 @@ core/parser_pensamiento_cierre.py - Resolución de cláusulas trailing de pensam
 """
 
 import re
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 from core.auditoria_hooks import marcar_pov_elem
 from core.auditoria_traza import OrigenAtribucion
 from core.parser_modelos import ElementoTexto
+
+_RE_SUPERFICIE_EFIMERA = re.compile(
+    r'\b(?:manchas?|gotas?|humedad|sangre|tinta|cenizas?|runas?|stains?|drops?|moisture)\b',
+    re.IGNORECASE,
+)
+_RE_TRANSICION_ESCENA_TRAS = re.compile(
+    r'^(?:Mientras\s+tanto|Por\s+otro\s+lado|Por\s+otra\s+parte|Por\s+su\s+parte|'
+    r'Al\s+mismo\s+tiempo|En\s+otro\s+lugar|Poco\s+despu[eé]s)\b',
+    re.IGNORECASE,
+)
+_RE_CONTINUIDAD_TRAS = re.compile(
+    r'^(?:En\s+el\s+momento\s+en\s+que|En\s+ese\s+(?:momento|instante)|Justo\s+entonces|'
+    r'Al\s+(?:o[ií]r|ver|sentir|notar)|Tras\s+(?:eso|aquello)|Con\s+esa\s+(?:idea|noci[oó]n))\b',
+    re.IGNORECASE,
+)
+
+
+def detectar_cita_efimera_sola(linea: str, elementos: List[ElementoTexto]) -> Tuple[bool, Optional[re.Match]]:
+    """Detecta citas efímeras aisladas únicamente cuando existe contexto de superficie en la escena actual."""
+    es_intro_efim = bool(
+        elementos and elementos[-1].tipo == "parrafo"
+        and elementos[-1].contenido_raw.rstrip().endswith(":")
+        and _RE_SUPERFICIE_EFIMERA.search(elementos[-1].contenido_raw)
+    )
+    ctx_escena_actual: List[str] = []
+    for elem_prev in reversed(elementos[-25:]):
+        if elem_prev.tipo in ("separador", "h1", "h2"):
+            break
+        ctx_escena_actual.append(elem_prev.contenido_raw)
+    tiene_ctx_efim = es_intro_efim or bool(_RE_SUPERFICIE_EFIMERA.search(" ".join(ctx_escena_actual)))
+    m_efim = (
+        re.match(r'^«([^»\n]+)»\.?$', linea.strip())
+        if es_intro_efim
+        else (re.match(r'^«(S[íi]\.?|Yes\.?|No\.?|\.\.\.|…)»\.?$', linea.strip(), re.IGNORECASE) if tiene_ctx_efim else None)
+    )
+    return es_intro_efim, m_efim
+
+
+def evaluar_corte_escena_tras_pensamiento(
+    ctx: Any, txt_tras: str, pensador_parrafo: Optional[str]
+) -> Tuple[List[str], bool]:
+    """Filtra incapacitados y determina si la cláusula narrativa posterior constituye corte de escena."""
+    incap_tras = getattr(ctx, "personajes_incapacitados_escena", set())
+    menciones_tras = ctx.dialogo_nlp.buscar_menciones_personajes(txt_tras)
+    sujs_tras = [p for _, _, _, p, es_o in menciones_tras if not es_o and p not in incap_tras]
+    corte = bool(
+        sujs_tras and pensador_parrafo and sujs_tras[0] != pensador_parrafo
+        and not _RE_CONTINUIDAD_TRAS.match(txt_tras)
+        and (
+            _RE_TRANSICION_ESCENA_TRAS.match(txt_tras)
+            or any(ini <= 2 and p == sujs_tras[0] and not es_o for ini, _, _, p, es_o in menciones_tras)
+        )
+    )
+    return sujs_tras, corte
 
 
 def procesar_cierre_penso_dual(

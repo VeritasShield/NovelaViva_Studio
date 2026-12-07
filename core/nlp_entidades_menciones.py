@@ -8,6 +8,8 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Pattern, Set, Tuple
 
+from core.nlp_lexico_dialogo import PATRON_VERBO_TRANSITIVO_SOMATICO
+
 logger = logging.getLogger("NovelaViva.NLPEntidadesMenciones")
 
 
@@ -98,7 +100,11 @@ def es_objeto_preposicional(
             return True
 
     prefijo = texto[:inicio].rstrip().lower()
-    if re_somatico_preposicional.search(prefijo):
+    m_som = re_somatico_preposicional.search(prefijo)
+    if m_som:
+        antes_som = prefijo[:m_som.start()].rstrip()
+        if PATRON_VERBO_TRANSITIVO_SOMATICO.search(antes_som):
+            return True
         return False
 
     if re.search(
