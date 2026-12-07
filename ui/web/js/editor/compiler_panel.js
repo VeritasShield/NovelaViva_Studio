@@ -2,19 +2,81 @@
  * Chapter Compiler & X-Ray Diagnostic Ribbon Panel (ES Module).
  */
 
-import { escapeHtml, mostrarToast } from "../dom_utils.js";
+import { crearNodo, escapeHtml, limpiarNodo, mostrarToast } from "../dom_utils.js";
+import { detectarCacheStale } from "./audit_viewer_renderers.js";
 
 export class CompilerPanel {
-  constructor({ telemetry = null, onOpenFxProposals = null, onRefreshIA = null } = {}) {
+  constructor({ telemetry = null, onOpenFxProposals = null, onRefreshIA = null, onOpenAudit = null } = {}) {
     this.telemetry = telemetry;
     this.onOpenFxProposals = onOpenFxProposals;
     this.onRefreshIA = onRefreshIA;
+    this.onOpenAudit = onOpenAudit;
     this.qualityBadge = document.getElementById("compilation-quality-badge");
+    this.auditTriggerSlot = document.getElementById("audit-trigger-slot");
+    this.currentSlug = null;
+    this.currentCapitulo = null;
+    this.lastAuditTraceId = null;
+    this.lastAuditSummary = null;
   }
 
   resetear() {
+    this.currentSlug = null;
+    this.currentCapitulo = null;
+    this.lastAuditTraceId = null;
+    this.lastAuditSummary = null;
     if (this.qualityBadge) this.qualityBadge.style.display = "none";
     this.renderizarBarraDiagnostico(null);
+    this.renderizarBotonAuditoria();
+  }
+
+  actualizarContextoCapitulo(slug, capitulo) {
+    if (!slug || !capitulo) {
+      this.resetear();
+      return;
+    }
+    const cambio = slug !== this.currentSlug || capitulo !== this.currentCapitulo;
+    this.currentSlug = slug;
+    this.currentCapitulo = capitulo;
+    if (cambio) {
+      this.lastAuditTraceId = null;
+      this.lastAuditSummary = null;
+      if (this.qualityBadge) this.qualityBadge.style.display = "none";
+      this.renderizarBarraDiagnostico(null);
+    }
+    this.renderizarBotonAuditoria();
+  }
+
+  renderizarBotonAuditoria() {
+    if (!this.auditTriggerSlot) return;
+    limpiarNodo(this.auditTriggerSlot);
+    if (!this.currentSlug || !this.currentCapitulo) {
+      this.auditTriggerSlot.classList.add("hidden");
+      return;
+    }
+    this.auditTriggerSlot.classList.remove("hidden");
+    const label = this.lastAuditTraceId ? "🔬 Auditoría (Traza lista)" : "🔬 Auditoría";
+    const btn = crearNodo("button", {
+      className: "btn btn-secondary btn-sm audit-trigger-btn",
+      text: label,
+      attrs: { id: "btn-abrir-auditoria", type: "button", title: "Abrir visor de Audit Trace del capítulo" },
+      on: {
+        click: () => {
+          this.onOpenAudit?.({
+            slug: this.currentSlug,
+            capitulo: this.currentCapitulo,
+            preferredTraceId: this.lastAuditTraceId,
+          });
+        },
+      },
+    });
+    this.auditTriggerSlot.appendChild(btn);
+    if (detectarCacheStale(this.lastAuditSummary)) {
+      this.auditTriggerSlot.appendChild(crearNodo("span", {
+        className: "audit-stale-chip",
+        text: "⚠️ Caché Legada",
+        attrs: { title: "Caché de esquema legado detectada; considera recompilar con 'Forzar Re-Trad.'" },
+      }));
+    }
   }
 
   async compilar({ slug, nombre, texto, opcionesUI, onCompiled = null }) {
@@ -51,6 +113,11 @@ export class CompilerPanel {
       }
 
       const data = await res.json();
+      this.currentSlug = slug;
+      this.currentCapitulo = nombre;
+      this.lastAuditTraceId = data.audit_trace_id || null;
+      this.lastAuditSummary = data.audit_summary || null;
+
       if (data.job_id) {
         this.telemetry?.subscribe(data.job_id);
       }
@@ -59,6 +126,7 @@ export class CompilerPanel {
         this.renderizarBarraDiagnostico(data.diagnostico_motor);
       }
       this.actualizarBadgeCalidad(data);
+      this.renderizarBotonAuditoria();
 
       const toastTipo = (data.advertencias && data.advertencias.length > 0) ? "warning" : "success";
       const toastMsg = data.es_fallback

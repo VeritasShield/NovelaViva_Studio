@@ -4,6 +4,7 @@
  */
 
 import { ejecutarAccionBoton, mostrarToast } from "./dom_utils.js";
+import { AuditViewerModal } from "./editor/audit_viewer.js";
 import { CompilerPanel } from "./editor/compiler_panel.js";
 import { LiveReaderController } from "./editor/live_reader.js";
 import { WebpViewerModal } from "./editor/webp_viewer_modal.js";
@@ -22,7 +23,13 @@ export class EditorWorkbenchController {
         this.cargarCapitulo(capDestino);
       },
     });
-    this.compilerPanel = new CompilerPanel({ telemetry, onOpenFxProposals, onRefreshIA });
+    this.auditViewerModal = new AuditViewerModal();
+    this.compilerPanel = new CompilerPanel({
+      telemetry,
+      onOpenFxProposals,
+      onRefreshIA,
+      onOpenAudit: (ctx) => this.auditViewerModal.abrir(ctx),
+    });
     this.webpModal = new WebpViewerModal();
 
     this.initElements();
@@ -57,6 +64,8 @@ export class EditorWorkbenchController {
         this.inputNombreCapitulo.value = "capitulo_nuevo";
         this.rawTextarea.value = "";
         this.actualizarEstadisticas();
+        this.auditViewerModal.cerrar();
+        this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
       }
     });
 
@@ -78,6 +87,7 @@ export class EditorWorkbenchController {
     this.capituloActual = null;
     if (this.inputNombreCapitulo) this.inputNombreCapitulo.value = "";
     if (this.rawTextarea) this.rawTextarea.value = "";
+    this.auditViewerModal.cerrar();
     this.liveReaderCtrl.resetear();
     this.compilerPanel.resetear();
     this.actualizarEstadisticas();
@@ -174,6 +184,8 @@ export class EditorWorkbenchController {
         if (this.rawTextarea) this.rawTextarea.value = "";
         this.actualizarEstadisticas();
         this.liveReaderCtrl.resetear();
+        this.auditViewerModal.cerrar();
+        this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
       }
     }
     mostrarToast(`Capítulo listo para redacción: ${siguiente}`, "info");
@@ -181,6 +193,8 @@ export class EditorWorkbenchController {
 
   async cargarCapitulo(nombre) {
     this.capituloActual = nombre;
+    this.auditViewerModal.cerrar();
+    this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, nombre);
     if (this.inputNombreCapitulo) this.inputNombreCapitulo.value = nombre;
 
     let textoCargado = "";

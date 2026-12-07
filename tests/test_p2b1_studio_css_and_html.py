@@ -37,7 +37,7 @@ class TestP2B1StudioCssAndHtml(unittest.TestCase):
         self.assertIn('<script type="module" src="/js/app.js"></script>', ensamblado)
         self.assertIn('href="/global_db/estilos_base.css"', ensamblado)
 
-        for css_idx in range(1, 8):
+        for css_idx in range(1, 9):
             self.assertRegex(ensamblado, rf'href="/css/parts/0{css_idx}_[^"]+\.css"')
 
         # Modales, controles críticos y restricciones C11/C13/C14
@@ -46,6 +46,7 @@ class TestP2B1StudioCssAndHtml(unittest.TestCase):
             'id="view-workbench"',
             'id="live-reader"',
             'id="xray-diagnostic-bar"',
+            'id="audit-trigger-slot"',
             'id="translation-indicator"',
             'id="scraper-log-list"',
             'id="modal-nueva-novela"',
@@ -56,6 +57,7 @@ class TestP2B1StudioCssAndHtml(unittest.TestCase):
             'id="modal-visor-webp"',
             'id="modal-estudio-fx"',
             'id="modal-scraper"',
+            'id="modal-auditoria"',
             'id="input-max-vinetas" class="input-custom" min="0" max="10"',
             'id="input-max-notas" class="input-custom" min="0" max="5"',
             '<option value="victoriano_arcano">',
@@ -93,6 +95,7 @@ class TestP2B1StudioCssAndHtml(unittest.TestCase):
             "05_workbench.css",
             "06_modals_entities.css",
             "07_fx_webp.css",
+            "08_audit_viewer.css",
         ]
         self.assertEqual([p.name for p in sorted(parts_dir.glob("*.css"))], esperados)
 

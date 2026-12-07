@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/css/parts/05_workbench.css">
   <link rel="stylesheet" href="/css/parts/06_modals_entities.css">
   <link rel="stylesheet" href="/css/parts/07_fx_webp.css">
+  <link rel="stylesheet" href="/css/parts/08_audit_viewer.css">
 </head>
 <body>
   <!-- Barra de Navegación Superior -->
@@ -151,6 +152,7 @@
 
           <!-- Barra de Diagnóstico X-Ray del Motor Editorial -->
           <div id="xray-diagnostic-bar" class="xray-diagnostic-bar" style="display: none;"></div>
+          <div id="audit-trigger-slot" class="audit-trigger-slot hidden"></div>
 
           <!-- Controles de lectura a 60 FPS dentro del iframe sin recompilar -->
           <div class="reader-controls-bar">
@@ -226,6 +228,7 @@
   <!-- @include:partials/modal_visor_webp.html -->
   <!-- @include:partials/modal_estudio_fx.html -->
   <!-- @include:partials/modal_scraper.html -->
+  <!-- @include:partials/modal_auditoria.html -->
 
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container"></div>

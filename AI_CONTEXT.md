@@ -83,7 +83,7 @@ flowchart LR
 ## 4. Arquitectura Web Studio y Scraper (`ui/` y `scripts/`)
 
 - **Backend ASGI y Schemas:** `ui/server.py`, `ui/orchestrator.py`, `ui/web_composer.py`, `ui/schemas/` (`capitulos_schema.py`, `compilacion_schema.py`, `configuracion_schema.py`, `entidades_schema.py`, `novelas_schema.py`) y `ui/api/` (`dependencies.py`, `auditoria.py`, `novelas.py`, `novelas_metricas.py`, `novelas_portadas.py`, `capitulos.py`, `compilacion.py`, `configuracion.py`, `efectos.py`, `efectos_catalogo_data.py`, `entidades.py`, `entidades_propuestas.py`, `scraper_api.py`, `telemetry.py`).
-- **Frontend Modular (`ui/web/`, 100% Offline, Cero Bundlers):** `ui/web/index.html` + `7` parciales en `ui/web/partials/`, `7` estilos paralelos en `ui/web/css/parts/` y `21` ES Modules nativos con entrada única `<script type="module" src="/js/app.js">` en `ui/web/js/app.js`.
+- **Frontend Modular (`ui/web/`, 100% Offline, Cero Bundlers):** `ui/web/index.html` + `8` parciales en `ui/web/partials/` (incluyendo `ui/web/partials/modal_auditoria.html`), `8` estilos paralelos en `ui/web/css/parts/` (incluyendo `ui/web/css/parts/08_audit_viewer.css`) y `24` ES Modules nativos con entrada única `<script type="module" src="/js/app.js">` en `ui/web/js/app.js` (incluyendo el visor de auditoría `ui/web/js/editor/audit_viewer.js`, `ui/web/js/editor/audit_viewer_renderers.js` y `ui/web/js/editor/audit_viewer_elements.js`).
 - **Scraper Web Autónomo (`scripts/`):** `scripts/scraper.py` y `scripts/scraping/` (`cleaner.py`, `client.py`, `models.py`, `strategies.py`, `url_guard.py`, `writer.py`).
 
 ---

@@ -109,3 +109,62 @@ export async function ejecutarAccionBoton(boton, accionAsync, opciones = {}) {
     boton.innerHTML = originalHtml;
   }
 }
+
+const UNSAFE_URL_ATTRS = new Set(["href", "src", "action", "formaction"]);
+const UNSAFE_SCHEME_RE = /^\s*(?:javascript|vbscript|data\s*:\s*text\/html):/i;
+
+export function limpiarNodo(nodo) {
+  if (!nodo) return;
+  if (typeof nodo.replaceChildren === "function") {
+    nodo.replaceChildren();
+    return;
+  }
+  while (nodo.firstChild) {
+    nodo.removeChild(nodo.firstChild);
+  }
+}
+
+function appendChildSafe(parent, child) {
+  if (child === null || child === undefined || child === false) return;
+  if (Array.isArray(child)) {
+    for (const item of child) appendChildSafe(parent, item);
+    return;
+  }
+  if (typeof child === "string" || typeof child === "number") {
+    parent.appendChild(document.createTextNode(String(child)));
+    return;
+  }
+  parent.appendChild(child);
+}
+
+export function crearNodo(tag, opciones = {}, hijos = []) {
+  const el = document.createElement(tag);
+  if (opciones.className) {
+    el.className = opciones.className;
+  }
+  if (opciones.text !== undefined && opciones.text !== null) {
+    el.textContent = String(opciones.text);
+  }
+  if (opciones.dataset && typeof opciones.dataset === "object") {
+    for (const [k, v] of Object.entries(opciones.dataset)) {
+      if (v !== undefined && v !== null) el.dataset[k] = String(v);
+    }
+  }
+  if (opciones.attrs && typeof opciones.attrs === "object") {
+    for (const [k, v] of Object.entries(opciones.attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      const lowerKey = k.toLowerCase();
+      if (lowerKey.startsWith("on") || lowerKey === "srcdoc") continue;
+      const strVal = v === true ? "" : String(v);
+      if (UNSAFE_URL_ATTRS.has(lowerKey) && UNSAFE_SCHEME_RE.test(strVal)) continue;
+      el.setAttribute(k, strVal);
+    }
+  }
+  if (opciones.on && typeof opciones.on === "object") {
+    for (const [evt, fn] of Object.entries(opciones.on)) {
+      if (typeof fn === "function") el.addEventListener(evt, fn);
+    }
+  }
+  appendChildSafe(el, hijos);
+  return el;
+}

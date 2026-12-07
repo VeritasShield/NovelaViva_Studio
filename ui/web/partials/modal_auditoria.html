@@ -1,0 +1,43 @@
+<!-- Modal Visor de Auditoría de Compilación (Q1-B UI, 100% Offline & Zero-innerHTML) -->
+<div id="modal-auditoria" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+  <div class="modal-box audit-modal-box">
+    <div class="modal-header audit-modal-header">
+      <div class="audit-header-title-group">
+        <h3 id="audit-modal-title" class="modal-title">🔬 Auditoría de Compilación</h3>
+        <span id="audit-modal-chapter" class="modal-header-tag"></span>
+      </div>
+      <div class="audit-header-controls">
+        <select id="audit-run-select" class="select-custom audit-run-select" aria-label="Seleccionar ejecución de auditoría"></select>
+        <button id="btn-audit-refresh" class="btn btn-secondary btn-sm" type="button" title="Recargar trazas">↻</button>
+        <button id="btn-cerrar-modal-auditoria" class="btn btn-secondary modal-close-compact" type="button" aria-label="Cerrar auditoría">&times;</button>
+      </div>
+    </div>
+
+    <div id="audit-banner-slot" class="audit-banner-slot hidden" role="status" aria-live="polite"></div>
+
+    <div id="audit-tabs" class="audit-tabs" role="tablist" aria-label="Secciones de auditoría">
+      <button type="button" role="tab" class="audit-tab active" data-audit-tab="summary" aria-selected="true">
+        📊 Resumen
+      </button>
+      <button type="button" role="tab" class="audit-tab" data-audit-tab="pipeline" aria-selected="false">
+        ⚙️ Etapas e IA
+      </button>
+      <button type="button" role="tab" class="audit-tab" data-audit-tab="validator" aria-selected="false">
+        🛡️ Validador y DOM
+      </button>
+      <button type="button" role="tab" class="audit-tab" data-audit-tab="elements" aria-selected="false">
+        🧬 Traza Narrativa
+      </button>
+      <button type="button" role="tab" class="audit-tab" data-audit-tab="raw" aria-selected="false">
+        📄 Markdown / JSON
+      </button>
+    </div>
+
+    <div id="audit-body" class="modal-body-scroll audit-body" role="tabpanel"></div>
+
+    <div class="modal-footer modal-footer-split audit-footer">
+      <span id="audit-footer-meta" class="audit-footer-meta"></span>
+      <button id="btn-audit-footer-close" class="btn btn-secondary btn-sm" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
