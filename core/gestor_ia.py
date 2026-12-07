@@ -66,7 +66,7 @@ class GestorIA:
 
         self.provider: str = self.ia_config.get("provider", "gemini")
         gemini_cfg = self.ia_config.get("gemini", {}) if isinstance(self.ia_config.get("gemini"), dict) else {}
-        self.modelo_gemini: str = gemini_cfg.get("model") or self.ia_config.get("model", "gemini-flash-lite-latest")
+        self.modelo_gemini: str = gemini_cfg.get("model") or self.ia_config.get("model", "gemini-3.8-flash")
         self.fallback_offline: bool = bool(self.ia_config.get("fallback_to_offline", self.ia_config.get("fallback_offline", True)))
         self.circuit_breaker = CircuitBreaker(
             failure_threshold=self.ia_config.get("circuit_breaker_threshold", 3),
@@ -142,6 +142,11 @@ class GestorIA:
 
     def _obtener_modelo_gemini_valido(self) -> str:
         return obtener_modelo_gemini_valido(cfg_model=self.modelo_gemini, ia_config=self.ia_config, config=self.config)
+
+    def _obtener_modelos_fallback_gemini(self) -> Optional[List[str]]:
+        gem_cfg = self.ia_config.get("gemini", {}) if isinstance(self.ia_config, dict) else {}
+        fallbacks = gem_cfg.get("fallback_models") if isinstance(gem_cfg, dict) else None
+        return [m for m in fallbacks if isinstance(m, str)] if isinstance(fallbacks, (list, tuple)) else None
 
     async def _esperar_pacing_clave(self, clave: str, segundos: float = 4.0) -> None:
         with self._lock:
@@ -221,7 +226,10 @@ class GestorIA:
     async def async_consultar_gemini(self, prompt: str, api_key: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
         claves = self._extraer_claves_api(api_key)
         model = self._obtener_modelo_gemini_valido()
-        return await async_consultar_gemini(prompt, self.circuit_breaker, claves, model, self._pacing_claves)
+        return await async_consultar_gemini(
+            prompt, self.circuit_breaker, claves, model, self._pacing_claves,
+            fallback_models=self._obtener_modelos_fallback_gemini(),
+        )
 
     async def async_descubrir_nuevas_entidades(
         self, texto: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any], slug: Optional[str] = None
@@ -242,7 +250,8 @@ class GestorIA:
                 try:
                     res = await async_descubrir_entidades_gemini(
                         texto, conocidos, db_personajes, self.circuit_breaker, claves,
-                        self._obtener_modelo_gemini_valido(), self._pacing_claves, self.prompts
+                        self._obtener_modelo_gemini_valido(), self._pacing_claves, self.prompts,
+                        fallback_models=self._obtener_modelos_fallback_gemini(),
                     )
                     if res and slug and self.repositorio:
                         self.repositorio.guardar_entidades_cache(slug, hash_ent, [e.__dict__ for e in res])
@@ -274,6 +283,7 @@ class GestorIA:
             texto, glosario, self.circuit_breaker, claves, model, self._pacing_claves,
             self.prompts, indice_clave_actual=indice_ini, audit=audit, lote_index=lote_index,
             lotes_total=lotes_total, micro_glosario=micro_glosario, thinking_budget=thinking_budget,
+            fallback_models=self._obtener_modelos_fallback_gemini(),
         )
         with self._lock:
             self._indice_clave_actual = nuevo_idx

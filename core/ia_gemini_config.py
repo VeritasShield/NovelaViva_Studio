@@ -4,25 +4,39 @@ core/ia_gemini_config.py - Configuración de modelos, payloads y validación de 
 
 import logging
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
 PROMPT_SCHEMA_VERSION: str = "2.1"
+MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
 
-MODELOS_CASCADA_DEFECTO = [
-    "gemini-3-flash-preview",
-    "gemini-3.1-flash-lite",
-    "gemini-flash-lite-latest",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
+CATALOGO_MODELOS_GEMINI: List[Dict[str, str]] = [
+    {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (Recomendado - Free Tier)", "tier": "flash"},
+    {"id": "gemini-3.6-flash", "label": "Gemini 3.6 Flash (Fallback - Free Tier)", "tier": "flash"},
+    {"id": "gemini-3-flash-preview", "label": "Gemini 3 Flash Preview", "tier": "flash"},
+    {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "tier": "flash"},
+    {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite", "tier": "lite"},
+    {"id": "gemini-flash-lite-latest", "label": "Gemini Flash-Lite Latest (Lite)", "tier": "lite"},
+    {"id": "gemini-2.0-flash", "label": "Gemini 2.0 Flash", "tier": "flash"},
 ]
 
+MODELOS_CASCADA_DEFECTO = [item["id"] for item in CATALOGO_MODELOS_GEMINI]
+
 MODELOS_CON_THINKING_ZERO = {
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
     "gemini-3-flash-preview",
     "gemini-3.1-flash-lite",
     "gemini-2.5-flash",
 }
+
+MODELOS_GEMINI_LEGACY_PERMITIDOS = {
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+}
+
+MODELOS_GEMINI_PERMITIDOS = set(MODELOS_CASCADA_DEFECTO) | MODELOS_GEMINI_LEGACY_PERMITIDOS
 
 SAFETY_SETTINGS_BLOCK_NONE = [
     {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE"},
@@ -46,6 +60,14 @@ REGLAS_MARCADORES_TRADUCCION = (
 )
 
 
+def es_modelo_gemini_valido(modelo: Optional[str]) -> bool:
+    """Indica si el identificador corresponde a un modelo Gemini soportado."""
+    if not modelo or not isinstance(modelo, str):
+        return False
+    limpio = modelo.strip()
+    return limpio.startswith("gemini-") and limpio in MODELOS_GEMINI_PERMITIDOS
+
+
 def obtener_modelo_gemini_valido(
     cfg_model: Optional[str] = None,
     ia_config: Optional[Dict[str, Any]] = None,
@@ -58,19 +80,39 @@ def obtener_modelo_gemini_valido(
             gemini_cfg = ia_config.get("gemini", {})
         if not gemini_cfg and isinstance(config, dict):
             gemini_cfg = config.get("gemini", {})
-        cfg_model = gemini_cfg.get("model", "gemini-3-flash-preview")
+        cfg_model = gemini_cfg.get("model", MODELO_GEMINI_DEFECTO)
 
     if not cfg_model or not isinstance(cfg_model, str):
-        return "gemini-3-flash-preview"
+        return MODELO_GEMINI_DEFECTO
 
     modelo_limpio = cfg_model.strip()
-    modelos_permitidos = set(MODELOS_CASCADA_DEFECTO) | {
-        "gemini-2.0-flash-lite",
-        "gemini-1.5-flash",
-    }
-    if not modelo_limpio.startswith("gemini-") or modelo_limpio not in modelos_permitidos:
+    if not es_modelo_gemini_valido(modelo_limpio):
         return "gemini-flash-lite-latest"
     return modelo_limpio
+
+
+def resolver_cascada_modelos_gemini(
+    modelo_primario: str,
+    fallback_models: Optional[List[str]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[str]:
+    """Construye la cascada ordenada de modelos Gemini sin duplicados ni retirados."""
+    primario = obtener_modelo_gemini_valido(cfg_model=modelo_primario, ia_config=ia_config, config=config)
+    crudos = fallback_models
+    if crudos is None and isinstance(ia_config, dict):
+        gem_cfg = ia_config.get("gemini", {})
+        if isinstance(gem_cfg, dict):
+            crudos = gem_cfg.get("fallback_models")
+    if crudos is None and isinstance(config, dict):
+        gem_cfg = config.get("gemini", {})
+        if isinstance(gem_cfg, dict):
+            crudos = gem_cfg.get("fallback_models")
+
+    if isinstance(crudos, (list, tuple)) and len(crudos) > 0:
+        validos = [m.strip() for m in crudos if isinstance(m, str) and es_modelo_gemini_valido(m)]
+        return list(dict.fromkeys([primario, *validos]))
+    return [primario] + [m for m in MODELOS_CASCADA_DEFECTO if m != primario]
 
 
 def validar_completitud_lote(texto_trad: str, texto_orig: str) -> bool:

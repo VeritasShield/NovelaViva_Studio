@@ -23,12 +23,39 @@ export class SettingsModalController {
     document.getElementById("btn-probar-fallback")?.addEventListener("click", () => this.probarFallback());
 
     document.getElementById("select-ia-provider")?.addEventListener("change", (e) => {
-      const esGemini = e.target.value === "gemini";
-      const grpModel = document.getElementById("group-gemini-model");
-      const grpKey = document.getElementById("group-gemini-key");
-      if (grpModel) grpModel.style.display = esGemini ? "block" : "none";
-      if (grpKey) grpKey.style.display = esGemini ? "block" : "none";
+      this._actualizarVisibilidadGemini(e.target.value === "gemini");
     });
+  }
+
+  _actualizarVisibilidadGemini(esGemini) {
+    for (const idGrp of ["group-gemini-model", "group-gemini-fallback", "group-gemini-key"]) {
+      const grp = document.getElementById(idGrp);
+      if (grp) grp.style.display = esGemini ? "block" : "none";
+    }
+  }
+
+  _sincronizarSelectModelos(selMod, availableModels, selectedModel) {
+    if (!selMod) return;
+    if (Array.isArray(availableModels) && availableModels.length > 0) {
+      const opciones = availableModels
+        .filter((item) => item && typeof item.id === "string" && item.id.trim())
+        .map((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          opt.textContent = item.label || item.id;
+          return opt;
+        });
+      if (opciones.length > 0) selMod.replaceChildren(...opciones);
+    }
+    const deseado = selectedModel || "gemini-3.8-flash";
+    const existe = Array.from(selMod.options).some((opt) => opt.value === deseado);
+    if (!existe && deseado) {
+      const customOpt = document.createElement("option");
+      customOpt.value = deseado;
+      customOpt.textContent = deseado;
+      selMod.appendChild(customOpt);
+    }
+    selMod.value = deseado;
   }
 
   async cargarEstadoIA() {
@@ -41,10 +68,14 @@ export class SettingsModalController {
 
       const selProv = document.getElementById("select-ia-provider");
       const selMod = document.getElementById("select-gemini-model");
+      const inputFallback = document.getElementById("input-gemini-fallback-models");
       const keyStatus = document.getElementById("ia-key-status");
 
       if (selProv) selProv.value = data.provider || "gemini";
-      if (selMod) selMod.value = data.model || "gemini-2.5-flash";
+      this._sincronizarSelectModelos(selMod, data.available_models, data.model || "gemini-3.8-flash");
+      if (inputFallback) {
+        inputFallback.value = Array.isArray(data.fallback_models) ? data.fallback_models.join(", ") : "";
+      }
       const checkOffline = document.getElementById("check-descubrimiento-offline");
       if (checkOffline) checkOffline.checked = data.descubrimiento_entidades_solo_offline !== false;
 
@@ -69,11 +100,7 @@ export class SettingsModalController {
         }
       }
 
-      const esGemini = (data.provider || "gemini") === "gemini";
-      const grpModel = document.getElementById("group-gemini-model");
-      const grpKey = document.getElementById("group-gemini-key");
-      if (grpModel) grpModel.style.display = esGemini ? "block" : "none";
-      if (grpKey) grpKey.style.display = esGemini ? "block" : "none";
+      this._actualizarVisibilidadGemini((data.provider || "gemini") === "gemini");
     } catch (e) {
       console.warn("No se pudo cargar estado de IA:", e);
     }
@@ -190,12 +217,18 @@ export class SettingsModalController {
   async guardarConfigIA() {
     const selProv = document.getElementById("select-ia-provider");
     const selMod = document.getElementById("select-gemini-model");
+    const inputFallback = document.getElementById("input-gemini-fallback-models");
     const inputKey = document.getElementById("input-gemini-api-key");
     const checkOffline = document.getElementById("check-descubrimiento-offline");
 
+    const fallbackModels = inputFallback
+      ? inputFallback.value.split(",").map((s) => s.trim()).filter(Boolean)
+      : null;
+
     const payload = {
       provider: selProv ? selProv.value : "gemini",
-      model: selMod ? selMod.value : "gemini-2.5-flash",
+      model: selMod ? selMod.value : "gemini-3.8-flash",
+      fallback_models: fallbackModels,
       api_key: inputKey && inputKey.value.trim() ? inputKey.value.trim() : null,
       descubrimiento_entidades_solo_offline: checkOffline ? checkOffline.checked : true,
     };

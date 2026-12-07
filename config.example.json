@@ -11,7 +11,11 @@
     "descubrimiento_entidades_solo_offline": false,
     "gemini": {
       "api_key_env": "GEMINI_API_KEY",
-      "model": "gemini-flash-lite-latest",
+      "model": "gemini-3.8-flash",
+      "fallback_models": [
+        "gemini-3.6-flash",
+        "gemini-flash-lite-latest"
+      ],
       "api_key": ""
     },
     "ollama": {

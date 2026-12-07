@@ -29,6 +29,7 @@ from core.ia_gemini_config import (
     construir_payload_descubrimiento_json,
     construir_payload_traduccion,
     obtener_modelo_gemini_valido,
+    resolver_cascada_modelos_gemini,
     validar_completitud_lote,
 )
 from core.ia_gemini_prompt import (
@@ -88,7 +89,8 @@ async def async_consultar_gemini(
     circuit_breaker: Any,
     claves: List[str],
     model: str,
-    pacing_dict: Dict[str, float]
+    pacing_dict: Dict[str, float],
+    fallback_models: Optional[List[str]] = None,
 ) -> Optional[List[Dict[str, Any]]]:
     """Consulta estructurada JSON a Gemini para descubrimiento de entidades."""
     if not circuit_breaker.can_execute() or not claves:
@@ -97,7 +99,7 @@ async def async_consultar_gemini(
     payload = construir_payload_descubrimiento_json(prompt)
     timeout = aiohttp.ClientTimeout(total=20.0)
 
-    modelos_a_probar = [model] + [m for m in MODELOS_CASCADA_DEFECTO if m != model]
+    modelos_a_probar = resolver_cascada_modelos_gemini(model, fallback_models=fallback_models)
 
     async with aiohttp.ClientSession(timeout=timeout) as session:
         for m_act in modelos_a_probar:
@@ -160,6 +162,7 @@ async def async_traducir_lote_literario(
     lotes_total: int = 1,
     micro_glosario: Optional[Dict[str, Any]] = None,
     thinking_budget: int = 0,
+    fallback_models: Optional[List[str]] = None,
 ) -> Tuple[Optional[str], int, Optional[str]]:
     """Traduce un fragmento literario con Gemini usando `systemInstruction` nativa y cascada anti-503."""
     aud_on = bool(audit and getattr(audit, "habilitado", False))
@@ -184,7 +187,7 @@ async def async_traducir_lote_literario(
     start_idx = indice_clave_actual % num_claves
     claves_ordenadas = [claves[(start_idx + i) % num_claves] for i in range(num_claves)]
 
-    modelos_cascada = [model] + [m for m in MODELOS_CASCADA_DEFECTO if m != model]
+    modelos_cascada = resolver_cascada_modelos_gemini(model, fallback_models=fallback_models)
     ultimo_error: Optional[str] = None
     reintentos = 0
     timeout = aiohttp.ClientTimeout(total=95.0)
@@ -286,14 +289,15 @@ async def async_descubrir_entidades_gemini(
     claves: List[str],
     model: str,
     pacing_dict: Dict[str, float],
-    prompts: Dict[str, Any]
+    prompts: Dict[str, Any],
+    fallback_models: Optional[List[str]] = None,
 ) -> Optional[List[Any]]:
     """Consulta la API de Gemini para identificar y estilizar nuevas entidades."""
     from core.ia_circuit_breaker import NuevaEntidad
     from core.ia_descubrimiento_offline import DescubridorOffline
     try:
         prompt = construir_prompt_descubrimiento(texto, conocidos, prompts)
-        datos_json = await async_consultar_gemini(prompt, circuit_breaker, claves, model, pacing_dict)
+        datos_json = await async_consultar_gemini(prompt, circuit_breaker, claves, model, pacing_dict, fallback_models=fallback_models)
         if datos_json is not None and isinstance(datos_json, list):
             emojis_usados = {p.get("emoji") for p in db_personajes.values() if p.get("emoji")}
             colores_usados = {p.get("color_texto") for p in db_personajes.values() if p.get("color_texto")}

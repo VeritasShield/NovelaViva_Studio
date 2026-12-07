@@ -3,7 +3,45 @@ NovelaViva Studio - Esquemas Pydantic para Configuración del Compilador.
 Define modelos validados y estrictamente tipados para parámetros del compilador y viñetas.
 """
 
+from typing import Dict, List, Optional
+
 from pydantic import BaseModel, Field
+
+from core.ia_gemini_config import MODELO_GEMINI_DEFECTO
+
+
+class IAConfigRequest(BaseModel):
+    provider: str = Field(default="gemini", description="Proveedor de IA: 'gemini' u 'offline'")
+    model: Optional[str] = Field(default=MODELO_GEMINI_DEFECTO, description="Modelo de Gemini")
+    fallback_models: Optional[List[str]] = Field(
+        default=None,
+        description="Lista ordenada opcional de modelos Gemini de respaldo",
+    )
+    api_key: Optional[str] = Field(default=None, description="Clave de API de Gemini")
+    descubrimiento_entidades_solo_offline: Optional[bool] = Field(
+        default=True,
+        description="Usar descubrimiento offline determinista",
+    )
+
+
+class IAConfigResponse(BaseModel):
+    provider: str
+    model: str
+    fallback_models: List[str] = Field(default_factory=list)
+    available_models: List[Dict[str, str]] = Field(default_factory=list)
+    api_key_configured: bool
+    has_api_key: bool = False
+    api_key_masked: Optional[str]
+    active: bool
+    circuit_breaker_state: str
+    cb_state: str = "CLOSED"
+    cb_failures: int = 0
+    ultimo_error: Optional[str] = None
+    status_text: str
+    estado_traduccion: str = ""
+    proveedor_activo_traduccion: str = "gemini"
+    fallback_disponible: bool = True
+    descubrimiento_entidades_solo_offline: bool = True
 
 
 class CompiladorConfigRequest(BaseModel):

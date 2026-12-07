@@ -9,44 +9,28 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, Field
 
+from core.ia_gemini_config import (
+    CATALOGO_MODELOS_GEMINI,
+    MODELO_GEMINI_DEFECTO,
+    es_modelo_gemini_valido,
+)
 from core.repositorio_io import leer_y_actualizar_json_atomico
 from main import StudioEngine
-from ui.schemas.configuracion_schema import CompiladorConfigRequest, CompiladorConfigResponse
+from ui.schemas.configuracion_schema import (
+    CompiladorConfigRequest,
+    CompiladorConfigResponse,
+    IAConfigRequest,
+    IAConfigResponse,
+)
 
 
 logger = logging.getLogger("NovelaViva.ConfigAPI")
 
 router = APIRouter(prefix="/api/config", tags=["configuracion"])
-
-
-class IAConfigRequest(BaseModel):
-    provider: str = Field(default="gemini", description="Proveedor de IA: 'gemini' u 'offline'")
-    model: Optional[str] = Field(default="gemini-flash-lite-latest", description="Modelo de Gemini")
-    api_key: Optional[str] = Field(default=None, description="Clave de API de Gemini")
-    descubrimiento_entidades_solo_offline: Optional[bool] = Field(default=True, description="Usar descubrimiento offline determinista")
-
-
-class IAConfigResponse(BaseModel):
-    provider: str
-    model: str
-    api_key_configured: bool
-    has_api_key: bool = False
-    api_key_masked: Optional[str]
-    active: bool
-    circuit_breaker_state: str
-    cb_state: str = "CLOSED"
-    cb_failures: int = 0
-    ultimo_error: Optional[str] = None
-    status_text: str
-    estado_traduccion: str = ""
-    proveedor_activo_traduccion: str = "gemini"
-    fallback_disponible: bool = True
-    descubrimiento_entidades_solo_offline: bool = True
 
 
 
@@ -77,11 +61,14 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
     """
     config = engine.config
     ia_cfg = config.get("ia", {})
+    gemini_cfg = ia_cfg.get("gemini", {}) if isinstance(ia_cfg.get("gemini"), dict) else {}
     provider = ia_cfg.get("provider", "offline")
-    model = ia_cfg.get("gemini", {}).get("model", "gemini-flash-lite-latest")
+    model = gemini_cfg.get("model", MODELO_GEMINI_DEFECTO)
+    raw_fallbacks = gemini_cfg.get("fallback_models") or []
+    fallback_models = [m.strip() for m in raw_fallbacks if isinstance(m, str) and m.strip()]
 
-    api_key_env = ia_cfg.get("gemini", {}).get("api_key_env", "GEMINI_API_KEY")
-    api_key = os.environ.get(api_key_env) or ia_cfg.get("gemini", {}).get("api_key")
+    api_key_env = gemini_cfg.get("api_key_env", "GEMINI_API_KEY")
+    api_key = os.environ.get(api_key_env) or gemini_cfg.get("api_key")
 
     cb = getattr(engine.gestor_ia, "circuit_breaker", None)
     cb_state = cb.state.value if cb else "CLOSED"
@@ -98,6 +85,8 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
     return IAConfigResponse(
         provider=provider,
         model=model,
+        fallback_models=fallback_models,
+        available_models=list(CATALOGO_MODELOS_GEMINI),
         api_key_configured=bool(api_key),
         has_api_key=bool(api_key),
         api_key_masked=_enmascarar_clave(api_key),
@@ -142,6 +131,19 @@ def actualizar_configuracion_ia(
         if provider_normalizado not in ("gemini", "offline"):
             raise HTTPException(status_code=400, detail="Proveedor no válido. Use 'gemini' u 'offline'.")
 
+        modelo_solicitado = datos.model.strip() if isinstance(datos.model, str) and datos.model.strip() else None
+        if provider_normalizado == "gemini" and modelo_solicitado and not es_modelo_gemini_valido(modelo_solicitado):
+            raise HTTPException(status_code=400, detail=f"Modelo Gemini no soportado: '{modelo_solicitado}'.")
+
+        fallbacks_validados: Optional[List[str]] = None
+        if datos.fallback_models is not None:
+            limpios = [m.strip() for m in datos.fallback_models if isinstance(m, str) and m.strip()]
+            invalidos = [m for m in limpios if not es_modelo_gemini_valido(m)]
+            if invalidos:
+                raise HTTPException(status_code=400, detail=f"Modelos fallback no soportados: {', '.join(invalidos)}.")
+            prim_cmp = modelo_solicitado or engine.config.get("ia", {}).get("gemini", {}).get("model", MODELO_GEMINI_DEFECTO)
+            fallbacks_validados = [m for m in dict.fromkeys(limpios) if m != prim_cmp]
+
         config_path = engine.config_path
         lock_path = config_path.with_name(f"{config_path.name}.lock")
         api_key_limpia = datos.api_key.strip() if datos.api_key else None
@@ -150,9 +152,11 @@ def actualizar_configuracion_ia(
             cfg = dict(raw) if isinstance(raw, dict) else dict(engine.config)
             ia = cfg.setdefault("ia", {})
             ia["provider"] = provider_normalizado
-            gem = ia.setdefault("gemini", {"api_key_env": "GEMINI_API_KEY", "model": "gemini-flash-lite-latest"})
-            if datos.model and datos.model.strip():
-                gem["model"] = datos.model.strip()
+            gem = ia.setdefault("gemini", {"api_key_env": "GEMINI_API_KEY", "model": MODELO_GEMINI_DEFECTO})
+            if modelo_solicitado:
+                gem["model"] = modelo_solicitado
+            if fallbacks_validados is not None:
+                gem["fallback_models"] = list(fallbacks_validados)
             if api_key_limpia:
                 os.environ["GEMINI_API_KEY"] = api_key_limpia
                 gem["api_key"] = api_key_limpia
@@ -167,7 +171,11 @@ def actualizar_configuracion_ia(
         if cb is not None and hasattr(cb, "reset"):
             cb.reset()
 
-        modelo_activo = config_data["ia"]["gemini"].get("model", "gemini-flash-lite-latest")
+        modelo_activo = config_data["ia"]["gemini"].get("model", MODELO_GEMINI_DEFECTO)
+        fallbacks_activos = [
+            m.strip() for m in (config_data["ia"]["gemini"].get("fallback_models") or [])
+            if isinstance(m, str) and m.strip()
+        ]
         logger.info(
             f"Configuración de IA actualizada exitosamente. Proveedor: '{provider_normalizado}', Modelo: '{modelo_activo}'."
         )
@@ -183,6 +191,8 @@ def actualizar_configuracion_ia(
         return IAConfigResponse(
             provider=provider_normalizado,
             model=modelo_activo,
+            fallback_models=fallbacks_activos,
+            available_models=list(CATALOGO_MODELOS_GEMINI),
             api_key_configured=bool(api_key_final),
             has_api_key=bool(api_key_final),
             api_key_masked=_enmascarar_clave(api_key_final),

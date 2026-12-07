@@ -234,8 +234,8 @@ class TestP1B1LogicAndReDoS(unittest.TestCase):
         alin = ValidadorDobleCheck.alinear_y_corregir_traduccion("⟦H:alice⟧ —Hola —dijo Bob.", bp, {"alice": {"nombre_mostrar": "Alice", "alias": ["Alice"]}, "bob": {"nombre_mostrar": "Bob", "alias": ["Bob"]}}, texto_crudo='"Hi," said Alice.')
         self.assertTrue(alin.startswith("⟦H:alice⟧"))
 
-        # Gemini 429 key rotation + sin modelos 3.5/3.6
-        self.assertFalse(any("3.5" in m or "3.6" in m for m in list(MODELOS_CASCADA_DEFECTO) + list(MODELOS_CON_THINKING_ZERO)))
+        # Gemini 429 key rotation + sin modelos 3.5 retirados
+        self.assertFalse(any("3.5" in m for m in list(MODELOS_CASCADA_DEFECTO) + list(MODELOS_CON_THINKING_ZERO)))
 
         class _FakeResp:
             def __init__(self, status: int, body: dict):
