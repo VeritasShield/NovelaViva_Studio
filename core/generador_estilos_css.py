@@ -1,0 +1,257 @@
+"""
+NovelaViva Studio - Generador de Estilos CSS y Reglas de Paginación A4
+======================================================================
+Módulo especializado en generación de reglas CSS dinámicas:
+- Overrides de UI del lector (:root, @media print, temas, tipografía).
+- Estilos de insignias y color de voz de personajes.
+- Filtro SVG de viscosidad de fluidos.
+- Paginación A4 screen y preparación de DOM para headless Playwright.
+"""
+
+import logging
+from typing import Any, Dict, List, Optional, Set
+
+from core.sanitizador_html_css import (
+    escapar_html,
+    validar_color_css,
+    validar_fuente_css,
+    validar_identificador_css,
+    validar_tamano_fuente_css,
+)
+
+logger = logging.getLogger("NovelaViva.GeneradorEstilosCSS")
+
+A4_VIEWPORT_WIDTH_PX: int = 794
+A4_VIEWPORT_HEIGHT_PX: int = 1123
+
+
+def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
+    """
+    Genera el bloque CSS de variables dinámicas provenientes de las preferencias del lector
+    (tamaño de fuente, tipografía, paleta de color/tema) para inyectar en :root, body y @media print.
+    """
+    if not opciones_ui:
+        return ""
+
+    raw_size = opciones_ui.get("fontSize") or opciones_ui.get("font_size") or "18pt"
+    font_size = validar_tamano_fuente_css(raw_size, defecto="18pt")
+    raw_family = opciones_ui.get("fontFamily") or opciones_ui.get("font_family") or "Lora"
+    font_family = validar_fuente_css(str(raw_family), defecto="Lora")
+    theme = opciones_ui.get("themeMode") or opciones_ui.get("theme_mode") or "dark"
+
+    if theme == "sepia":
+        bg_color, text_color = "#1c1610", "#e6d7c3"
+    elif theme == "oled":
+        bg_color, text_color = "#000000", "#f8fafc"
+    else:
+        bg_color, text_color = "#070a12", "#e2e8f0"
+
+    return f"""
+/* OVERRIDES DINÁMICOS DE UI (SINCRONIZACIÓN LECTOR / PDF / IMÁGENES) */
+:root {{
+  --bg-primary: {bg_color} !important;
+  --bg-deep: {bg_color} !important;
+  --text-main: {text_color} !important;
+  --text-bone: {text_color} !important;
+  --font-serif: '{font_family}', Georgia, serif !important;
+}}
+html, body {{
+  background-color: {bg_color} !important;
+  color: {text_color} !important;
+  font-size: {font_size};
+  font-family: '{font_family}', Georgia, serif !important;
+}}
+@media print {{
+  html, body {{
+    background-color: {bg_color} !important;
+    color: {text_color} !important;
+    font-size: {font_size} !important;
+    font-family: '{font_family}', Georgia, serif !important;
+  }}
+}}
+"""
+
+
+def generar_css_personajes(db_personajes: Dict[str, Any]) -> str:
+    """
+    Genera dinámicamente las clases CSS únicas para cada personaje:
+    - .c-<id>, .c-<short_id>: para insignias y badges con background, border y color.
+    - .linea-dialogo .dialogo-habla.c-texto-<id>: color de voz SIN !important para
+      permitir que las capas viscerales (.fx-sangre, .fx-corte, .fx-oscuridad) se superpongan naturalmente.
+    """
+    reglas: List[str] = ["/* Clases de Estilo Específicas por Personaje */"]
+    short_ids_asignados: Set[str] = set()
+
+    for raw_pid, pdata in db_personajes.items():
+        pid = validar_identificador_css(str(raw_pid), "personaje")
+        color_texto = validar_color_css(pdata.get("color_texto"), "#e2e8f0")
+        color_fondo = validar_color_css(pdata.get("color_fondo"), "rgba(30, 41, 59, 0.45)")
+        color_borde = validar_color_css(pdata.get("color_borde"), "rgba(148, 163, 184, 0.4)")
+        fuente = validar_fuente_css(pdata.get("fuente_especial"), "Cinzel")
+
+        raw_short = pdata.get("css_alias") or (pid.split("_")[0] if "_" in pid else pid)
+        short_id = validar_identificador_css(str(raw_short), pid)
+        usar_short = bool(short_id and short_id != pid and short_id not in short_ids_asignados)
+        if usar_short:
+            short_ids_asignados.add(short_id)
+            selector = f".c-{pid}, .c-{short_id}"
+            selector_habla = (
+                f".linea-dialogo .dialogo-habla.c-texto-{pid}, "
+                f".linea-dialogo .dialogo-habla.c-texto-{short_id}"
+            )
+        else:
+            selector = f".c-{pid}"
+            selector_habla = f".linea-dialogo .dialogo-habla.c-texto-{pid}"
+
+        regla_badge = (
+            f"{selector} {{\n"
+            f"  color: {color_texto} !important;\n"
+            f"  background: {color_fondo} !important;\n"
+            f"  border-color: {color_borde} !important;\n"
+            f"  font-family: '{fuente}', var(--font-epic);\n"
+            f"}}"
+        )
+        reglas.append(regla_badge)
+
+        regla_habla = (
+            f"{selector_habla} {{\n"
+            f"  color: {color_texto};\n"
+            f"}}"
+        )
+        reglas.append(regla_habla)
+
+    return "\n".join(reglas)
+
+
+def generar_filtro_viscosidad_svg() -> str:
+    """Genera el bloque SVG oculto para el filtro #viscosidad-sangre."""
+    return (
+        '  <!-- FILTRO SVG OCULTO OBLIGATORIO PARA VISCOSIDAD DE FLUIDOS -->\n'
+        '  <svg style="width:0; height:0; position:absolute;" aria-hidden="true">\n'
+        '    <filter id="viscosidad-sangre">\n'
+        '      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />\n'
+        '      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 25 -10" result="goo" />\n'
+        '      <feComposite in="SourceGraphic" in2="goo" operator="atop"/>\n'
+        '    </filter>\n'
+        '  </svg>'
+    )
+
+
+def generar_barra_navegacion(
+    titulo_novela: str,
+    cap_actual: str,
+    cap_anterior: Optional[str] = None,
+    cap_siguiente: Optional[str] = None,
+    es_inferior: bool = False
+) -> str:
+    """Genera la barra de navegación entre capítulos (.nav-capitulo-bar) con valores escapados."""
+    clase_pos = " nav-bottom" if es_inferior else ""
+    if cap_anterior:
+        ant_attr = escapar_html(cap_anterior)
+        ant_lbl = escapar_html(cap_anterior.replace("_", " ").title())
+        btn_ant = (
+            f'<a href="{ant_attr}.html" data-nav-capitulo="{ant_attr}" '
+            f'class="nav-capitulo-btn">← {ant_lbl}</a>'
+        )
+    else:
+        btn_ant = '<span class="nav-capitulo-btn disabled" aria-disabled="true">← Inicio</span>'
+
+    if cap_siguiente:
+        sig_attr = escapar_html(cap_siguiente)
+        sig_lbl = escapar_html(cap_siguiente.replace("_", " ").title())
+        btn_sig = (
+            f'<a href="{sig_attr}.html" data-nav-capitulo="{sig_attr}" '
+            f'class="nav-capitulo-btn">{sig_lbl} →</a>'
+        )
+    else:
+        btn_sig = '<span class="nav-capitulo-btn disabled" aria-disabled="true">Último →</span>'
+
+    tit_esc = escapar_html(titulo_novela)
+    act_lbl = escapar_html(cap_actual.replace("_", " ").title())
+    return (
+        f'<nav class="nav-capitulo-bar{clase_pos}" aria-label="Navegación de capítulo">\n'
+        f'  {btn_ant}\n'
+        f'  <span class="nav-capitulo-actual">{tit_esc} · {act_lbl}</span>\n'
+        f'  {btn_sig}\n'
+        f'</nav>'
+    )
+
+
+def inyectar_paginacion_a4_screen(page: Any) -> None:
+    """Inyecta reglas CSS de paginación A4 para capturas Playwright en pantalla."""
+    ancho_columna = A4_VIEWPORT_WIDTH_PX - 60
+    css_paginacion = f"""
+html, body {{
+  margin: 0 !important;
+  padding: 0 !important;
+  width: {A4_VIEWPORT_WIDTH_PX}px !important;
+  height: {A4_VIEWPORT_HEIGHT_PX}px !important;
+  min-width: {A4_VIEWPORT_WIDTH_PX}px !important;
+  max-width: {A4_VIEWPORT_WIDTH_PX}px !important;
+  min-height: {A4_VIEWPORT_HEIGHT_PX}px !important;
+  max-height: {A4_VIEWPORT_HEIGHT_PX}px !important;
+  overflow: hidden !important;
+  background-color: var(--bg-deep, #070a12) !important;
+}}
+.novela-container, body.paginated-container {{
+  margin: 0 !important;
+  padding: 40px 30px !important;
+  box-sizing: border-box !important;
+  width: {A4_VIEWPORT_WIDTH_PX}px !important;
+  height: {A4_VIEWPORT_HEIGHT_PX}px !important;
+  max-width: {A4_VIEWPORT_WIDTH_PX}px !important;
+  columns: {ancho_columna}px !important;
+  column-gap: 60px !important;
+  column-fill: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+}}
+p {{
+  break-inside: auto !important;
+  page-break-inside: auto !important;
+  orphans: 2 !important;
+  widows: 2 !important;
+}}
+figure.vineta-escena, .editor-note, .special-box, .system-box,
+.lore-dossier-card, .escala-solemne, .fx-impacto, .fx-portada-libro,
+.fx-letania-dogma, .fx-escritura-efimera, .fx-coro-voces, .fx-sonido-ambiente {{
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}}
+h1, h2, h3 {{
+  break-after: avoid !important;
+  page-break-after: avoid !important;
+}}
+img, svg {{
+  max-width: 100% !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+}}
+body > svg {{
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}}
+"""
+    page.add_style_tag(content=css_paginacion)
+
+
+def preparar_dom_exportacion(page: Any, opciones_ui: Optional[Dict[str, Any]] = None) -> None:
+    """Prepara el DOM del navegador headless para exportaciones a medios impresos o imágenes."""
+    try:
+        page.add_style_tag(content=".nav-capitulo-bar { display: none !important; }")
+        if opciones_ui:
+            css_ui = generar_css_opciones_ui(opciones_ui)
+            if css_ui:
+                page.add_style_tag(content=css_ui)
+    except Exception as e_prep:
+        logger.debug(f"Aviso al preparar DOM para exportación: {e_prep}")
+

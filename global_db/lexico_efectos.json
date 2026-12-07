@@ -1,0 +1,1094 @@
+{
+  "reglas_combinadas": [
+    {
+      "id_efecto": "sangre_letal",
+      "clases_aplicar": [
+        "fx-sangre"
+      ],
+      "contexto_previo_requerido": [
+        "sangre",
+        "desangró",
+        "herida",
+        "arteria",
+        "corte",
+        "atravesó",
+        "mordió",
+        "rojo oscuro",
+        "cadáver",
+        "espada",
+        "degolló",
+        "charco",
+        "escupió sangre",
+        "hemorragia",
+        "tajada",
+        "visceras",
+        "mutiló"
+      ],
+      "frases_o_palabras_dialogo": [
+        "muere",
+        "mataré",
+        "púdrete",
+        "pudrete",
+        "maldito",
+        "destrozaré",
+        "sangra",
+        "acabaré",
+        "te destriparé",
+        "asesino",
+        "te mataré",
+        "degollaré"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "hielo_absoluto",
+      "clases_aplicar": [
+        "fx-hielo"
+      ],
+      "contexto_previo_requerido": [
+        "escarcha",
+        "congeló",
+        "frío",
+        "frio",
+        "hielo",
+        "invierno",
+        "helada",
+        "aliento blanco",
+        "ventisca",
+        "glaciar",
+        "cristalizado",
+        "cero absoluto"
+      ],
+      "frases_o_palabras_dialogo": [
+        "congélate",
+        "congelate",
+        "frío",
+        "frio",
+        "estatua",
+        "hielo",
+        "invierno",
+        "jamás te moverás",
+        "sé escarcha",
+        "prisión glacial"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "fuego_infernal",
+      "clases_aplicar": [
+        "fx-fuego"
+      ],
+      "contexto_previo_requerido": [
+        "llama",
+        "llamas",
+        "fuego",
+        "ardió",
+        "incineró",
+        "cenizas",
+        "hoguera",
+        "humo",
+        "calor abrasador",
+        "magma",
+        "infierno",
+        "antorcha",
+        "combustión"
+      ],
+      "frases_o_palabras_dialogo": [
+        "arde",
+        "quémate",
+        "quemate",
+        "cenizas",
+        "fuego",
+        "inferno",
+        "incinérate",
+        "consume todo",
+        "arderas",
+        "arderás"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "corte_vacio",
+      "clases_aplicar": [
+        "fx-corte"
+      ],
+      "contexto_previo_requerido": [
+        "hoja",
+        "filo",
+        "tajo",
+        "espada",
+        "acero",
+        "cercenó",
+        "partió en dos",
+        "destello metálico",
+        "relámpago",
+        "tajada",
+        "decapitó"
+      ],
+      "frases_o_palabras_dialogo": [
+        "corte",
+        "tajo",
+        "corta",
+        "separar",
+        "dividir",
+        "cae",
+        "un solo golpe",
+        "filo",
+        "destello"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "veneno_corrosivo",
+      "clases_aplicar": [
+        "fx-veneno"
+      ],
+      "contexto_previo_requerido": [
+        "veneno",
+        "ácido",
+        "toxina",
+        "corrosivo",
+        "burbujas",
+        "verde esmeralda",
+        "pútrido",
+        "espuma",
+        "disolvió",
+        "humo verdoso",
+        "asfixia"
+      ],
+      "frases_o_palabras_dialogo": [
+        "púdrete",
+        "disuélvete",
+        "disuelvete",
+        "veneno",
+        "infectado",
+        "agoniza",
+        "toxina",
+        "corrosión"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "luz_divina",
+      "clases_aplicar": [
+        "fx-luz"
+      ],
+      "contexto_previo_requerido": [
+        "luz",
+        "sagrado",
+        "aurora",
+        "divino",
+        "halo",
+        "resplandor",
+        "oro",
+        "purificación",
+        "oración",
+        "rayo celestial",
+        "ángel"
+      ],
+      "frases_o_palabras_dialogo": [
+        "hágase la luz",
+        "purifícate",
+        "purificate",
+        "sagrado",
+        "luz divina",
+        "bendición",
+        "resplandece",
+        "despierta"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "oscuridad_abismal",
+      "clases_aplicar": [
+        "fx-oscuridad"
+      ],
+      "contexto_previo_requerido": [
+        "abismo",
+        "tinieblas",
+        "sombra",
+        "negrura",
+        "pesadilla",
+        "tentáculos",
+        "locura",
+        "vacío",
+        "devoró",
+        "ciego",
+        "fosa"
+      ],
+      "frases_o_palabras_dialogo": [
+        "tinieblas",
+        "abismo",
+        "únete a la oscuridad",
+        "cae en el abismo",
+        "no hay luz",
+        "devora",
+        "sombra"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "terror_demencial",
+      "clases_aplicar": [
+        "fx-terror"
+      ],
+      "contexto_previo_requerido": [
+        "terror",
+        "horror",
+        "monstruo",
+        "parálisis",
+        "espanto",
+        "escalofrío",
+        "pesadilla",
+        "pánico",
+        "locura",
+        "ojos desorbitados"
+      ],
+      "frases_o_palabras_dialogo": [
+        "no... no puede ser",
+        "aléjate",
+        "que es eso",
+        "qué es eso",
+        "ayuda",
+        "socorro",
+        "por piedad",
+        "no me mires"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "impacto_mando",
+      "clases_aplicar": [
+        "fx-impacto"
+      ],
+      "contexto_previo_requerido": [
+        "onda expansiva",
+        "golpe",
+        "impacto",
+        "estruendo",
+        "crujido",
+        "retumbó",
+        "fuerza bruta",
+        "aura dominante",
+        "autoridad",
+        "decreto"
+      ],
+      "frases_o_palabras_dialogo": [
+        "¡silencio!",
+        "arrodíllate",
+        "arrodillate",
+        "obedece",
+        "deténganse",
+        "detenganse",
+        "firmes",
+        "¡basta!"
+      ],
+      "sumar_grito_si_exclamacion": true
+    },
+    {
+      "id_efecto": "intencion_asesina",
+      "clases_aplicar": [
+        "fx-intencion-asesina"
+      ],
+      "contexto_previo_requerido": [
+        "intención asesina",
+        "sed de sangre",
+        "instinto asesino",
+        "ojos asesinos",
+        "aura asesina"
+      ],
+      "frases_o_palabras_dialogo": [
+        "intención asesina",
+        "te mataré",
+        "sed de sangre"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "inscripcion_efimera",
+      "clases_aplicar": [
+        "fx-inscripcion-liquida"
+      ],
+      "contexto_previo_requerido": [
+        "humedad",
+        "gotas",
+        "superficie húmeda",
+        "letras de agua",
+        "tinta flotante",
+        "niebla"
+      ],
+      "frases_o_palabras_dialogo": [
+        "ha pasado un tiempo",
+        "despertado",
+        "mensaje oculto"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "pacto_arcano",
+      "clases_aplicar": [
+        "fx-sello-contrato"
+      ],
+      "contexto_previo_requerido": [
+        "runa",
+        "juramento",
+        "sello",
+        "esclavo",
+        "mago",
+        "contrato de sangre"
+      ],
+      "frases_o_palabras_dialogo": [
+        "sello arcano",
+        "juramento de sangre",
+        "contrato"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "impacto_ferreo",
+      "clases_aplicar": [
+        "fx-impacto-metalico"
+      ],
+      "contexto_previo_requerido": [
+        "acero",
+        "metal",
+        "chirrido",
+        "hierro",
+        "resonancia",
+        "armadura"
+      ],
+      "frases_o_palabras_dialogo": [
+        "sonido metálico",
+        "fuerte como el acero",
+        "chirrido metálico"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "ironia_narrativa",
+      "clases_aplicar": [
+        "fx-delirio-protagonista"
+      ],
+      "contexto_previo_requerido": [
+        "malentendido",
+        "cliente",
+        "libros",
+        "artefacto",
+        "rumor"
+      ],
+      "frases_o_palabras_dialogo": [
+        "simple coincidencia",
+        "malentendido",
+        "curioso detalle"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "vibracion_vacio",
+      "clases_aplicar": [
+        "fx-vacio"
+      ],
+      "contexto_previo_requerido": [],
+      "frases_o_palabras_dialogo": [
+        "vibró",
+        "vacio"
+      ],
+      "sumar_grito_si_exclamacion": false
+    }
+  ],
+  "escalas_grito": {
+    "nivel_1_fuerte": {
+      "verbos": [
+        "exclamó",
+        "alzó la voz",
+        "llamó",
+        "advirtió",
+        "previno",
+        "reclamó"
+      ],
+      "clase_escala": "escala-fuerte"
+    },
+    "nivel_2_rugido": {
+      "verbos": [
+        "gritó",
+        "bramó",
+        "rugió",
+        "estalló",
+        "vociferó",
+        "aulló",
+        "berreó",
+        "tronó",
+        "chilló",
+        "clamó"
+      ],
+      "clase_escala": "escala-rugido",
+      "clase_movimiento": "fx-grito"
+    },
+    "nivel_3_colosal": {
+      "condicion_extra": "TODO_MAYUSCULAS_O_TRIPLE_EXCLAMACION",
+      "clase_escala": "escala-colosal",
+      "clase_movimiento": "fx-grito"
+    }
+  },
+  "onomatopeyas": {
+    "corte_desenvaine": {
+      "palabras": [
+        "shing",
+        "slash",
+        "swish",
+        "clang",
+        "clink",
+        "zash",
+        "zas",
+        "slice",
+        "clinc",
+        "ding",
+        "jingle"
+      ],
+      "clases_ab": [
+        "fx-impacto",
+        "escala-rugido"
+      ],
+      "clases_c": [
+        "fx-corte"
+      ],
+      "contenedor": "div"
+    },
+    "impacto_quiebre": {
+      "palabras": [
+        "crack",
+        "crunch",
+        "boom",
+        "bang",
+        "thud",
+        "crash",
+        "slam",
+        "bam",
+        "wham",
+        "bum",
+        "baam"
+      ],
+      "clases_ab": [
+        "fx-impacto",
+        "escala-rugido"
+      ],
+      "clases_c": [
+        "fx-corte"
+      ],
+      "contenedor": "div"
+    },
+    "agonia_sangre": {
+      "palabras": [
+        "gggrrk",
+        "gurk",
+        "aaagh",
+        "argh",
+        "ugh",
+        "cough",
+        "blegh",
+        "splat",
+        "squelch"
+      ],
+      "clases_ab": [
+        "fx-terror",
+        "escala-grito"
+      ],
+      "clases_c": [
+        "fx-sangre"
+      ],
+      "contenedor": "div",
+      "prefijo_raya": true
+    },
+    "ambiente_goteo": {
+      "palabras": [
+        "drip",
+        "goteo",
+        "gota",
+        "gotas",
+        "tick",
+        "tap",
+        "ploc"
+      ],
+      "clases_ab": [
+        "fx-terror",
+        "escala-susurro"
+      ],
+      "clases_c": [],
+      "contenedor": "div_p"
+    },
+    "sonido_ambiente": {
+      "palabras": [
+        "thump",
+        "tum",
+        "pitter",
+        "patter",
+        "latido",
+        "latidos",
+        "palpitacion",
+        "palpitaciones"
+      ],
+      "clases_ab": [
+        "fx-sonido-ambiente"
+      ],
+      "clases_c": [
+        "ambiente-onda"
+      ],
+      "contenedor": "div_ambiente"
+    }
+  },
+  "ejecucion_bestial": {
+    "raices_verbos_depredacion": [
+      "desgarr",
+      "destrip",
+      "devor",
+      "mordi",
+      "tritur",
+      "descuartiz",
+      "cercen",
+      "aplast",
+      "mastic",
+      "arranc",
+      "desmembr"
+    ],
+    "raices_anatomia_visceral": [
+      "carne",
+      "hueso",
+      "viscera",
+      "víscera",
+      "sangre",
+      "cráneo",
+      "craneo",
+      "garganta",
+      "tendón",
+      "tendon",
+      "tripa",
+      "músculo",
+      "musculo"
+    ]
+  },
+  "reliquias": {
+    "verbos_entrega_extracto": [
+      "sacar",
+      "sacó",
+      "extraer",
+      "extrajo",
+      "entregó",
+      "tendió",
+      "colocó sobre",
+      "puso sobre",
+      "depositó sobre",
+      "sacando",
+      "extrayendo"
+    ],
+    "sustantivos_artefactos": [
+      "escultura",
+      "estatuilla",
+      "estatua",
+      "gárgola",
+      "gargola",
+      "figura",
+      "talla",
+      "ídolo",
+      "efigie",
+      "anillo",
+      "amuleto",
+      "medallón",
+      "pergamino",
+      "reliquia",
+      "llave",
+      "cáliz",
+      "sello",
+      "moneda",
+      "orbe",
+      "cristal",
+      "daga",
+      "caja",
+      "piedra"
+    ],
+    "materiales_nobles": [
+      "piedra",
+      "jade",
+      "oro",
+      "plata",
+      "bronce",
+      "hueso",
+      "obsidiana",
+      "hierro",
+      "madera",
+      "cristal",
+      "marfil",
+      "sangre"
+    ],
+    "atributos_reliquia": [
+      "azabache",
+      "antiguo",
+      "antigua",
+      "negro",
+      "negra",
+      "carmesí",
+      "dorado",
+      "dorada",
+      "plateado",
+      "plateada"
+    ]
+  },
+  "aura_tabu": {
+    "sustantivos_conceptos": [
+      "aura",
+      "energía",
+      "presencia",
+      "vibra",
+      "poder",
+      "magia",
+      "rito",
+      "ritual",
+      "tribu",
+      "secta",
+      "tema",
+      "asunto",
+      "conocimiento",
+      "maldición",
+      "consecuencia",
+      "origen"
+    ],
+    "adjetivos_prohibicion": [
+      "siniestro",
+      "siniestra",
+      "siniestros",
+      "siniestras",
+      "tabú",
+      "tabúes",
+      "demoníaco",
+      "demoníaca",
+      "demoníacos",
+      "demoníacas",
+      "prohibido",
+      "prohibida",
+      "prohibidos",
+      "prohibidas",
+      "maldito",
+      "maldita",
+      "malditos",
+      "malditas",
+      "inimaginable",
+      "inimaginables",
+      "profano",
+      "profana",
+      "profanos",
+      "profanas",
+      "abismal",
+      "abismales"
+    ],
+    "modismos_mal": [
+      "alineado con el mal",
+      "alineada con el mal",
+      "alineados con el mal",
+      "alineadas con el mal"
+    ]
+  },
+  "instituciones_universales": {
+    "tipos": {
+      "church": {
+        "es": "Iglesia",
+        "genero": "f"
+      },
+      "order": {
+        "es": "Orden",
+        "genero": "f"
+      },
+      "cult": {
+        "es": "Culto",
+        "genero": "m"
+      },
+      "temple": {
+        "es": "Templo",
+        "genero": "m"
+      },
+      "sect": {
+        "es": "Secta",
+        "genero": "f"
+      },
+      "union": {
+        "es": "Unión",
+        "genero": "f"
+      },
+      "guild": {
+        "es": "Gremio",
+        "genero": "m"
+      },
+      "shrine": {
+        "es": "Santuario",
+        "genero": "m"
+      },
+      "cathedral": {
+        "es": "Catedral",
+        "genero": "f"
+      },
+      "covenant": {
+        "es": "Pacto",
+        "genero": "m"
+      }
+    },
+    "participios_activos": {
+      "devouring": {
+        "f": "Devoradora de",
+        "m": "Devorador de"
+      },
+      "burning": {
+        "f": "Ardiente",
+        "m": "Ardiente"
+      },
+      "shining": {
+        "f": "Brillante",
+        "m": "Brillante"
+      },
+      "crawling": {
+        "f": "Reptante",
+        "m": "Reptante"
+      },
+      "sleeping": {
+        "f": "Durmiente",
+        "m": "Durmiente"
+      },
+      "weeping": {
+        "f": "Llorosa",
+        "m": "Lloroso"
+      },
+      "howling": {
+        "f": "Aulladora",
+        "m": "Aullador"
+      },
+      "bleeding": {
+        "f": "Sangrante",
+        "m": "Sangrante"
+      },
+      "consuming": {
+        "f": "Consumidora de",
+        "m": "Consumidor de"
+      },
+      "hunting": {
+        "f": "Cazadora de",
+        "m": "Cazador de"
+      }
+    },
+    "sustantivos": {
+      "corpse": {
+        "singular": "el Cadáver",
+        "plural": "Cadáveres"
+      },
+      "corpses": {
+        "singular": "los Cadáveres",
+        "plural": "Cadáveres"
+      },
+      "dome": {
+        "singular": "la Cúpula",
+        "plural": "Cúpulas"
+      },
+      "pestilence": {
+        "singular": "la Pestilencia",
+        "plural": "Pestilencias"
+      },
+      "truth": {
+        "singular": "la Verdad",
+        "plural": "Verdades"
+      },
+      "sun": {
+        "singular": "el Sol",
+        "plural": "Soles"
+      },
+      "moon": {
+        "singular": "la Luna",
+        "plural": "Lunas"
+      },
+      "star": {
+        "singular": "la Estrella",
+        "plural": "Estrellas"
+      },
+      "stars": {
+        "singular": "las Estrellas",
+        "plural": "Estrellas"
+      },
+      "night": {
+        "singular": "la Noche",
+        "plural": "Noches"
+      },
+      "storm": {
+        "singular": "la Tormenta",
+        "plural": "Tormentas"
+      },
+      "light": {
+        "singular": "la Luz",
+        "plural": "Luces"
+      },
+      "darkness": {
+        "singular": "la Oscuridad",
+        "plural": "Oscuridades"
+      },
+      "shadow": {
+        "singular": "la Sombra",
+        "plural": "Sombras"
+      },
+      "shadows": {
+        "singular": "las Sombras",
+        "plural": "Sombras"
+      },
+      "flame": {
+        "singular": "la Llama",
+        "plural": "Llamas"
+      },
+      "fire": {
+        "singular": "el Fuego",
+        "plural": "Fuegos"
+      },
+      "blood": {
+        "singular": "la Sangre",
+        "plural": "Sangre"
+      },
+      "death": {
+        "singular": "la Muerte",
+        "plural": "Muertes"
+      },
+      "life": {
+        "singular": "la Vida",
+        "plural": "Vidas"
+      },
+      "earth": {
+        "singular": "la Tierra",
+        "plural": "Tierras"
+      },
+      "war": {
+        "singular": "la Guerra",
+        "plural": "Guerras"
+      },
+      "peace": {
+        "singular": "la Paz",
+        "plural": "Paces"
+      },
+      "knowledge": {
+        "singular": "el Conocimiento",
+        "plural": "Conocimientos"
+      },
+      "wisdom": {
+        "singular": "la Sabiduría",
+        "plural": "Sabidurías"
+      },
+      "fate": {
+        "singular": "el Destino",
+        "plural": "Destinos"
+      },
+      "void": {
+        "singular": "el Vacío",
+        "plural": "Vacíos"
+      },
+      "abyss": {
+        "singular": "el Abismo",
+        "plural": "Abismos"
+      },
+      "rot": {
+        "singular": "la Podredumbre",
+        "plural": "Podredumbres"
+      },
+      "decay": {
+        "singular": "la Descomposición",
+        "plural": "Descomposiciones"
+      },
+      "fog": {
+        "singular": "la Niebla",
+        "plural": "Nieblas"
+      },
+      "mist": {
+        "singular": "la Niebla",
+        "plural": "Nieblas"
+      },
+      "bone": {
+        "singular": "el Hueso",
+        "plural": "Huesos"
+      },
+      "bones": {
+        "singular": "los Huesos",
+        "plural": "Huesos"
+      },
+      "iron": {
+        "singular": "el Hierro",
+        "plural": "Hierro"
+      },
+      "soul": {
+        "singular": "el Alma",
+        "plural": "Almas"
+      },
+      "souls": {
+        "singular": "las Almas",
+        "plural": "Almas"
+      }
+    }
+  },
+  "reliquias_compuestas_universales": {
+    "nucleos": {
+      "mirror": {
+        "es": "Espejo",
+        "genero": "m"
+      },
+      "sword": {
+        "es": "Espada",
+        "genero": "f"
+      },
+      "stone": {
+        "es": "Piedra",
+        "genero": "f"
+      },
+      "orb": {
+        "es": "Orbe",
+        "genero": "m"
+      },
+      "crown": {
+        "es": "Corona",
+        "genero": "f"
+      },
+      "altar": {
+        "es": "Altar",
+        "genero": "m"
+      },
+      "grimoire": {
+        "es": "Grimorio",
+        "genero": "m"
+      },
+      "seal": {
+        "es": "Sello",
+        "genero": "m"
+      },
+      "chalice": {
+        "es": "Cáliz",
+        "genero": "m"
+      },
+      "dagger": {
+        "es": "Daga",
+        "genero": "f"
+      },
+      "spear": {
+        "es": "Lanza",
+        "genero": "f"
+      },
+      "bell": {
+        "es": "Campana",
+        "genero": "f"
+      }
+    },
+    "sustantivos_intermedios": {
+      "ovum": {
+        "es": "Óvulo",
+        "prep": "del",
+        "genero": "m"
+      },
+      "blood": {
+        "es": "Sangre",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "soul": {
+        "es": "Alma",
+        "prep": "del",
+        "genero": "f"
+      },
+      "bone": {
+        "es": "Hueso",
+        "prep": "del",
+        "genero": "m"
+      },
+      "shadow": {
+        "es": "Sombra",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "void": {
+        "es": "Vacío",
+        "prep": "del",
+        "genero": "m"
+      },
+      "dream": {
+        "es": "Sueño",
+        "prep": "del",
+        "genero": "m"
+      },
+      "star": {
+        "es": "Estrella",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "moon": {
+        "es": "Luna",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "sun": {
+        "es": "Sol",
+        "prep": "del",
+        "genero": "m"
+      },
+      "night": {
+        "es": "Noche",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "pestilence": {
+        "es": "Pestilencia",
+        "prep": "de la",
+        "genero": "f"
+      },
+      "truth": {
+        "es": "Verdad",
+        "prep": "de la",
+        "genero": "f"
+      }
+    },
+    "modificadores_iniciales": {
+      "magic": {
+        "m": "Mágico",
+        "f": "Mágica"
+      },
+      "sacred": {
+        "m": "Sagrado",
+        "f": "Sagrada"
+      },
+      "cursed": {
+        "m": "Maldito",
+        "f": "Maldita"
+      },
+      "ancient": {
+        "m": "Antiguo",
+        "f": "Antigua"
+      },
+      "dark": {
+        "m": "Oscuro",
+        "f": "Oscura"
+      },
+      "divine": {
+        "m": "Divino",
+        "f": "Divina"
+      },
+      "demonic": {
+        "m": "Demoníaco",
+        "f": "Demoníaca"
+      },
+      "bloody": {
+        "m": "Sangriento",
+        "f": "Sangrienta"
+      },
+      "secret": {
+        "m": "Secreto",
+        "f": "Secreta"
+      },
+      "astral": {
+        "m": "Astral",
+        "f": "Astral"
+      },
+      "abyssal": {
+        "m": "Abismal",
+        "f": "Abismal"
+      },
+      "pure": {
+        "m": "Puro",
+        "f": "Pura"
+      }
+    }
+  }
+}

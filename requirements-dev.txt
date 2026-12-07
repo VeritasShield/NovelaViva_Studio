@@ -1,0 +1,4 @@
+# NovelaViva Studio - Development & Testing Dependencies
+-r requirements.txt
+pytest>=8.0.0
+numpy>=2.0.0

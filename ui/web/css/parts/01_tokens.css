@@ -1,0 +1,79 @@
+/* ==========================================================================
+   NOVELAVIVA STUDIO - 01 DESIGN TOKENS (100% OFFLINE)
+   Obsidian & Glassmorphism Theme Variables
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --bg-base: #070709;
+  --bg-surface: #0e0e13;
+  --bg-card: rgba(18, 18, 24, 0.72);
+  --bg-card-hover: rgba(28, 28, 38, 0.85);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-modal: #111117;
+  --bg-panel-dark: rgba(10, 10, 14, 0.8);
+  --bg-pane-header: rgba(14, 14, 19, 0.9);
+  --bg-input: #0f0f16;
+  --bg-input-hover: #151520;
+  --bg-input-focus: #171724;
+  --bg-scrim: rgba(0, 0, 0, 0.25);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --border-glow: rgba(56, 189, 248, 0.3);
+
+  /* Accents & Semantic Colors */
+  --accent-cyan: #38bdf8;
+  --accent: var(--accent-cyan);
+  --accent-light: #7dd3fc;
+  --accent-purple: #c084fc;
+  --accent-crimson: #ef4444;
+  --accent-crimson-soft: #f87171;
+  --accent-gold: #f59e0b;
+  --accent-amber: #f59e0b;
+  --accent-emerald: #10b981;
+  --accent-emerald-light: #6ee7b7;
+  --accent-amber-light: #fbbf24;
+  --accent-gradient: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+
+  /* Typography Ink */
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  /* Offline Typography Stacks (Zero External CDN Requests) */
+  --font-epic: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-sans: var(--font-body);
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --font-serif-preview: 'Lora', Georgia, serif;
+
+  /* Spacing Scale */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+
+  /* Type Scale */
+  --text-xs: 0.72rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.875rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.5rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6);
+
+  /* Z-Index Layers */
+  --z-nav: 50;
+  --z-hud: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+  --transition-fast: 0.2s ease;
+}

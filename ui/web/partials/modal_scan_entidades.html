@@ -1,0 +1,44 @@
+<!-- MODAL: SURGICAL AI ENTITY RESOLUTION -->
+<div id="modal-scan-entidades" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-scan-entidades">
+  <div class="modal-box modal-box-wide">
+    <div class="modal-header">
+      <h3 id="modal-title-scan-entidades" class="modal-title">Entidades y Personajes Descubiertos</h3>
+      <button id="btn-cerrar-modal-scan" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="scan-reconocidos-box" class="scan-confirmed-box" style="display: none;">
+        <h4 style="font-size: 0.8rem; color: var(--accent-emerald); margin-bottom: 0.4rem;">Personajes Conocidos Confirmados:</h4>
+        <div id="scan-reconocidos-list" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+      </div>
+
+      <h4 style="font-size: 0.85rem; color: var(--text-muted);">Nuevas Entidades Sugeridas por IA (Revisión Quirúrgica):</h4>
+      <div id="scan-entidades-cards" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cerrar-scan-bottom" class="btn btn-secondary" type="button">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VINCULAR ALIAS A PERSONAJE EXISTENTE -->
+<div id="modal-vincular-alias" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-vincular-alias">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <h3 id="modal-title-vincular-alias" class="modal-title">Vincular Alias a Personaje</h3>
+      <button id="btn-cerrar-modal-vincular" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="dashboard-subtitle">
+        Vinculará el nuevo nombre/título <b id="vincular-alias-nombre" style="color: var(--accent-cyan);"></b> a un personaje ya existente en el universo.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="select-vincular-personaje">Selecciona Personaje Destino:</label>
+        <select id="select-vincular-personaje" class="select-custom"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancelar-vincular" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="btn-confirmar-vincular" class="btn btn-primary" type="button">Vincular y Guardar</button>
+    </div>
+  </div>
+</div>

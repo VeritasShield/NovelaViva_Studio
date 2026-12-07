@@ -1,0 +1,29 @@
+<!-- MODAL: GESTOR UNIVERSAL DE ENTIDADES Y MUNDO -->
+<div id="modal-gestor-entidades" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-gestor-entidades">
+  <div class="modal-box modal-box-xl">
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-title-gestor-entidades" class="modal-title">👥 Base de Datos del Universo</h3>
+        <small id="gestor-novela-titulo" style="color: var(--accent-gold); font-size: 0.75rem; font-family: var(--font-epic);"></small>
+      </div>
+      <button id="btn-cerrar-gestor-entidades" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+
+    <div id="gestor-tabs" class="gestor-nav-tabs" role="tablist">
+      <button id="tab-btn-personajes" class="tab-btn active" type="button" role="tab">👥 Personajes</button>
+      <button id="tab-btn-sitios" class="tab-btn" type="button" role="tab">🏛️ Sitios y Escenarios</button>
+      <button id="tab-btn-cajas" class="tab-btn" type="button" role="tab">📦 Cajas Especiales</button>
+      <button id="tab-btn-propuestas" class="tab-btn" type="button" role="tab">
+        📥 Propuestas IA
+        <span id="badge-propuestas-entidades" class="badge-counter" style="display: none;">0</span>
+      </button>
+    </div>
+
+    <div class="modal-body modal-body-scroll">
+      <div id="gestor-tab-content"></div>
+      <div id="panel-gestor-propuestas" style="display: none;">
+        <div id="entidades-propuestas-container"></div>
+      </div>
+    </div>
+  </div>
+</div>

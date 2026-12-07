@@ -1,0 +1,166 @@
+"""
+core/ia_gemini_prompt.py - Ensamblaje de systemInstruction nativa, micro-glosario estructurado
+y muestreo determinista multi-ventana para Gemini (<= 180 LOC).
+"""
+
+import json
+import re
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from core.ia_gemini_config import (
+    PROMPT_SCHEMA_VERSION,
+    REGLAS_MARCADORES_TRADUCCION,
+    construir_payload_traduccion,
+)
+
+_RE_LINEA_VINETA_LEGACY = re.compile(
+    r'^\s*(?:\d+\.\s*)?(?:VIÑETAS?\s+SVG\b|<figure\b|[^\n]*(?:<figure\b|<svg\b|vineta-escena))[^\n]*$',
+    re.IGNORECASE,
+)
+_RE_LINEA_PENSAMIENTO_LEGACY = re.compile(
+    r'^\s*(?:\d+\.\s*)?PENSAMIENTOS\s+INTERNOS\s*\(<em>\)[^\n]*$',
+    re.IGNORECASE,
+)
+
+
+def _limpiar_texto_breve(texto: Any, max_chars: int = 60) -> str:
+    limpio = re.sub(r'\s+', ' ', str(texto or "")).strip()
+    if not limpio:
+        return "-"
+    return limpio if len(limpio) <= max_chars else limpio[: max(1, max_chars - 3)].rstrip() + "..."
+
+
+def sanitizar_template_prompt_traduccion(prompt_template: str) -> str:
+    """Depura directivas legadas (<figure>/<svg>, <em> global) y placeholders sin mutar config.json."""
+    if not prompt_template or not isinstance(prompt_template, str):
+        return ""
+    lineas_depuradas: List[str] = []
+    for linea in prompt_template.splitlines():
+        if _RE_LINEA_VINETA_LEGACY.search(linea) or _RE_LINEA_PENSAMIENTO_LEGACY.search(linea):
+            continue
+        if re.search(r'^\s*Texto\s+a\s+traducir\s*:\s*$', linea, re.IGNORECASE):
+            continue
+        limpia = re.sub(r'\{glosario\}|\{texto\}', '', linea)
+        limpia = re.sub(r'\s+siguiendo\s+ESTRICTAMENTE\s+el\s+glosario\s+de\s+personajes\s+registrados\s*:\s*$', '.', limpia, flags=re.IGNORECASE)
+        if limpia.strip():
+            lineas_depuradas.append(limpia.rstrip())
+    return re.sub(r'\n{3,}', '\n\n', "\n".join(lineas_depuradas)).strip()
+
+
+def construir_system_instruction_traduccion(prompts: Optional[Dict[str, Any]] = None) -> str:
+    """Consolida las instrucciones editoriales unificadas para `systemInstruction` nativa de Gemini."""
+    tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
+    base = sanitizar_template_prompt_traduccion(tpl)
+    return f"{base}\n\n{REGLAS_MARCADORES_TRADUCCION}".strip() if base else REGLAS_MARCADORES_TRADUCCION.strip()
+
+
+def proteger_separadores_escena(texto: str) -> str:
+    """Preserva divisores de escena literarios como <hr class="scene-break" /> antes del envío."""
+    return re.sub(r'(?m)^\s*(?:——|\*\*\*|---|\.{3,}|\.\s\.\s\.|…)\s*$', '<hr class="scene-break" />', texto or "")
+
+
+def formatear_micro_glosario_estructurado(
+    texto: str, db_personajes: Optional[Dict[str, Any]] = None,
+    db_sitios: Optional[Dict[str, Any]] = None, max_rol_chars: int = 60,
+) -> Tuple[str, Dict[str, Any]]:
+    """Genera micro-glosario determinista (`id | nombre | genero | alias | rol`) y su mapa de auditoría."""
+    texto_lower = texto.lower() if texto and texto.strip() else None
+    lineas: List[str] = []
+    meta_p: Dict[str, Dict[str, Any]] = {}
+    meta_s: Dict[str, Dict[str, Any]] = {}
+
+    db_p = db_personajes if isinstance(db_personajes, dict) else {}
+    for pid in sorted(db_p.keys()):
+        pdata = db_p.get(pid)
+        if not isinstance(pdata, dict):
+            continue
+        nombre = str(pdata.get("nombre_mostrar") or pid).strip()
+        aliases = list(dict.fromkeys(str(a).strip() for a in (pdata.get("alias") or []) if str(a).strip()))
+        if texto_lower is not None and not any(c.lower() in texto_lower for c in (pid, nombre, *aliases) if c):
+            continue
+        genero = str(pdata.get("genero") or "O").strip().upper() or "O"
+        rol_breve = _limpiar_texto_breve(pdata.get("personalidad") or pdata.get("rol"), max_chars=max_rol_chars)
+        alias_csv = ", ".join(aliases) if aliases else "-"
+        lineas.append(f"- id={pid} | nombre={nombre} | genero={genero} | alias={alias_csv} | rol={rol_breve}")
+        meta_p[pid] = {"nombre": nombre, "genero": genero, "alias": aliases, "rol": rol_breve}
+
+    sitios = db_sitios.get("sitios", {}) if isinstance(db_sitios, dict) else {}
+    if isinstance(sitios, dict):
+        for sid in sorted(sitios.keys()):
+            sdata = sitios.get(sid)
+            if not isinstance(sdata, dict):
+                continue
+            nombre_s = str(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid).strip()
+            claves = list(dict.fromkeys(str(c).strip() for c in (sdata.get("nombres_clave") or []) if str(c).strip()))
+            if texto_lower is not None and not any(c.lower() in texto_lower for c in (sid, nombre_s, *claves) if c):
+                continue
+            claves_csv = ", ".join(claves) if claves else "-"
+            lineas.append(f"- sitio_id={sid} | nombre={nombre_s} | claves={claves_csv}")
+            meta_s[sid] = {"nombre": nombre_s, "claves": claves}
+
+    bloque = "\n".join(lineas) if lineas else "Ninguno"
+    return bloque, {"schema_version": PROMPT_SCHEMA_VERSION, "personajes": meta_p, "sitios": meta_s}
+
+
+def construir_prompt_usuario_traduccion(texto: str, glosario_texto: str) -> str:
+    """Ensambla el turno `user` limpio con micro-glosario estructurado y capítulo protegido."""
+    texto_prot = proteger_separadores_escena(texto)
+    glosario_limpio = (glosario_texto or "").strip() or "Ninguno"
+    return f"[GLOSARIO ESTRUCTURADO]:\n{glosario_limpio}\n\n[TEXTO A TRADUCIR]:\n{texto_prot}"
+
+
+def resolver_thinking_budget(
+    ia_config: Optional[Dict[str, Any]] = None, config: Optional[Dict[str, Any]] = None, thinking_budget: Optional[int] = None,
+) -> int:
+    """Resuelve `ia.gemini.thinking_budget` sin mutar `config.json` (por defecto 0)."""
+    valor: Any = thinking_budget
+    if valor is None:
+        gemini_cfg: Dict[str, Any] = {}
+        if isinstance(ia_config, dict) and isinstance(ia_config.get("gemini"), dict):
+            gemini_cfg = ia_config["gemini"]
+        elif isinstance(config, dict):
+            ia_sec = config.get("ia", {})
+            gemini_cfg = ia_sec.get("gemini", {}) if isinstance(ia_sec, dict) and ia_sec.get("gemini") else config.get("gemini", {})
+        valor = gemini_cfg.get("thinking_budget", 0) if isinstance(gemini_cfg, dict) else 0
+    try:
+        return max(0, int(valor))
+    except (TypeError, ValueError):
+        return 0
+
+
+def construir_payload_traduccion_nativo(
+    prompt_usuario: str, modelo: str, system_instruction: str, thinking_budget: int = 0,
+) -> Dict[str, Any]:
+    """Construye el payload nativo de Gemini con `systemInstruction` separada y `thinkingBudget`."""
+    return construir_payload_traduccion(prompt_usuario, modelo, system_instruction=system_instruction, thinking_budget=thinking_budget)
+
+
+def filtrar_conocidos_determinista(conocidos: Iterable[str], texto: str, limite: int = 60) -> List[str]:
+    """Ordena conocidos determinísticamente priorizando menciones presentes en el capítulo."""
+    unicos = sorted({str(c).strip() for c in (conocidos or ()) if str(c).strip()}, key=lambda s: (s.lower(), s))
+    texto_lower = (texto or "").lower()
+    presentes = [c for c in unicos if c.lower() in texto_lower]
+    ausentes = [c for c in unicos if c.lower() not in texto_lower]
+    return (presentes + ausentes)[: max(0, int(limite))]
+
+
+def muestrear_texto_multiventana(texto: str, max_chars_total: int = 6000) -> str:
+    """Muestrea inicio, centro y cierre del capítulo para descubrir entidades más allá del char 5,000."""
+    crudo = texto or ""
+    limite = max(300, int(max_chars_total))
+    if len(crudo) <= limite:
+        return crudo
+    ventana = max(100, limite // 3)
+    medio_ini = max(0, (len(crudo) // 2) - (ventana // 2))
+    return f"{crudo[:ventana].rstrip()}\n\n[...]\n\n{crudo[medio_ini : medio_ini + ventana].strip()}\n\n[...]\n\n{crudo[-ventana:].lstrip()}"
+
+
+def construir_prompt_descubrimiento(
+    texto: str, conocidos: Iterable[str], prompts: Optional[Dict[str, Any]] = None,
+    limite_conocidos: int = 60, max_chars_texto: int = 6000,
+) -> str:
+    """Construye el prompt determinista multi-ventana para descubrir entidades con Gemini."""
+    tpl = prompts.get("descubrir_entidades", "{conocidos_json}\n{texto}") if isinstance(prompts, dict) else "{conocidos_json}\n{texto}"
+    conocidos_det = filtrar_conocidos_determinista(conocidos, texto, limite=limite_conocidos)
+    texto_muestra = muestrear_texto_multiventana(texto, max_chars_total=max_chars_texto)
+    return tpl.format(conocidos_json=json.dumps(conocidos_det, ensure_ascii=False), texto=texto_muestra)

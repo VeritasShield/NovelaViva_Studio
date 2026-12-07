@@ -1,0 +1,106 @@
+<!-- MODAL: SCRAPER WEB AUTÓNOMO -->
+<div id="modal-scraper" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-scraper">
+  <div class="modal-box modal-box-lg">
+    <div class="modal-header">
+      <div class="modal-header-sub">
+        <h3 id="modal-title-scraper" class="modal-title">🌐 Scraper Web Autónomo</h3>
+        <span class="modal-header-tag">[ CLI Engine ]</span>
+      </div>
+      <button id="btn-cerrar-modal-scraper" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+
+    <div class="modal-body" style="gap: 1rem;">
+      <!-- Novela Destino y Modo -->
+      <div class="scraper-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="scraper-novela-slug">Novela Destino</label>
+          <select id="scraper-novela-slug" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="scraper-modo">Modo de Scraping</label>
+          <select id="scraper-modo" class="form-control">
+            <option value="single">Capítulo Único (URL Directa)</option>
+            <option value="range">Rango Parametrizado (con {})</option>
+            <option value="crawl">Crawl Secuencial (Seguir Enlaces Next)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- URL Origen -->
+      <div class="form-group">
+        <label class="form-label" for="scraper-url">URL de Origen</label>
+        <input type="url" id="scraper-url" class="form-control" placeholder="https://ejemplo.com/novela/capitulo-1" style="font-family: var(--font-mono);" required>
+        <span id="scraper-url-help" class="editor-controls-label" style="margin-top: 0.25rem; display: block;">Introduce la URL del capítulo a descargar.</span>
+      </div>
+
+      <!-- Campos condicionales según modo -->
+      <div id="scraper-campos-single" class="scraper-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="scraper-capitulo-num">Número de Capítulo (Opcional)</label>
+          <input type="number" id="scraper-capitulo-num" class="form-control" placeholder="Autodetectar" min="1">
+        </div>
+        <div class="form-group" style="justify-content: flex-end; padding-bottom: 0.4rem;">
+          <label style="font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; cursor: pointer;">
+            <input type="checkbox" id="scraper-overwrite"> Sobrescribir si ya existe en disco
+          </label>
+        </div>
+      </div>
+
+      <div id="scraper-campos-range" class="scraper-grid-3" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" for="scraper-rango-inicio">Capítulo Inicio</label>
+          <input type="number" id="scraper-rango-inicio" class="form-control" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="scraper-rango-fin">Capítulo Fin</label>
+          <input type="number" id="scraper-rango-fin" class="form-control" value="10" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="scraper-delay-range">Pausa (segundos)</label>
+          <input type="number" id="scraper-delay-range" class="form-control" value="1.0" step="0.5" min="0" max="10">
+        </div>
+      </div>
+
+      <div id="scraper-campos-crawl" class="scraper-grid-3" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" for="scraper-crawl-inicio">Capítulo Inicial (Opcional)</label>
+          <input type="number" id="scraper-crawl-inicio" class="form-control" placeholder="Autodetectar" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="scraper-crawl-max">Límite Máximo Capítulos</label>
+          <input type="number" id="scraper-crawl-max" class="form-control" value="10" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="scraper-delay-crawl">Pausa (segundos)</label>
+          <input type="number" id="scraper-delay-crawl" class="form-control" value="1.0" step="0.5" min="0" max="10">
+        </div>
+      </div>
+
+      <!-- Selector CSS avanzado opcional -->
+      <div class="form-group">
+        <label class="form-label" for="scraper-selector">Selector CSS Personalizado (Opcional)</label>
+        <input type="text" id="scraper-selector" class="form-control" placeholder="ej. .entry-content, #chapter-content" style="font-family: var(--font-mono); font-size: 0.8rem;">
+      </div>
+
+      <!-- Panel de Telemetría y Progreso -->
+      <div id="scraper-telemetria-container" class="scraper-telemetry-box" style="display: none;">
+        <div class="visor-meta-toolbar" style="margin-bottom: 0.5rem;">
+          <span id="scraper-status-msg" style="font-size: 0.82rem; font-weight: 600; color: var(--accent-light);">Iniciando scraping...</span>
+          <span id="scraper-progress-pct" style="font-size: 0.82rem; font-family: var(--font-mono); color: var(--accent);">0%</span>
+        </div>
+        <div class="scraper-progress-track">
+          <div id="scraper-progress-bar" class="scraper-progress-bar"></div>
+        </div>
+        <div id="scraper-log-list" class="scraper-log-list"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer modal-footer-split">
+      <button id="btn-cancelar-scraper-job" class="btn btn-secondary btn-danger" style="display: none;" type="button">⏹ Detener</button>
+      <div class="pane-actions-row" style="margin-left: auto;">
+        <button id="btn-cerrar-scraper-modal" class="btn btn-secondary" type="button">Cerrar</button>
+        <button id="btn-iniciar-scraping" class="btn btn-primary" type="button">🚀 Iniciar Descarga</button>
+      </div>
+    </div>
+  </div>
+</div>

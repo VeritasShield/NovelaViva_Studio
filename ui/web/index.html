@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovelaViva Studio - Taller Editorial Híbrido</title>
+
+  <!-- Estilos Offline Zero-Reflow (global_db) y Módulos CSS Paralelos de NovelaViva Studio -->
+  <link rel="stylesheet" href="/global_db/estilos_base.css">
+  <link rel="stylesheet" href="/css/parts/01_tokens.css">
+  <link rel="stylesheet" href="/css/parts/02_base_layout.css">
+  <link rel="stylesheet" href="/css/parts/03_components.css">
+  <link rel="stylesheet" href="/css/parts/04_dashboard.css">
+  <link rel="stylesheet" href="/css/parts/05_workbench.css">
+  <link rel="stylesheet" href="/css/parts/06_modals_entities.css">
+  <link rel="stylesheet" href="/css/parts/07_fx_webp.css">
+</head>
+<body>
+  <!-- Barra de Navegación Superior -->
+  <header class="studio-nav">
+    <div class="brand-box">
+      <span class="brand-logo">📖✨</span>
+      <div>
+        <h1 class="brand-title">NOVELAVIVA STUDIO</h1>
+        <small class="brand-subtitle">MOTOR EDITORIAL HÍBRIDO</small>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Indicador de Traducción IA en tiempo real -->
+      <div id="translation-indicator" class="cb-badge cb-half_open" title="Estado del Motor de Traducción">
+        <span class="cb-dot" id="translation-dot"></span>
+        <span id="translation-status-text">🌐 Traducción IA: Offline</span>
+      </div>
+
+      <!-- Indicador de Circuit Breaker en tiempo real -->
+      <div id="cb-indicator" class="cb-badge cb-closed cb-clickable" title="Estado de la IA Quirúrgica">
+        <span class="cb-dot"></span>
+        <span id="cb-text">IA: ONLINE</span>
+      </div>
+
+      <button id="btn-abrir-scraper" class="btn btn-secondary" title="Scraper Web Autónomo" type="button">
+        <span>🌐</span> Scraper Web
+      </button>
+
+      <button id="btn-estudio-fx" class="btn btn-secondary" title="Estudio FX: Catálogo Zero-Reflow y Propuestas de IA" type="button">
+        <span>✨</span> Estudio FX
+        <span id="badge-fx-pendientes" class="badge-counter" style="display: none;">0</span>
+      </button>
+
+      <button id="btn-config-ia" class="btn btn-secondary" type="button">
+        <span>⚙️</span> Configurar IA
+      </button>
+
+      <button id="btn-nueva-novela" class="btn btn-primary" type="button">
+        <span>+</span> Nueva Novela
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal de Vistas -->
+  <main class="view-container">
+    <!-- VISTA 1: DASHBOARD DE BIBLIOTECA -->
+    <section id="view-dashboard">
+      <div class="dashboard-header">
+        <div>
+          <h2 class="dashboard-title">Biblioteca de Universos</h2>
+          <p class="dashboard-subtitle">Selecciona una novela para abrir el taller de edición, traducción y compilación.</p>
+        </div>
+      </div>
+      <div id="dashboard-metrics-bar" class="dashboard-metrics-bar"></div>
+      <div id="novelas-grid" class="novelas-grid"></div>
+    </section>
+
+    <!-- VISTA 2: TALLER EDITORIAL SPLIT-PANE -->
+    <section id="view-workbench" style="display: none;">
+      <div class="workbench-container">
+        <!-- Panel Izquierdo: Ingesta y Editor Crudo -->
+        <div class="pane glass">
+          <div class="pane-header">
+            <div class="pane-title">
+              <button id="btn-volver-dashboard" class="btn btn-secondary btn-sm" type="button">
+                ← Volver
+              </button>
+              <span id="workbench-novela-titulo">Cargando novela...</span>
+              <span id="compilation-quality-badge" class="quality-badge" style="display: none;"></span>
+            </div>
+
+            <div class="pane-actions-row">
+              <button id="btn-gestor-entidades" class="btn btn-secondary" title="Base de Datos del Universo (Personajes y Sitios)" type="button">
+                👥 Entidades
+              </button>
+              <button id="btn-fast-scan" class="btn btn-scan" title="Descubrir personajes y entidades con IA" type="button">
+                🔍 Fast Scan
+              </button>
+              <label class="cache-toggle-box" title="Si está marcado, ignora el caché SHA-256 y re-traduce el capítulo">
+                <input type="checkbox" id="chk-forzar-re-traduccion">
+                <span>🔄 Forzar Re-Trad.</span>
+              </label>
+              <button id="btn-compilar" class="btn btn-compile" title="Compilar HTML5 y PDF instantáneamente" type="button">
+                ⚡ Compilar
+              </button>
+            </div>
+          </div>
+
+          <div class="editor-controls-bar">
+            <div class="editor-controls-group">
+              <label for="select-capitulo" class="editor-controls-label">Capítulo:</label>
+              <select id="select-capitulo" class="select-custom editor-select-chapter">
+                <option value="">-- Nuevo Capítulo --</option>
+              </select>
+              <input type="text" id="input-nombre-capitulo" class="input-custom editor-input-chapter" placeholder="capitulo_1">
+            </div>
+            <div class="editor-controls-actions">
+              <button id="btn-siguiente-capitulo" class="btn btn-secondary editor-btn-compact" title="Avanzar automáticamente al siguiente capítulo correlativo" type="button">
+                ➕ Siguiente Cap.
+              </button>
+              <button id="btn-guardar-crudo" class="btn btn-secondary editor-btn-compact" type="button">
+                💾 Guardar
+              </button>
+            </div>
+          </div>
+
+          <div class="pane-body">
+            <textarea id="raw-textarea" class="raw-textarea" placeholder="Pega aquí el texto crudo del capítulo (con diálogos en raya —, acotaciones o narración)..."></textarea>
+          </div>
+
+          <div class="editor-footer-stats">
+            <span>Palabras: <b id="stat-palabras">0</b></span>
+            <span>Párrafos: <b id="stat-parrafos">0</b></span>
+            <span>Lectura estim.: <b id="stat-tiempo">0 min</b></span>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Live Reader Iframe (Aislamiento DOM & Viewport) -->
+        <div class="pane glass">
+          <div class="pane-header">
+            <div class="pane-title">
+              <span>📖 Lector HTML5 en Vivo</span>
+            </div>
+
+            <div class="pane-actions-row">
+              <a id="btn-abrir-html" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="display: none;">
+                🔗 Pestaña Nueva
+              </a>
+              <a id="btn-descargar-pdf" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="display: none;">
+                📄 PDF
+              </a>
+            </div>
+          </div>
+
+          <!-- Barra de Diagnóstico X-Ray del Motor Editorial -->
+          <div id="xray-diagnostic-bar" class="xray-diagnostic-bar" style="display: none;"></div>
+
+          <!-- Controles de lectura a 60 FPS dentro del iframe sin recompilar -->
+          <div class="reader-controls-bar">
+            <div class="reader-prefs-group">
+              <label id="reader-font-size-label" class="reader-pref-label reader-pref-label-clickable" title="Restablecer tamaño predeterminado (14pt)">Tamaño:</label>
+              <button id="btn-font-dec" class="btn btn-secondary reader-btn-step" title="Reducir fuente" type="button">−</button>
+              <input type="range" id="reader-font-size" min="14" max="28" value="14" class="reader-range-slider">
+              <button id="btn-font-inc" class="btn btn-secondary reader-btn-step" title="Aumentar fuente" type="button">+</button>
+              <span id="val-font-size" class="reader-font-value" title="Restablecer a 14pt (Base)">14pt (Base)</span>
+            </div>
+
+            <div class="reader-prefs-group">
+              <label for="reader-font-family" class="reader-pref-label">Fuente:</label>
+              <select id="reader-font-family" class="select-custom reader-select-compact">
+                <option value="Lora">Lora (Clásica)</option>
+                <option value="Merriweather">Merriweather (Literaria)</option>
+                <option value="Cinzel">Cinzel (Épica)</option>
+                <option value="Inter">Inter (Moderna)</option>
+              </select>
+            </div>
+
+            <div class="reader-prefs-group">
+              <button id="btn-theme-dark" class="btn btn-secondary reader-btn-mode" title="Tema Oscuro Predeterminado" type="button">Oscuro</button>
+              <button id="btn-theme-oled" class="btn btn-secondary reader-btn-mode" title="Negro Puro #000000" type="button">OLED</button>
+              <button id="btn-theme-sepia" class="btn btn-secondary reader-btn-mode" title="Pergamino Cálido" type="button">Sepia</button>
+            </div>
+
+            <div class="reader-prefs-group reader-prefs-export">
+              <label for="export-scale-selector" class="reader-pref-label" title="Resolución física y nitidez de exportación">Calidad:</label>
+              <select id="export-scale-selector" class="select-custom" title="Selecciona la resolución y nitidez de las imágenes WEBP">
+                <option value="1" data-calidad="80" data-estimado="~200 KB" selected>1x Estándar (96 DPI • ~200 KB)</option>
+                <option value="2" data-calidad="90" data-estimado="~750 KB">2x HD Retina (192 DPI • ~750 KB) ⭐</option>
+                <option value="3" data-calidad="95" data-estimado="~1.8 MB">3x Ultra 4K (288 DPI • ~1.8 MB)</option>
+                <option value="4" data-calidad="100" data-estimado="~4.0 MB">4x Master Print (384 DPI • ~4.0 MB)</option>
+              </select>
+              <button id="btn-exportar-imagenes" class="btn btn-secondary reader-btn-mode" title="Exportar cada página del capítulo como imágenes WEBP animadas y estáticas" type="button">🖼️ Exportar WEBP</button>
+            </div>
+          </div>
+
+          <div class="pane-body">
+            <iframe id="live-reader" class="reader-iframe" sandbox="allow-same-origin"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra de Telemetría HUD Inferior Persistente -->
+  <footer id="telemetry-hud" class="telemetry-hud">
+    <div class="hud-stage-chips">
+      <span id="chip-1" class="hud-chip">1. TRADUCCIÓN</span>
+      <span id="chip-2" class="hud-chip">2. LÉXICO</span>
+      <span id="chip-3" class="hud-chip">3. PING-PONG</span>
+      <span id="chip-4" class="hud-chip">4. EFECTOS</span>
+      <span id="chip-5" class="hud-chip">5. HTML / PDF</span>
+    </div>
+
+    <div class="hud-progress-track">
+      <div id="hud-progress-fill" class="hud-progress-fill"></div>
+    </div>
+
+    <div class="hud-status-row">
+      <div id="hud-message" class="hud-message">Listo para procesar.</div>
+      <div id="hud-percent" class="hud-percent">0%</div>
+    </div>
+  </footer>
+
+  <!-- Modales Modulares Ensamblados Síncronamente en Servidor -->
+  <!-- @include:partials/modal_nueva_novela.html -->
+  <!-- @include:partials/modal_scan_entidades.html -->
+  <!-- @include:partials/modal_config_sistema.html -->
+  <!-- @include:partials/modal_gestor_entidades.html -->
+  <!-- @include:partials/modal_visor_webp.html -->
+  <!-- @include:partials/modal_estudio_fx.html -->
+  <!-- @include:partials/modal_scraper.html -->
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Punto de Entrada Único ES Module Nativo -->
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

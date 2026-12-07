@@ -1,0 +1,306 @@
+"""
+NovelaViva Studio - API de Configuración de IA y Estado del Motor.
+Proporciona endpoints seguros para consultar y actualizar la configuración de IA
+(Gemini API Key, modelo y proveedor) con hot-reload en caliente y sin exponer claves en logs.
+"""
+
+import json
+import logging
+import os
+import re
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel, Field
+
+from core.repositorio_io import leer_y_actualizar_json_atomico
+from main import StudioEngine
+from ui.schemas.configuracion_schema import CompiladorConfigRequest, CompiladorConfigResponse
+
+
+logger = logging.getLogger("NovelaViva.ConfigAPI")
+
+router = APIRouter(prefix="/api/config", tags=["configuracion"])
+
+
+class IAConfigRequest(BaseModel):
+    provider: str = Field(default="gemini", description="Proveedor de IA: 'gemini' u 'offline'")
+    model: Optional[str] = Field(default="gemini-flash-lite-latest", description="Modelo de Gemini")
+    api_key: Optional[str] = Field(default=None, description="Clave de API de Gemini")
+    descubrimiento_entidades_solo_offline: Optional[bool] = Field(default=True, description="Usar descubrimiento offline determinista")
+
+
+class IAConfigResponse(BaseModel):
+    provider: str
+    model: str
+    api_key_configured: bool
+    has_api_key: bool = False
+    api_key_masked: Optional[str]
+    active: bool
+    circuit_breaker_state: str
+    cb_state: str = "CLOSED"
+    cb_failures: int = 0
+    ultimo_error: Optional[str] = None
+    status_text: str
+    estado_traduccion: str = ""
+    proveedor_activo_traduccion: str = "gemini"
+    fallback_disponible: bool = True
+    descubrimiento_entidades_solo_offline: bool = True
+
+
+
+def get_engine() -> StudioEngine:
+    from ui.server import app_state
+    return app_state.engine
+
+
+def _enmascarar_clave(clave: Optional[str]) -> Optional[str]:
+    """Enmascara una clave o pool de claves de API para visualización segura en la interfaz."""
+    if not clave:
+        return None
+    tokens = [k.strip() for k in re.split(r'[,;\r\n]+', clave.strip()) if k.strip()]
+    if not tokens:
+        return None
+    primera = tokens[0]
+    mascara_primera = f"{primera[:6]}...{primera[-4:]}" if len(primera) >= 10 else "******"
+    if len(tokens) > 1:
+        return f"{mascara_primera} (+{len(tokens) - 1} más)"
+    return mascara_primera
+
+
+@router.get("/ia", response_model=IAConfigResponse)
+def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IAConfigResponse:
+    """
+    Retorna el estado dinámico y la configuración activa del motor de IA
+    sin revelar credenciales en texto plano.
+    """
+    config = engine.config
+    ia_cfg = config.get("ia", {})
+    provider = ia_cfg.get("provider", "offline")
+    model = ia_cfg.get("gemini", {}).get("model", "gemini-flash-lite-latest")
+
+    api_key_env = ia_cfg.get("gemini", {}).get("api_key_env", "GEMINI_API_KEY")
+    api_key = os.environ.get(api_key_env) or ia_cfg.get("gemini", {}).get("api_key")
+
+    cb = getattr(engine.gestor_ia, "circuit_breaker", None)
+    cb_state = cb.state.value if cb else "CLOSED"
+    cb_failures = getattr(cb, "failure_count", 0) if cb else 0
+    ultimo_error = (getattr(cb, "ultimo_error", None) or getattr(engine.gestor_ia, "ultimo_error_gemini", None)) if cb else None
+
+    esta_activa = (provider == "gemini" and bool(api_key) and (cb is None or cb.can_execute()))
+    status_text = "Activa" if esta_activa else "Offline"
+    estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
+    proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
+
+    descubrimiento_offline = ia_cfg.get("descubrimiento_entidades_solo_offline", True)
+
+    return IAConfigResponse(
+        provider=provider,
+        model=model,
+        api_key_configured=bool(api_key),
+        has_api_key=bool(api_key),
+        api_key_masked=_enmascarar_clave(api_key),
+        active=esta_activa,
+        circuit_breaker_state=cb_state,
+        cb_state=cb_state,
+        cb_failures=cb_failures,
+        ultimo_error=ultimo_error,
+        status_text=status_text,
+        estado_traduccion=estado_traduccion,
+        proveedor_activo_traduccion=proveedor_activo,
+        fallback_disponible=True,
+        descubrimiento_entidades_solo_offline=descubrimiento_offline
+    )
+
+
+@router.post("/ia/reset-cb", response_model=IAConfigResponse)
+def reiniciar_circuit_breaker(engine: StudioEngine = Depends(get_engine)) -> IAConfigResponse:
+    """
+    Reinicia manualmente el CircuitBreaker a CLOSED, limpia errores y contadores de fallos,
+    y devuelve el estado actualizado de la configuración de IA.
+    """
+    cb = getattr(engine.gestor_ia, "circuit_breaker", None)
+    if cb is not None:
+        cb.reset()
+    if hasattr(engine.gestor_ia, "ultimo_error_gemini"):
+        engine.gestor_ia.ultimo_error_gemini = None
+    logger.info("CircuitBreaker reiniciado manualmente vía endpoint /api/config/ia/reset-cb.")
+    return obtener_configuracion_ia(engine)
+
+
+@router.put("/ia", response_model=IAConfigResponse)
+def actualizar_configuracion_ia(
+    datos: IAConfigRequest, engine: StudioEngine = Depends(get_engine)
+) -> IAConfigResponse:
+    """
+    Actualiza la configuración de IA de forma atómica en config.json
+    y aplicando hot-reload thread-safe en memoria.
+    """
+    try:
+        provider_normalizado = datos.provider.lower().strip()
+        if provider_normalizado not in ("gemini", "offline"):
+            raise HTTPException(status_code=400, detail="Proveedor no válido. Use 'gemini' u 'offline'.")
+
+        config_path = engine.config_path
+        lock_path = config_path.with_name(f"{config_path.name}.lock")
+        api_key_limpia = datos.api_key.strip() if datos.api_key else None
+
+        def _mutar_cfg(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
+            cfg = dict(raw) if isinstance(raw, dict) else dict(engine.config)
+            ia = cfg.setdefault("ia", {})
+            ia["provider"] = provider_normalizado
+            gem = ia.setdefault("gemini", {"api_key_env": "GEMINI_API_KEY", "model": "gemini-flash-lite-latest"})
+            if datos.model and datos.model.strip():
+                gem["model"] = datos.model.strip()
+            if api_key_limpia:
+                os.environ["GEMINI_API_KEY"] = api_key_limpia
+                gem["api_key"] = api_key_limpia
+            if datos.descubrimiento_entidades_solo_offline is not None:
+                ia["descubrimiento_entidades_solo_offline"] = datos.descubrimiento_entidades_solo_offline
+            return cfg, True, cfg
+
+        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_cfg, default_factory=lambda: dict(engine.config))
+
+        engine.recargar_configuracion(config_data)
+        cb = getattr(engine.gestor_ia, "circuit_breaker", None)
+        if cb is not None and hasattr(cb, "reset"):
+            cb.reset()
+
+        modelo_activo = config_data["ia"]["gemini"].get("model", "gemini-flash-lite-latest")
+        logger.info(
+            f"Configuración de IA actualizada exitosamente. Proveedor: '{provider_normalizado}', Modelo: '{modelo_activo}'."
+        )
+
+        api_key_final = os.environ.get("GEMINI_API_KEY") or config_data["ia"]["gemini"].get("api_key")
+        cb_state = cb.state.value if cb else "CLOSED"
+        esta_activa = (provider_normalizado == "gemini" and bool(api_key_final) and (cb is None or cb.can_execute()))
+        status_text = "Activa" if esta_activa else "Offline"
+        estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
+        proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
+        descubrimiento_offline = config_data["ia"].get("descubrimiento_entidades_solo_offline", True)
+
+        return IAConfigResponse(
+            provider=provider_normalizado,
+            model=modelo_activo,
+            api_key_configured=bool(api_key_final),
+            has_api_key=bool(api_key_final),
+            api_key_masked=_enmascarar_clave(api_key_final),
+            active=esta_activa,
+            circuit_breaker_state=cb_state,
+            cb_state=cb_state,
+            status_text=status_text,
+            estado_traduccion=estado_traduccion,
+            proveedor_activo_traduccion=proveedor_activo,
+            fallback_disponible=True,
+            descubrimiento_entidades_solo_offline=descubrimiento_offline
+        )
+    except HTTPException:
+        raise
+    except Exception as err:
+        logger.error(f"Error al actualizar configuración de IA: {err}")
+        raise HTTPException(status_code=500, detail=f"No se pudo guardar la configuración: {str(err)}")
+
+
+@router.post("/ia/test-fallback")
+async def test_fallback_endpoint(engine: StudioEngine = Depends(get_engine)):
+    """
+    Verifica la conectividad y operatividad en tiempo real del motor gratuito de traducción (httpx).
+    Permite al usuario comprobar que la capa de fallback está 100% disponible.
+    """
+    import time
+    inicio = time.time()
+    texto_muestra = "The ancient bookstore was quiet and cold. Welcome, traveler."
+    try:
+        traducido = await engine.gestor_ia.async_traducir_lote_gratuito(
+            texto_muestra, terminos_protegidos=[]
+        )
+        latencia = round((time.time() - inicio) * 1000, 1)
+        return {
+            "status": "ok",
+            "proveedor": "free_httpx",
+            "latencia_ms": latencia,
+            "muestra_original": texto_muestra,
+            "muestra_traducida": traducido,
+            "mensaje": f"Fallback gratuito operativo ({latencia}ms). Traducción exitosa."
+        }
+    except Exception as err:
+        latencia = round((time.time() - inicio) * 1000, 1)
+        logger.warning(f"Fallo probando fallback gratuito ({latencia}ms): {err}")
+        return {
+            "status": "error",
+            "proveedor": "free_httpx",
+            "latencia_ms": latencia,
+            "mensaje": f"Fallo al conectar con fallback gratuito: {str(err)}"
+        }
+
+
+@router.get("/compilador", response_model=CompiladorConfigResponse)
+def obtener_configuracion_compilador(
+    engine: StudioEngine = Depends(get_engine)
+) -> CompiladorConfigResponse:
+    """
+    Retorna la configuración activa del compilador y las viñetas vectoriales.
+    """
+    config = engine.config
+    cfg_comp = config.get("compilador", {})
+    cfg_ia = config.get("ia", {})
+
+    permitir_fallback = cfg_comp.get(
+        "permitir_vinetas_decorativas_genericas",
+        cfg_ia.get("permitir_vinetas_decorativas_genericas", False)
+    )
+    max_vinetas = cfg_comp.get(
+        "max_vinetas_por_capitulo",
+        cfg_ia.get("max_vinetas_por_capitulo", 3)
+    )
+    max_notas = cfg_comp.get(
+        "max_notas_editor_por_capitulo",
+        cfg_ia.get("max_notas_editor_por_capitulo", 2)
+    )
+
+    return CompiladorConfigResponse(
+        permitir_vinetas_decorativas_genericas=bool(permitir_fallback),
+        max_vinetas_por_capitulo=int(max_vinetas),
+        max_notas_editor_por_capitulo=int(max_notas),
+        status="ok"
+    )
+
+
+@router.put("/compilador", response_model=CompiladorConfigResponse)
+def actualizar_configuracion_compilador(
+    datos: CompiladorConfigRequest,
+    engine: StudioEngine = Depends(get_engine)
+) -> CompiladorConfigResponse:
+    """Actualiza atómicamente la configuración del compilador en config.json."""
+    try:
+        config_path = engine.config_path
+        lock_path = config_path.with_name(f"{config_path.name}.lock")
+
+        def _mutar_comp(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
+            cfg = dict(raw) if isinstance(raw, dict) else dict(engine.config)
+            comp = cfg.setdefault("compilador", {})
+            comp["permitir_vinetas_decorativas_genericas"] = datos.permitir_vinetas_decorativas_genericas
+            comp["max_vinetas_por_capitulo"] = datos.max_vinetas_por_capitulo
+            comp["max_notas_editor_por_capitulo"] = datos.max_notas_editor_por_capitulo
+            return cfg, True, cfg
+
+        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_comp, default_factory=lambda: dict(engine.config))
+        engine.recargar_configuracion(config_data)
+
+        logger.info(
+            f"Configuración de compilador actualizada: vinetas_genericas={datos.permitir_vinetas_decorativas_genericas}, "
+            f"max_vinetas={datos.max_vinetas_por_capitulo}, max_notas={datos.max_notas_editor_por_capitulo}."
+        )
+
+        return CompiladorConfigResponse(
+            permitir_vinetas_decorativas_genericas=datos.permitir_vinetas_decorativas_genericas,
+            max_vinetas_por_capitulo=datos.max_vinetas_por_capitulo,
+            max_notas_editor_por_capitulo=datos.max_notas_editor_por_capitulo,
+            status="ok"
+        )
+    except Exception as err:
+        logger.error(f"Error al actualizar configuración del compilador: {err}")
+        raise HTTPException(status_code=500, detail=f"No se pudo guardar la configuración del compilador: {str(err)}")
+
+

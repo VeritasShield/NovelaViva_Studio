@@ -1,0 +1,78 @@
+"""
+core/auditoria_redaccion.py - Redacción recursiva de credenciales en trazas de auditoría (<= 110 LOC).
+Garantiza cero exposición de API keys, query params ?key= o cabeceras sensibles en disco/UI.
+"""
+
+import hashlib
+import re
+from typing import Any, FrozenSet, Optional
+
+REDACTION_TOKEN = "[REDACTED]"
+
+_RE_URL_QUERY_SECRET = re.compile(
+    r'([?&](?:key|api_key|apikey|token)=)([^&\s\'"<>#]+)',
+    re.IGNORECASE,
+)
+_RE_GOOGLE_API_KEY = re.compile(r'\bAIza[0-9A-Za-z_-]{20,}\b')
+_RE_BEARER_TOKEN = re.compile(
+    r'(\bBearer\s+)([A-Za-z0-9._~+/=-]{8,})',
+    re.IGNORECASE,
+)
+_RE_HEADER_KV_SECRET = re.compile(
+    r'((?:x-goog-api-key|api[-_]?key|authorization)\s*[:=]\s*["\']?)(?!Bearer\s)([^\s"\',;}\]]+)',
+    re.IGNORECASE,
+)
+
+_SENSITIVE_DICT_KEYS: FrozenSet[str] = frozenset({
+    "api_key",
+    "apikey",
+    "key",
+    "x-goog-api-key",
+    "authorization",
+    "secret",
+    "password",
+    "token",
+    "access_token",
+    "refresh_token",
+    "gemini_api_key",
+})
+
+
+def huella_secreto(secreto: Optional[str]) -> str:
+    """Retorna una huella SHA-256 truncada no reversible para correlación sin exponer el secreto."""
+    if not secreto:
+        return ""
+    digest = hashlib.sha256(secreto.encode("utf-8")).hexdigest()[:8]
+    return f"sha256:{digest}"
+
+
+def redactar_texto(texto: str) -> str:
+    """Enmascara URLs con ?key=, claves AIza..., tokens Bearer y cabeceras de autenticación."""
+    if not texto:
+        return texto
+    resultado = _RE_URL_QUERY_SECRET.sub(rf"\1{REDACTION_TOKEN}", texto)
+    resultado = _RE_GOOGLE_API_KEY.sub(REDACTION_TOKEN, resultado)
+    resultado = _RE_BEARER_TOKEN.sub(rf"\1{REDACTION_TOKEN}", resultado)
+    resultado = _RE_HEADER_KV_SECRET.sub(rf"\1{REDACTION_TOKEN}", resultado)
+    return resultado
+
+
+def redactar_secretos(valor: Any) -> Any:
+    """Sanitiza recursivamente dicts, listas, tuplas y cadenas preservando metadatos seguros."""
+    if isinstance(valor, dict):
+        sanitizado: dict[Any, Any] = {}
+        for k, v in valor.items():
+            clave_norm = str(k).strip().lower()
+            if clave_norm in _SENSITIVE_DICT_KEYS and v not in (None, ""):
+                sanitizado[k] = REDACTION_TOKEN
+            else:
+                clave_limpia = redactar_texto(k) if isinstance(k, str) else k
+                sanitizado[clave_limpia] = redactar_secretos(v)
+        return sanitizado
+    if isinstance(valor, list):
+        return [redactar_secretos(item) for item in valor]
+    if isinstance(valor, tuple):
+        return tuple(redactar_secretos(item) for item in valor)
+    if isinstance(valor, str):
+        return redactar_texto(valor)
+    return valor

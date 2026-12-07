@@ -1,0 +1,117 @@
+<!-- MODAL: CONFIGURAR IA Y COMPILADOR -->
+<div id="modal-config-ia" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-config-ia">
+  <div class="modal-box modal-box-md">
+    <div class="modal-header">
+      <h3 id="modal-title-config-ia" class="modal-title">⚙️ Configuración del Sistema</h3>
+      <button id="btn-cerrar-modal-config-ia" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+
+    <div class="config-nav-tabs" role="tablist">
+      <button id="tab-btn-config-ia" class="tab-btn active" type="button" role="tab">🤖 Inteligencia Artificial</button>
+      <button id="tab-btn-config-compilador" class="tab-btn" type="button" role="tab">⚙️ Compilador &amp; Viñetas</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- PANEL 1: INTELIGENCIA ARTIFICIAL -->
+      <div id="panel-config-ia">
+        <div class="form-group">
+          <label class="form-label" for="select-ia-provider">Proveedor de Inteligencia Artificial</label>
+          <select id="select-ia-provider" class="select-custom">
+            <option value="gemini">Google Gemini (Recomendado - Traducción Literaria y Entidades)</option>
+            <option value="offline">Modo Gratuito / Offline (Traducción Gratuita + Reglas Locales)</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-gemini-model">
+          <label class="form-label" for="select-gemini-model">Modelo de Gemini</label>
+          <select id="select-gemini-model" class="select-custom">
+            <option value="gemini-flash-lite-latest">Gemini Flash-Lite Latest (Recomendado - Free Tier)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-gemini-key">
+          <label class="form-label" for="input-gemini-api-key">Gemini API Key</label>
+          <input type="password" id="input-gemini-api-key" class="input-custom" autocomplete="off" placeholder="Ingresa tu clave AIzaSy... (o deja en blanco para conservar actual)">
+          <small id="ia-key-status" class="editor-controls-label" style="display: block; margin-top: 0.35rem;"></small>
+        </div>
+        <div class="form-group modal-toggle-row">
+          <div>
+            <label class="form-label" style="margin-bottom: 0.2rem; cursor: pointer;" for="check-descubrimiento-offline">🛡️ Descubrimiento Offline Determinista (Zero-Cost)</label>
+            <div class="editor-controls-label" style="white-space: normal;">Descubre personajes y sitios localmente sin gastar tokens de Gemini en cada compilación.</div>
+          </div>
+          <input type="checkbox" id="check-descubrimiento-offline" style="width: 1.2rem; height: 1.2rem; accent-color: var(--accent-cyan); cursor: pointer;" checked>
+        </div>
+        <div class="modal-callout-info">
+          ℹ️ <strong>Traducción Garantizada:</strong> Si no configuras una API Key o la conexión con Gemini se interrumpe, el sistema activa automáticamente el <strong>motor de traducción gratuita asíncrona por lotes (httpx)</strong>, garantizando que el texto nunca quede en inglés.
+        </div>
+
+        <!-- Monitoreo y Control de Capa Fallback Gratuita -->
+        <div class="fallback-status-card">
+          <div class="fallback-status-row">
+            <div>
+              <strong style="color: var(--text-main); font-size: 0.85rem;">Capa Fallback Gratuita (httpx):</strong>
+              <div style="color: var(--text-muted); font-size: 0.75rem;">Traducción por lotes con blindaje de entidades canónicas</div>
+            </div>
+            <span id="fallback-status-pill" class="fallback-pill pill-active">
+              <span class="cb-dot" style="width: 7px; height: 7px; background: var(--accent-emerald);"></span>
+              Operativo
+            </span>
+          </div>
+
+          <div class="fallback-status-row" style="margin-top: 0.25rem;">
+            <span class="editor-controls-label">Proveedor Asignado para Compilación:</span>
+            <span id="fallback-active-provider-text" style="font-size: 0.75rem; font-weight: 600; color: var(--accent-cyan);">Google Gemini</span>
+          </div>
+
+          <div class="pane-actions-row" style="margin-top: 0.4rem;">
+            <button type="button" id="btn-probar-fallback" class="btn btn-secondary editor-btn-compact">
+              ⚡ Probar Fallback Gratuito Ahora
+            </button>
+            <span id="fallback-test-spinner" style="display: none; font-size: 0.75rem; color: var(--accent-cyan);">Comprobando latencia del motor...</span>
+          </div>
+
+          <div id="fallback-test-result" class="fallback-test-result"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: COMPILADOR & VIÑETAS -->
+      <div id="panel-config-compilador" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <input type="checkbox" id="check-permitir-vinetas-genericas" style="width: 1.15rem; height: 1.15rem; accent-color: var(--accent-cyan); cursor: pointer;">
+            <span style="font-weight: 600; color: var(--text-main);">Permitir Viñetas Decorativas Genéricas</span>
+          </label>
+          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem; white-space: normal; line-height: 1.35;">
+            Si está desactivado, solo se incrustarán viñetas SVG cuando exista coincidencia temática o léxica exacta con la escena.
+          </small>
+        </div>
+
+        <div class="form-group" style="margin-top: 1rem;">
+          <label class="form-label" for="input-max-vinetas" style="font-weight: 600;">Máximo de Viñetas por Capítulo</label>
+          <input type="number" id="input-max-vinetas" class="input-custom" min="0" max="10" step="1" value="3">
+          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem;">
+            Límite superior de viñetas decorativas a insertar por capítulo compilado.
+          </small>
+        </div>
+
+        <div class="form-group" style="margin-top: 1rem;">
+          <label class="form-label" for="input-max-notas" style="font-weight: 600;">Máximo de Notas de Escaneo / Editor por Capítulo</label>
+          <input type="number" id="input-max-notas" class="input-custom" min="0" max="5" step="1" value="2">
+          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem;">
+            Límite superior de notas explicativas o de traducción incrustadas como pastillas flotantes.
+          </small>
+        </div>
+
+        <div class="modal-callout-emerald">
+          ⚡ <strong>Hot-Reload Activo:</strong> Los cambios se persisten en <code>config.json</code> y se actualizan en memoria inmediatamente para la siguiente compilación.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancelar-config-ia" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="btn-guardar-config-ia" class="btn btn-primary" type="button">Guardar Configuración</button>
+    </div>
+  </div>
+</div>

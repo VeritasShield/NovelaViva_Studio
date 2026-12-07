@@ -1,0 +1,228 @@
+/* ==========================================================================
+   NOVELAVIVA STUDIO - 04 DASHBOARD, METRICS & NOVEL CARDS
+   ========================================================================== */
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.dashboard-title {
+  font-family: var(--font-epic);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.dashboard-subtitle {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Metrics Ribbon */
+.dashboard-metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  backdrop-filter: blur(12px);
+  transition: all var(--transition-fast);
+}
+
+.metric-card:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-2px);
+}
+
+.metric-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.metric-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.metric-value {
+  font-family: var(--font-epic);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  line-height: 1.1;
+}
+
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Novel Cards Grid */
+.novelas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.novela-card-create {
+  border: 2px dashed rgba(56, 189, 248, 0.35);
+  background: rgba(14, 14, 19, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 380px;
+  cursor: pointer;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  transition: all 0.25s ease;
+}
+
+.novela-card-create:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.08);
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.2);
+  transform: translateY(-4px);
+}
+
+.create-card-content { padding: 2rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.create-card-icon { font-size: 2.8rem; color: var(--accent-cyan); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.4)); transition: transform var(--transition-fast); }
+.novela-card-create:hover .create-card-icon { transform: scale(1.15) rotate(90deg); }
+.create-card-title { font-family: var(--font-epic); font-size: 1.25rem; color: var(--text-main); margin: 0; }
+.create-card-sub { font-size: 0.82rem; color: var(--text-muted); max-width: 220px; line-height: 1.4; }
+.btn-delete-novela { color: var(--accent-crimson-soft) !important; border-color: rgba(239, 68, 68, 0.35) !important; background: rgba(239, 68, 68, 0.1) !important; }
+.btn-delete-novela:hover { background: rgba(239, 68, 68, 0.25) !important; border-color: var(--accent-crimson) !important; color: #ffffff !important; }
+
+.novela-card {
+  border-radius: var(--radius-lg);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+.novela-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-glow);
+  box-shadow: var(--shadow-glow);
+}
+
+.novela-card-banner {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  overflow: hidden;
+  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.98) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 0.5rem;
+  box-sizing: border-box;
+}
+
+.novela-cover-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: block;
+}
+
+.novela-card:hover .novela-cover-img {
+  transform: scale(1.03) translateY(-2px);
+}
+
+.novela-banner-overlay {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.novela-genre-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: rgba(10, 10, 15, 0.85);
+  backdrop-filter: blur(6px);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.novela-card-body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  box-sizing: border-box;
+}
+
+.novela-title {
+  font-family: var(--font-epic);
+  font-size: 1.25rem;
+  margin-bottom: 0.25rem;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.novela-author {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.85rem;
+}
+
+.novela-progress-section { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
+.novela-progress-header { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono); }
+.novela-progress-val { color: var(--text-main); font-weight: 600; }
+.novela-progress-bar { width: 100%; height: 6px; background: var(--bg-hover); border-radius: 9999px; overflow: hidden; }
+.novela-progress-fill { height: 100%; background: var(--accent-gradient); border-radius: 9999px; transition: width 0.3s ease; }
+
+.novela-chars-row { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
+.novela-chars-label { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600; }
+.novela-char-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.char-chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 4px; border: 1px solid; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.char-chip-more { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+
+.novela-card-footer { margin-top: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle); box-sizing: border-box; }
+.novela-card-footer-meta { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.novela-cache-badge { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+.novela-cache-badge strong { color: var(--accent-cyan); }
+.novela-card-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; width: 100%; }
+.novela-card-actions .btn { font-size: 0.75rem; padding: 0.3rem 0.65rem; }
+.novela-card-actions .btn-abrir-taller { margin-left: auto; }
+.btn-subir-portada { cursor: pointer; margin: 0; user-select: none; }

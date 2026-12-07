@@ -1,0 +1,45 @@
+# Entornos virtuales, configuración local y secretos
+.env
+.env.*
+.secrets*
+*.local.json
+config.json
+.venv/
+venv/
+ENV/
+
+# Cachés de Python, pruebas y cobertura
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs, bloqueos, respaldos y temporales de ejecución
+logs/
+*.log
+*.lock
+*.tmp
+*.bak
+*.pdf
+temp_1_100.txt
+temp_base_pre.txt
+scratch/
+tests_webp_out/
+
+# Biblioteca de novelas local, trazas de auditoría y cachés (regenerables autónomamente)
+biblioteca_novelas/
+**/.auditoria/
+biblioteca_novelas/*/.auditoria/
+biblioteca_novelas/*/.cache_traduccion/
+biblioteca_novelas/*/capitulos_html/
+biblioteca_novelas/**/*.webp
+
+# Artefactos de SO e IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,74 @@
+<!-- MODAL: ESTUDIO FX & CATÁLOGO ZERO-REFLOW -->
+<div id="modal-estudio-fx" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-estudio-fx">
+  <div class="modal-box fx-studio-modal-box">
+    <div class="modal-header">
+      <div class="modal-header-sub">
+        <h3 id="modal-title-estudio-fx" class="modal-title">✨ Estudio FX &amp; Catálogo Zero-Reflow</h3>
+        <span class="modal-header-tag">[ GPU 60 FPS ]</span>
+      </div>
+      <button id="btn-cerrar-modal-fx" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+
+    <div id="fx-studio-tabs" class="gestor-nav-tabs" role="tablist">
+      <button id="tab-fx-propuestas" class="tab-btn active" type="button" role="tab">
+        📥 Propuestas de IA
+        <span id="tab-badge-propuestas" class="badge-counter" style="display: none;">0</span>
+      </button>
+      <button id="tab-fx-catalogo" class="tab-btn" type="button" role="tab">🎨 Catálogo Visual Zero-Reflow</button>
+      <button id="tab-fx-disparadores" class="tab-btn" type="button" role="tab">⚡ Disparadores Automáticos</button>
+    </div>
+
+    <div class="modal-body modal-body-scroll">
+      <!-- PANEL 1: PROPUESTAS DE IA -->
+      <div id="panel-fx-propuestas">
+        <div id="fx-propuestas-container"></div>
+      </div>
+
+      <!-- PANEL 2: CATÁLOGO VISUAL -->
+      <div id="panel-fx-catalogo" style="display: none;">
+        <div id="fx-catalogo-container"></div>
+      </div>
+
+      <!-- PANEL 3: DISPARADORES AUTOMÁTICOS -->
+      <div id="panel-fx-disparadores" style="display: none;">
+        <div class="visor-meta-toolbar">
+          <input type="text" id="input-buscar-reglas-fx" class="input-custom form-control" placeholder="🔍 Buscar por id o disparador...">
+        </div>
+
+        <!-- Formulario para agregar regla manual -->
+        <div class="fx-manual-form-card">
+          <h4 style="font-size: 0.85rem; color: var(--accent-cyan); margin-bottom: 0.75rem;">➕ Crear o Editar Regla de Disparo Manual</h4>
+          <div class="fx-manual-grid">
+            <div>
+              <label class="editor-controls-label" for="input-regla-id">ID Efecto:</label>
+              <input type="text" id="input-regla-id" class="input-custom form-control" placeholder="rayo_celestial">
+            </div>
+            <div>
+              <label class="editor-controls-label" for="input-regla-clases">Clases CSS (separadas por espacio):</label>
+              <input type="text" id="input-regla-clases" class="input-custom form-control" placeholder="fx-dinamico fx-chispa-electrica">
+            </div>
+            <div>
+              <label class="editor-controls-label" for="input-regla-frases">Disparadores (separados por coma):</label>
+              <input type="text" id="input-regla-frases" class="input-custom form-control" placeholder="rayo, trueno, relampago">
+            </div>
+            <div>
+              <label class="editor-controls-label" for="input-regla-contexto">Contexto requerido (opcional):</label>
+              <input type="text" id="input-regla-contexto" class="input-custom form-control" placeholder="cielo, tormenta, nube">
+            </div>
+          </div>
+          <div class="visor-meta-toolbar" style="margin-top: 0.75rem; margin-bottom: 0;">
+            <label class="editor-controls-label" style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+              <input type="checkbox" id="check-regla-grito">
+              Sumar escala de grito si la frase lleva signos de exclamación («!»)
+            </label>
+            <button id="btn-guardar-regla-manual" class="btn btn-primary btn-sm" type="button">
+              💾 Guardar Regla
+            </button>
+          </div>
+        </div>
+
+        <div id="fx-disparadores-container"></div>
+      </div>
+    </div>
+  </div>
+</div>

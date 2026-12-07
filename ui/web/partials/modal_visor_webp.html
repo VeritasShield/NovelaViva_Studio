@@ -1,0 +1,36 @@
+<!-- Modal Visor de Imágenes WEBP Animadas y Páginas -->
+<div id="modal-visor-webp" class="modal-overlay hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="visor-webp-titulo">
+  <div class="modal-box visor-modal-box">
+    <div class="modal-header">
+      <h3 id="visor-webp-titulo" class="visor-modal-title">
+        <span>🖼️</span> Visor Continuo y Galería WEBP
+      </h3>
+      <div class="visor-header-actions">
+        <a id="btn-descargar-zip" class="btn btn-primary btn-zip-header" href="#">
+          <span>📦</span> <span id="btn-descargar-zip-texto">Descargar Todas (.ZIP)</span>
+        </a>
+        <button id="btn-cerrar-visor-webp" class="btn-close" type="button">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body visor-modal-body">
+      <div class="visor-meta-toolbar">
+        <div class="visor-meta-info">
+          <span id="visor-webp-subtitulo" class="visor-subtitle"></span>
+          <span id="visor-webp-badge-info" class="visor-badge-info" style="display: none;"></span>
+        </div>
+        <a id="btn-descargar-animado" class="btn btn-secondary btn-sm" href="#" download style="text-decoration: none;">
+          ⬇ Portada / Animación (.WEBP)
+        </a>
+      </div>
+      <div id="visor-webp-animado-container" class="visor-animado-stage">
+        <img id="img-visor-animada" class="visor-animado-img" src="" alt="Animación WEBP">
+      </div>
+      <div>
+        <h4 class="visor-section-heading">
+          Lectura Continua de Páginas (Formato A4 Editorial):
+        </h4>
+      </div>
+      <div id="visor-webp-feed" class="visor-webp-feed"></div>
+    </div>
+  </div>
+</div>

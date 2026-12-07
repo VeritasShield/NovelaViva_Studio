@@ -1,0 +1,242 @@
+/* ==========================================================================
+   DYNAMIC FX ATOMIC STYLES (Zero-Reflow)
+   ========================================================================== */
+.fx-dinamico {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  vertical-align: baseline;
+}
+.fx-aura-oscura {
+  color: #c084fc;
+  text-shadow: 0 0 8px rgba(168, 85, 247, 0.55);
+}
+.fx-susurro-mental {
+  color: #93c5fd;
+  font-style: italic;
+  text-shadow: 0 0 6px rgba(147, 197, 253, 0.45);
+}
+.fx-eco-metalico {
+  color: #e2e8f0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 5px rgba(226, 232, 240, 0.5);
+}
+.fx-resplandor-divino {
+  color: #fef08a;
+  text-shadow: 0 0 10px rgba(254, 240, 138, 0.65);
+}
+.fx-glamour-fae {
+  color: #f472b6;
+  text-shadow: 0 0 8px rgba(244, 114, 182, 0.55);
+}
+.fx-pesadilla-vacio {
+  color: #a855f7;
+  filter: drop-shadow(0 0 4px rgba(126, 34, 206, 0.6));
+}
+.fx-calor-magma {
+  color: #fb923c;
+  text-shadow: 0 0 8px rgba(249, 115, 22, 0.55);
+}
+.fx-escarcha-artica {
+  color: #67e8f9;
+  text-shadow: 0 0 8px rgba(6, 182, 212, 0.55);
+}
+.fx-chispa-electrica {
+  color: #fde047;
+  text-shadow: 0 0 7px rgba(250, 204, 21, 0.65);
+}
+.fx-intencion-asesina {
+  color: #f87171;
+  text-shadow: 0 0 10px rgba(220, 38, 38, 0.85);
+  letter-spacing: 0.03em;
+}
+.fx-inscripcion-liquida {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+  font-style: italic;
+}
+.fx-sello-contrato {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.7);
+}
+.fx-impacto-metalico {
+  color: #cbd5e1;
+  text-shadow: 0 0 6px rgba(203, 213, 225, 0.7), 0 1px 2px rgba(15, 23, 42, 0.9);
+  letter-spacing: 0.02em;
+}
+.fx-delirio-protagonista {
+  color: #fde68a;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.35);
+  font-style: italic;
+}
+
+@keyframes efervescencia-veneno {
+  0% {
+    text-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    text-shadow: 0 0 22px rgba(74, 222, 128, 0.95);
+    filter: hue-rotate(15deg);
+  }
+}
+
+/* Luz Divina: Resplandor celestial */
+.fx-luz {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 60%, #eab308 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(254, 240, 138, 0.9);
+  animation: resplandor-divino 1.6s infinite alternate ease-in-out;
+}
+
+@keyframes resplandor-divino {
+  0% {
+    text-shadow: 0 0 14px rgba(254, 240, 138, 0.75);
+    filter: brightness(1);
+  }
+  100% {
+    text-shadow: 0 0 26px rgba(254, 240, 138, 1), 0 0 40px rgba(234, 179, 8, 0.85);
+    filter: brightness(1.25);
+  }
+}
+
+/* Oscuridad Abismal: Aberración cromática y sombras del vacío */
+.fx-oscuridad {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: #c084fc;
+  font-weight: 800;
+  text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  letter-spacing: 0.06em;
+  animation: aberracion-abismal 2.2s infinite alternate ease-in-out;
+}
+
+@keyframes aberracion-abismal {
+  0% {
+    text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  }
+  100% {
+    text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1);
+  }
+}
+
+/* ==========================================================================
+   THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX
+   ========================================================================== */
+
+.system-box, .special-box {
+  margin: 2.2em 0;
+  padding: 22px 26px;
+  background: rgba(10, 17, 34, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 8px;
+  box-shadow: 
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    inset 0 0 15px rgba(56, 189, 248, 0.12);
+  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+}
+
+.system-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+}
+
+.system-box .box-header, .special-box .box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.25);
+  padding-bottom: 8px;
+}
+
+.system-box .box-content, .special-box .box-content {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+
+.system-box ul, .system-box ol, .special-box ul, .special-box ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.system-box li, .special-box li {
+  margin-bottom: 6px;
+}
+
+/* Variante victoriana / arcana para estética gótica clásica */
+.victoriano-box {
+  background: rgba(23, 17, 13, 0.92);
+  border: 1px solid rgba(217, 119, 6, 0.5);
+  box-shadow: 
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 20px rgba(180, 83, 9, 0.15);
+}
+
+.victoriano-box::before {
+  background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+}
+
+.victoriano-box .box-header {
+  font-family: var(--font-epic);
+  color: var(--accent-gold);
+  border-bottom-color: rgba(217, 119, 6, 0.3);
+}
+
+.victoriano-box .box-content {
+  font-family: var(--font-serif);
+  color: #fef3c7;
+}
+
+/* ==========================================================================
+   EDITOR NOTES (.editor-note)
+   ========================================================================== */
+
+.editor-note {
+  margin: 0.8em auto 1em auto;
+  padding: 4px 14px;
+  width: fit-content;
+  max-width: 90%;
+  background: rgba(30, 27, 75, 0.65);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  font-size: 0.80rem;
+  line-height: 1.35;
+  color: #fde68a;
+  font-style: italic;
+  display: block;
+}
+
+.editor-note-tag {
+  font-family: var(--font-epic);
+  font-weight: 700;
+  color: #fbbf24;
+  margin-right: 8px;
+  letter-spacing: 0.05em;
+}
+

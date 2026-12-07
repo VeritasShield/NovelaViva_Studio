@@ -1,0 +1,43 @@
+{
+  "app_name": "NovelaViva_Studio",
+  "version": "1.0.0",
+  "paths": {
+    "global_db": "global_db",
+    "biblioteca_novelas": "biblioteca_novelas"
+  },
+  "ia": {
+    "provider": "gemini",
+    "fallback_to_offline": false,
+    "descubrimiento_entidades_solo_offline": false,
+    "gemini": {
+      "api_key_env": "GEMINI_API_KEY",
+      "model": "gemini-flash-lite-latest",
+      "api_key": ""
+    },
+    "ollama": {
+      "endpoint": "http://localhost:11434/api/generate",
+      "model": "llama3.2"
+    },
+    "max_notas_editor_por_capitulo": 2,
+    "max_vinetas_por_capitulo": 4
+  },
+  "compilador": {
+    "permitir_vinetas_decorativas_genericas": false,
+    "max_vinetas_por_capitulo": 4,
+    "max_notas_editor_por_capitulo": 2
+  },
+  "prompts": {
+    "descubrir_entidades": "Extrae únicamente personajes y sitios nuevos relevantes que no estén en {conocidos_json} dentro de:\n{texto}",
+    "traduccion_literaria": "Traduce al español literario conservando el glosario {glosario}, fidelidad 1:1 y formato editorial:\n{texto}"
+  },
+  "pdf": {
+    "page_size": "A4",
+    "margin": "1.5cm",
+    "print_color_adjust": "exact",
+    "min_font_size_pt": 14
+  },
+  "export": {
+    "include_markdown_wrapper": true,
+    "standalone_html": true
+  }
+}

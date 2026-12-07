@@ -1,0 +1,301 @@
+/* ==========================================================================
+   4 UNIVERSAL VISUAL EFFECTS (ZERO REFLOW)
+   ========================================================================== */
+
+/* 1. Portada de Libro / Registro de Autor al cierre de escena */
+.fx-portada-libro {
+  max-width: 420px;
+  margin: 1.8rem auto;
+  padding: 18px 24px;
+  border: 1px double rgba(251, 191, 36, 0.45);
+  background: radial-gradient(circle, rgba(30, 27, 75, 0.4), rgba(7, 10, 18, 0.95));
+  text-align: center;
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+.fx-portada-libro .portada-ornamento {
+  color: rgba(251, 191, 36, 0.5);
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  margin: 4px 0;
+}
+.fx-portada-libro .portada-titulo {
+  font-family: var(--font-epic, serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fef3c7;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+  margin: 6px 0;
+}
+.fx-portada-libro .portada-autor {
+  font-family: var(--font-primary, sans-serif);
+  font-size: 0.9rem;
+  color: #94a3b8;
+  font-style: italic;
+  margin: 4px 0;
+}
+
+/* 2. Rango o Jerarquía Mística (Zero Reflow) */
+.fx-rango-poder {
+  font-size: 0.95em;
+  font-family: var(--font-epic, serif);
+  font-weight: 700;
+  color: #f59e0b;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.5);
+  line-height: inherit;
+  display: inline;
+}
+
+/* 3. Palabra de Poder / Decreto Fulminante (Zero Reflow) */
+.fx-palabra-poder {
+  font-family: var(--font-epic, serif);
+  font-weight: 800;
+  color: #ef4444;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.6), 0 0 4px #7f1d1d;
+  letter-spacing: 1px;
+  line-height: inherit;
+  display: inline;
+}
+
+/* 4. Reacción Muda / Burbuja Silenciosa (Zero Reflow) */
+.fx-reaccion-muda {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-weight: bold;
+  font-family: monospace;
+  font-size: 0.9em;
+  line-height: normal;
+  vertical-align: middle;
+}
+
+/* Título de Obra / Libro / Reliquia Literaria */
+.fx-titulo-obra {
+  font-family: var(--font-epic);
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.03em;
+  font-style: italic;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.25);
+}
+
+/* Letanía / Dogma Litúrgico / Tríada de Facciones (Zero Reflow Block Card) */
+.fx-letania-dogma {
+  max-width: 640px;
+  margin: 2.2rem auto;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.85));
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-left: 4px solid var(--accent-purple);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+.fx-letania-dogma .dogma-verso {
+  font-family: var(--font-epic);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-bone);
+  margin: 8px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.fx-letania-dogma .dogma-simbolo {
+  color: var(--accent-purple);
+  font-size: 1.1rem;
+}
+
+/* Aura Tabú / Conceptos Siniestros (Zero Reflow Inline) */
+.fx-aura-tabu {
+  color: #f43f5e;
+  text-shadow: 0 0 8px rgba(159, 18, 57, 0.55);
+  font-weight: 600;
+  line-height: inherit;
+  display: inline;
+}
+
+/* Reliquia / Ítem Clave de Entrega (Zero Reflow Inline) */
+.fx-reliquia-item {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  font-weight: 600;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.4);
+  line-height: inherit;
+  display: inline;
+}
+
+/* Lore Dossier Card & Scene Separators */
+.lore-dossier-card {
+  margin: 2.2em auto;
+  padding: 16px 20px;
+  max-width: 680px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-left: 4px solid var(--accent-crimson);
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.lore-dossier-card .dossier-badge {
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ef4444;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-title {
+  font-family: var(--font-epic);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-meta {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.lore-dossier-card .rango-destructivo {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.5em 0;
+  color: rgba(148, 163, 184, 0.45);
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+}
+
+/* ==========================================================================
+   SCENE VIGNETTE CARDS (figure.vineta-escena) - COMPACT HORIZONTAL LAYOUT
+   ========================================================================== */
+
+figure.vineta-escena {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "emblem titulo"
+    "emblem caption";
+  column-gap: 18px;
+  row-gap: 4px;
+  align-items: center;
+  text-align: left;
+  margin: 2em auto;
+  max-width: 680px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  position: relative;
+  page-break-inside: avoid;
+}
+
+figure.vineta-escena .vineta-titulo {
+  grid-area: titulo;
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  padding-bottom: 4px;
+}
+
+figure.vineta-escena svg,
+figure.vineta-escena svg.svg-emblem {
+  grid-area: emblem;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  margin: 0;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+  transition: transform 0.3s ease;
+  align-self: center;
+  animation: emblema-vivo 3s infinite alternate ease-in-out;
+}
+
+@keyframes emblema-vivo {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.25));
+  }
+  100% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.65));
+  }
+}
+
+figure.vineta-escena:hover svg,
+figure.vineta-escena:hover svg.svg-emblem {
+  transform: scale(1.08);
+}
+
+figure.vineta-escena figcaption {
+  grid-area: caption;
+  font-family: var(--font-epic);
+  font-size: 0.90rem;
+  line-height: 1.45;
+  color: var(--accent-gold);
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-shadow: 0 0 8px rgba(254, 240, 138, 0.25);
+}
+
+figure.vineta-escena.v-sangre {
+  background: linear-gradient(135deg, rgba(69, 10, 10, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%) !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(185, 28, 28, 0.35), 0 0 15px rgba(220, 38, 38, 0.15) !important;
+}
+
+figure.vineta-escena.v-sangre .vineta-titulo {
+  color: #f87171 !important;
+  border-bottom-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+figure.vineta-escena.v-sangre figcaption {
+  color: #fca5a5 !important;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.3) !important;
+}
+
+@media (max-width: 580px) {
+  figure.vineta-escena {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "emblem"
+      "titulo"
+      "caption";
+    text-align: center;
+    padding: 14px 14px;
+    row-gap: 8px;
+  }
+  figure.vineta-escena svg,
+  figure.vineta-escena svg.svg-emblem {
+    margin: 0 auto;
+    width: 48px;
+    height: 48px;
+  }
+}
+

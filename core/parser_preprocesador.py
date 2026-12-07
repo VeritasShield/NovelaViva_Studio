@@ -1,0 +1,190 @@
+"""
+core/parser_preprocesador.py - Compilación de patrones léxicos, reset de estado y preprocesamiento de capítulos (<= 350 LOC).
+"""
+
+import json
+import logging
+from pathlib import Path
+import re
+from typing import Any, Dict, Optional, Tuple
+
+from core.auditoria_hooks import resumen_texto
+from core.motor_traduccion import MotorTraduccionLiteraria
+from core.parser_modelos import (
+    PATRON_FX_DINAMICO,
+    PATRON_PROPUESTA_ENTIDAD,
+    PATRON_PROPUESTA_FX,
+)
+from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
+from core.sanitizador_html_css import escapar_html, validar_identificador_css
+from core.sanitizador_literario import SanitizadorLiterario
+
+logger = logging.getLogger("NovelaViva.ParserPreprocesador")
+
+
+def compilar_patrones_lexico_parser(
+    verbos_dialogo: Dict[str, Any],
+) -> Tuple[re.Pattern, re.Pattern, re.Pattern, re.Pattern, Optional[re.Pattern], Optional[re.Pattern]]:
+    """Compila regexes morfológicos y patrones universales de reliquias/aura tabú."""
+    morf_cfg = verbos_dialogo.get("morfologia", {})
+    pref_patron = r'(?:\b(?:se|le|les|me|nos|te)\s+)?'
+    v_lista = morf_cfg.get("verbos_acotacion", [
+        "dijo", "preguntó", "respondió", "contestó", "exclamó", "gritó",
+        "murmuró", "susurró", "inquirió", "declaró", "añadió", "pensó",
+    ])
+    v_regex = "|".join(re.escape(v) for v in v_lista)
+    re_verbos_acotacion = re.compile(rf'{pref_patron}\b(?:{v_regex})\b', re.IGNORECASE)
+    re_pronombre_postpuesto = re.compile(rf'{pref_patron}\b({v_regex})\s+(él|ella)\b', re.IGNORECASE)
+    re_enclitico_1ra = re.compile(r'\b(pregunt|dij|exclam|respond|murmur|susurr)ome\b', re.IGNORECASE)
+    re_verbos_percepcion = re.compile(
+        r'\b(?:miró|miraba|vio|veía|sintió|sentía|escuchó|escuchaba|notó|notaba|observó|observaba)\b',
+        re.IGNORECASE,
+    )
+
+    patron_reliquia: Optional[re.Pattern] = None
+    patron_aura_tabu: Optional[re.Pattern] = None
+    try:
+        ruta_lex = Path(__file__).resolve().parent.parent / "global_db" / "lexico_efectos.json"
+        lex_d = json.loads(ruta_lex.read_text(encoding="utf-8")) if ruta_lex.exists() else {}
+        r_cfg, t_cfg = lex_d.get("reliquias", {}), lex_d.get("aura_tabu", {})
+        s_art = "|".join(re.escape(s) for s in r_cfg.get("sustantivos_artefactos", [])) or (
+            r"escultura|estatuilla|estatua|anillo|amuleto|medallón|pergamino|reliquia|"
+            r"llave|cáliz|sello|moneda|orbe|cristal|daga|caja|piedra"
+        )
+        m_nob = "|".join(re.escape(m) for m in r_cfg.get("materiales_nobles", [])) or (
+            r"piedra|jade|oro|plata|bronce|hueso|obsidiana|hierro|madera|cristal|marfil|sangre"
+        )
+        a_rel = "|".join(re.escape(a) for a in r_cfg.get("atributos_reliquia", [])) or (
+            r"azabache|antiguo|antigua|negro|negra|carmesí|dorado|dorada|plateado|plateada"
+        )
+        patron_reliquia = re.compile(
+            rf'\b((?:una?\s+)?(?:{s_art})\s+(?:de\s+(?:{m_nob})\s*)?(?:(?:de\s+)?color\s+[a-záéíóúñ]+'
+            rf'(?:\s+(?!\b(?:de|en|con|por|para|a)\b)[a-záéíóúñ]+)?|[a-záéíóúñ]+\s+(?:{a_rel})|(?:{a_rel})))\b',
+            re.IGNORECASE,
+        )
+        c_tab = "|".join(re.escape(c) for c in t_cfg.get("sustantivos_conceptos", [])) or (
+            r"aura|energía|presencia|vibra|poder|magia|rito|ritual|tribu|secta|tema|"
+            r"asunto|conocimiento|maldición|consecuencia|origen"
+        )
+        j_tab = "|".join(re.escape(j) for j in t_cfg.get("adjetivos_prohibicion", [])) or (
+            r"siniestro|siniestra|tabú|demoníaco|demoníaca|prohibido|prohibida|maldito|maldita|"
+            r"inimaginable|profano|profana|abismal"
+        )
+        m_tab = "|".join(re.escape(m) for m in t_cfg.get("modismos_mal", [])) or r"alinead[oa]s?\s+con\s+el\s+mal"
+        patron_aura_tabu = re.compile(rf'\b((?:(?:{c_tab})s?\s+(?:{j_tab})s?|(?:{m_tab})))\b', re.IGNORECASE)
+    except Exception as err:
+        logger.warning(f"No se pudo cargar léxico universal en ParserTexto: {err}")
+
+    return re_verbos_acotacion, re_pronombre_postpuesto, re_enclitico_1ra, re_verbos_percepcion, patron_reliquia, patron_aura_tabu
+
+
+def resetear_estado_parser(ctx: Any, preservar_contexto_inicial: bool = False) -> None:
+    """Restaura estado transitorio por capítulo; en reúso posterior limpia también POV y diálogo."""
+    if not preservar_contexto_inicial:
+        ctx.dialogo_nlp.cola_ping_pong.clear()
+        ctx.dialogo_nlp.interlocutores_activos.clear()
+        ctx.dialogo_nlp.ultimo_hablante = None
+        ctx.dialogo_nlp.ultimo_texto_hablado = None
+        ctx.pov_actual_id = None
+        ctx.personajes_en_escena_actual.clear()
+    ctx.ultimo_hablante_por_genero = {"M": None, "F": None}
+    ctx.hablante_pendiente_intro = None
+    ctx.pensador_pendiente_intro = None
+    ctx.ultimo_hablante_introducido = None
+    ctx.consecutivos_narracion = 0
+    ctx.ultimo_elemento_narrativo = None
+    ctx.ultimo_pensador_id = None
+    ctx.ultimo_hablante_id = None
+    ctx.personajes_incapacitados_escena.clear()
+    ctx.personajes_con_accion_fisica_escena.clear()
+    ctx.ultimo_parrafo_mencion.clear()
+    ctx.propuestas_fx_emitidas.clear()
+    ctx.propuestas_entidades_emitidas.clear()
+    ctx.ultimos_tokens.clear()
+    ctx.es_tier_gemini = False
+
+
+def _formatear_fx_dinamico_match(m: re.Match) -> str:
+    raw_style = m.group("style").strip()
+    css_cls = validar_identificador_css(raw_style, "dinamico")
+    if not raw_style.startswith("fx-"):
+        css_cls = f"fx-{css_cls}"
+    return f'<span class="fx-dinamico {css_cls}">{escapar_html(m.group("text"))}</span>'
+
+
+def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
+    """Segmenta, traduce si es inglés, pre-sanitiza una vez y extrae propuestas/FX sin duplicidad."""
+    audit = getattr(ctx, "audit", None)
+    aud_on = bool(audit and getattr(audit, "habilitado", False))
+    ini_ms = audit.elapsed_ms() if aud_on else 0.0
+    texto_segmentado = SanitizadorLiterario.segmentar_bloques_narrativos(texto_crudo)
+    if MotorTraduccionLiteraria.detectar_idioma(texto_segmentado) == "en":
+        texto_segmentado = MotorTraduccionLiteraria.traducir_capitulo(
+            texto_segmentado,
+            gestor_ia=ctx.gestor_ia,
+            db_personajes=ctx.db_personajes,
+            db_sitios=ctx.db_sitios_y_sistemas,
+            slug=ctx.slug,
+            biblioteca_path=ctx.biblioteca_path,
+            audit=audit,
+        )
+    texto_segmentado = sanitizar_rayas_espurias_y_asteriscos(texto_segmentado)
+    texto_segmentado = SanitizadorLiterario.convertir_introduccion_a_inciso(texto_segmentado)
+    texto_segmentado = re.sub(r'—:\s*(?=[¡¿A-ZÁÉÍÓÚ])', ':\n\n—', texto_segmentado)
+
+    def _limpiar_epico_en_dialogo(m: re.Match) -> str:
+        s = m.group(0)
+        m_comp = re.search(r'⟦E:(?:Revelacion|Sangre|Locura)⟧\s*«?([^»⟦]+)»?\s*⟦/E⟧\s*(?:—|--)\s*([^—\n]+)', s, re.IGNORECASE)
+        if m_comp:
+            return f"—{m_comp.group(1).strip()} —{m_comp.group(2).strip()}"
+        if s.lstrip().startswith("—") or re.search(
+            r'—\s*(?:dijo|inclinándose|continuando|preguntó|respondió|rugió|gritó|bramó|exclamó|susurró|murmuró)',
+            s,
+            re.IGNORECASE,
+        ):
+            return re.sub(r'⟦E:(?:Revelacion|Sangre|Locura)⟧\s*«?([^»⟦]+)»?\s*⟦/E⟧', r'\1', s, flags=re.IGNORECASE)
+        return s
+
+    texto_segmentado = re.sub(
+        r'^.*⟦E:(?:Revelacion|Sangre|Locura)⟧.*$',
+        _limpiar_epico_en_dialogo,
+        texto_segmentado,
+        flags=re.MULTILINE | re.IGNORECASE,
+    )
+    texto_segmentado = re.sub(r'—\.\s*(?=⟦[HP]:|[“"«])', r'.\n\n—', texto_segmentado)
+
+    prop_fx = prop_ent = prop_err = 0
+    for idx_pat, (pat, reg_fn) in enumerate(((PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx), (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad))):
+        for m in pat.finditer(texto_segmentado):
+            try:
+                raw_j = m.group("propuesta").translate(str.maketrans('«»“”‘’', '""""\'\''))
+                reg_fn(json.loads(raw_j))
+                if idx_pat == 0:
+                    prop_fx += 1
+                else:
+                    prop_ent += 1
+            except Exception as err:
+                prop_err += 1
+                logger.warning(f"Propuesta IA malformada ignorada ({pat.pattern[:24]}): {err}")
+        texto_segmentado = pat.sub('', texto_segmentado)
+
+    fx_din = len(PATRON_FX_DINAMICO.findall(texto_segmentado)) if aud_on else 0
+    texto_segmentado = PATRON_FX_DINAMICO.sub(_formatear_fx_dinamico_match, texto_segmentado)
+    patron_ep = re.compile(r'(^|[\n.!?])\s*(⟦E:(?:Revelacion|Sangre|Locura)⟧[\s\S]*?⟦/E⟧)\s*\.?\s*(?=[.!?\n]|$)', re.IGNORECASE)
+    texto_segmentado = patron_ep.sub(r'\1\n\n\2\n\n', texto_segmentado)
+    texto_segmentado = re.sub(
+        r'([.!?]|</em>|(?<=\S)(?<!\*)\*(?!\*))\s*(?:</em>|(?<=\S)(?<!\*)\*(?!\*)|<em>)?\s*(—(?!\s*[^—\n]+—)(?:\.\.\.|[A-ZÁÉÍÓÚ¡¿«"\']))',
+        r'\1\n\n\2',
+        texto_segmentado,
+    )
+    salida = SanitizadorLiterario.desempaquetar_dialogos_multiples(texto_segmentado)
+    if aud_on:
+        audit.registrar_etapa(
+            "parser_preprocesamiento",
+            ini_ms,
+            max(0.0, audit.elapsed_ms() - ini_ms),
+            entrada_resumen=resumen_texto(texto_crudo),
+            salida_resumen=resumen_texto(salida),
+            delta_stats={"propuestas_fx": prop_fx, "propuestas_entidad": prop_ent, "propuestas_malformadas": prop_err, "fx_dinamicos": fx_din},
+        )
+    return salida

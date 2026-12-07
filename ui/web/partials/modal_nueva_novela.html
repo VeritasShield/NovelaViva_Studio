@@ -1,0 +1,37 @@
+<!-- MODAL: CREAR NUEVA NOVELA -->
+<div id="modal-nueva-novela" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-nueva-novela">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title-nueva-novela" class="modal-title">Crear Nuevo Universo</h3>
+      <button id="btn-cerrar-modal-novela" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="input-nueva-titulo">Título de la Novela</label>
+        <input type="text" id="input-nueva-titulo" class="input-custom" placeholder="Ej: Omniscient Reader's Viewpoint">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-nueva-genero">Género Literario</label>
+        <input type="text" id="input-nueva-genero" class="input-custom" placeholder="LitRPG, Fantasía Oscura, Wuxia, Misterio...">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-nueva-autor">Autor / Traductor</label>
+        <input type="text" id="input-nueva-autor" class="input-custom" placeholder="Nombre del autor">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="select-nueva-estilo">Tema Visual</label>
+        <select id="select-nueva-estilo" class="select-custom">
+          <option value="holografico_oscuro">Holográfico Oscuro (Recomendado)</option>
+          <option value="grimdark_sangriento">Grimdark Sangriento</option>
+          <option value="victoriano_arcano">Victoriano Arcano</option>
+          <option value="celestial_arcano">Celestial Arcano</option>
+          <option value="victoriano_oscuro">Victoriano Oscuro</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancelar-novela" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="btn-confirmar-crear-novela" class="btn btn-primary" type="button">Crear Universo</button>
+    </div>
+  </div>
+</div>

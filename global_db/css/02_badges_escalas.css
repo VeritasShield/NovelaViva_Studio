@@ -1,0 +1,161 @@
+/* ==========================================================================
+   PROSE & DIALOGUE FORMATTING
+   ========================================================================== */
+
+p {
+  margin: 0 0 1.2rem 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+p.linea-dialogo {
+  margin: 0 0 1.2rem 0;
+  text-indent: -1.2em;
+  padding-left: 1.2em;
+}
+
+p.linea-dialogo .fx-grito,
+p.linea-dialogo .fx-terror,
+p.linea-dialogo .fx-impacto,
+p.linea-dialogo .fx-susurro,
+p.linea-dialogo .escala-susurro,
+p.linea-dialogo .escala-fuerte,
+p.linea-dialogo .escala-grito,
+p.linea-dialogo .escala-rugido,
+p.linea-dialogo .escala-colosal {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Pensamientos internos */
+em, .pensamiento-interno {
+  font-style: italic;
+  color: var(--thought-color);
+  text-shadow: 0 0 10px rgba(196, 181, 253, 0.18);
+}
+
+/* ==========================================================================
+   CHARACTER BADGES (.c-tag) & DIALOGUE CITATIONS (.acotacion)
+   ========================================================================== */
+
+.acotacion {
+  font-style: italic;
+  margin-left: 0.35em;
+  display: inline;
+}
+
+.c-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1px 8px;
+  border-radius: 5px;
+  font-size: 0.88em;
+  font-weight: 700;
+  font-family: var(--font-epic);
+  letter-spacing: 0.04em;
+  vertical-align: baseline;
+  line-height: 1.4;
+  margin: 0 0.45em;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.c-tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.c-tag .c-emoji {
+  font-style: normal;
+  display: inline-block;
+  font-size: 1.05em;
+}
+
+.c-tag .c-nombre {
+  font-style: normal;
+}
+
+/* ==========================================================================
+   LAYER A: FREE PROPORTIONAL SCALES (clamp)
+   ========================================================================== */
+
+.escala-susurro {
+  font-size: clamp(0.75rem, 1.5vw, 0.85rem) !important;
+  opacity: 0.82;
+  letter-spacing: 0.02em;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-fuerte {
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem) !important;
+  font-weight: 700;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-grito {
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 1rem 0;
+  display: block;
+}
+
+/* Escala Solemne: Citas filosóficas y proclamaciones extensas (>= 23 palabras) */
+.escala-solemne {
+  font-size: 1.18rem !important;
+  line-height: 1.55 !important;
+  max-width: 760px !important;
+  margin: 1.8rem auto !important;
+  padding: 16px 24px !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.25) !important;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.25) !important;
+  display: block !important;
+}
+
+/* Blindaje anti-regresión: dentro de líneas de diálogo se mantiene inline */
+p.linea-dialogo .escala-grito,
+span.escala-grito {
+  display: inline !important;
+  margin: 0 !important;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-rugido {
+  font-size: clamp(2.4rem, 5vw, 3.6rem) !important;
+  font-weight: 800;
+  font-family: var(--font-epic);
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.escala-colosal {
+  font-size: clamp(3rem, 7.5vw, 5.2rem) !important;
+  font-weight: 900;
+  font-family: var(--font-epic);
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+

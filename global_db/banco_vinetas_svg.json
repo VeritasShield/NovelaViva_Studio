@@ -1,0 +1,80 @@
+{
+  "vinetas": {
+    "espadas_cruzadas": {
+      "nombre": "Espadas Cruzadas",
+      "tema": "combate_acero",
+      "color_aura": "#38bdf8",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-espadas\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter><linearGradient id=\"grad-acero\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#e0f2fe\"/><stop offset=\"50%\" stop-color=\"#38bdf8\"/><stop offset=\"100%\" stop-color=\"#0284c7\"/></linearGradient></defs><g filter=\"url(#glow-espadas)\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"1.5\" stroke-dasharray=\"4 2\" opacity=\"0.6\"/><path d=\"M20 20 L50 50 L80 80\" stroke=\"url(#grad-acero)\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M80 20 L50 50 L20 80\" stroke=\"url(#grad-acero)\" stroke-width=\"4\" stroke-linecap=\"round\"/><polygon points=\"50,45 55,50 50,55 45,50\" fill=\"#f8fafc\"/><path d=\"M15 15 L25 25 M75 75 L85 85\" stroke=\"#e0f2fe\" stroke-width=\"2\"/><path d=\"M85 15 L75 25 M25 75 L15 85\" stroke=\"#e0f2fe\" stroke-width=\"2\"/><circle cx=\"50\" cy=\"50\" r=\"5\" fill=\"#38bdf8\"/></g></svg>"
+    },
+    "eclipse_sangriento": {
+      "nombre": "Eclipse Sangriento",
+      "tema": "sangre_apocalipsis",
+      "color_aura": "#ef4444",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-eclipse\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"3\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter><radialGradient id=\"grad-corona\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"60%\" stop-color=\"#b91c1c\"/><stop offset=\"85%\" stop-color=\"#ef4444\" stop-opacity=\"0.8\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"0\"/></radialGradient></defs><g filter=\"url(#glow-eclipse)\"><circle cx=\"50\" cy=\"50\" r=\"44\" fill=\"url(#grad-corona)\"/><circle cx=\"48\" cy=\"49\" r=\"34\" fill=\"#050508\" stroke=\"#ef4444\" stroke-width=\"1.5\"/><path d=\"M50 8 A42 42 0 0 1 92 50\" stroke=\"#f87171\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M48 83 C48 87 47 92 45 95\" stroke=\"#dc2626\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"45\" cy=\"96\" r=\"2\" fill=\"#dc2626\"/></g></svg>"
+    },
+    "orbe_luz": {
+      "nombre": "Orbe de Luz Divina",
+      "tema": "divinidad_sistema",
+      "color_aura": "#fbbf24",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-orbe\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2.5\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter><radialGradient id=\"grad-luz\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#ffffff\"/><stop offset=\"40%\" stop-color=\"#fef08a\"/><stop offset=\"80%\" stop-color=\"#f59e0b\"/><stop offset=\"100%\" stop-color=\"transparent\"/></radialGradient></defs><g filter=\"url(#glow-orbe)\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"url(#grad-luz)\"/><g stroke=\"#fef08a\" stroke-width=\"1.5\"><line x1=\"50\" y1=\"10\" x2=\"50\" y2=\"22\"/><line x1=\"50\" y1=\"78\" x2=\"50\" y2=\"90\"/><line x1=\"10\" y1=\"50\" x2=\"22\" y2=\"50\"/><line x1=\"78\" y1=\"50\" x2=\"90\" y2=\"50\"/><line x1=\"22\" y1=\"22\" x2=\"30\" y2=\"30\"/><line x1=\"70\" y1=\"70\" x2=\"78\" y2=\"78\"/><line x1=\"78\" y1=\"22\" x2=\"70\" y2=\"30\"/><line x1=\"22\" y1=\"78\" x2=\"30\" y2=\"70\"/></g><circle cx=\"50\" cy=\"50\" r=\"8\" fill=\"#ffffff\"/></g></svg>"
+    },
+    "calavera_corona": {
+      "nombre": "Calavera del Rey de la Muerte",
+      "tema": "muerte_necromancia",
+      "color_aura": "#60a5fa",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-calavera\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-calavera)\" stroke=\"#93c5fd\" fill=\"none\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M32 25 L38 35 L50 20 L62 35 L68 25 L68 40 L32 40 Z\" fill=\"rgba(30,58,138,0.5)\" stroke=\"#60a5fa\"/><path d=\"M30 46 C30 32 70 32 70 46 C70 56 64 62 60 66 L60 76 L40 76 L40 66 C36 62 30 56 30 46 Z\"/><ellipse cx=\"42\" cy=\"50\" rx=\"4.5\" ry=\"6\" fill=\"#60a5fa\"/><ellipse cx=\"58\" cy=\"50\" rx=\"4.5\" ry=\"6\" fill=\"#60a5fa\"/><path d=\"M50 58 L48 64 L52 64 Z\" fill=\"#93c5fd\"/><line x1=\"45\" y1=\"72\" x2=\"45\" y2=\"76\"/><line x1=\"50\" y1=\"72\" x2=\"50\" y2=\"76\"/><line x1=\"55\" y1=\"72\" x2=\"55\" y2=\"76\"/></g></svg>"
+    },
+    "ojo_abisal": {
+      "nombre": "Ojo Abisal del Misterio",
+      "tema": "misterio_locura",
+      "color_aura": "#a855f7",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-ojo\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2.5\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter><radialGradient id=\"grad-pupila\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#c084fc\"/><stop offset=\"60%\" stop-color=\"#6b21a8\"/><stop offset=\"100%\" stop-color=\"#1e1b4b\"/></radialGradient></defs><g filter=\"url(#glow-ojo)\"><circle cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#a855f7\" stroke-width=\"1.5\" fill=\"none\" stroke-dasharray=\"6 3\"/><path d=\"M15 50 C28 30 72 30 85 50 C72 70 28 70 15 50 Z\" fill=\"#09090b\" stroke=\"#c084fc\" stroke-width=\"2.5\"/><circle cx=\"50\" cy=\"50\" r=\"16\" fill=\"url(#grad-pupila)\" stroke=\"#e9d5ff\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#030712\"/><circle cx=\"52\" cy=\"48\" r=\"2\" fill=\"#ffffff\"/><path d=\"M26 50 Q50 38 74 50\" stroke=\"#a855f7\" stroke-width=\"1\" fill=\"none\"/></g></svg>"
+    },
+    "corona_rota": {
+      "nombre": "Corona Rota del Tirano",
+      "tema": "caida_tragedia",
+      "color_aura": "#f59e0b",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-corona\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-corona)\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"2\"><path d=\"M22 68 L78 68 L74 42 L60 52 L52 32 L48 38 L40 32 L26 42 Z\" fill=\"rgba(245,158,11,0.2)\"/><line x1=\"48\" y1=\"38\" x2=\"52\" y2=\"58\" stroke=\"#ef4444\" stroke-width=\"2.5\" stroke-dasharray=\"3 2\"/><circle cx=\"50\" cy=\"72\" r=\"2\" fill=\"#fef08a\"/><circle cx=\"35\" cy=\"72\" r=\"2\" fill=\"#fef08a\"/><circle cx=\"65\" cy=\"72\" r=\"2\" fill=\"#fef08a\"/><polygon points=\"52,30 54,34 50,34\" fill=\"#fef08a\"/></g></svg>"
+    },
+    "sello_magico": {
+      "nombre": "Sello Arcano de Transmutación",
+      "tema": "magia_arcana",
+      "color_aura": "#2dd4bf",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-sello\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-sello)\" stroke=\"#2dd4bf\" stroke-width=\"1.5\" fill=\"none\"><circle cx=\"50\" cy=\"50\" r=\"42\"/><circle cx=\"50\" cy=\"50\" r=\"36\" stroke-dasharray=\"3 2\"/><polygon points=\"50,14 81,68 19,68\"/><polygon points=\"50,86 81,32 19,32\"/><circle cx=\"50\" cy=\"50\" r=\"14\" fill=\"rgba(45,212,191,0.15)\"/><circle cx=\"50\" cy=\"50\" r=\"4\" fill=\"#2dd4bf\"/></g></svg>"
+    },
+    "bosque_oscuro": {
+      "nombre": "Bosque Sombrío",
+      "tema": "naturaleza_tenebrosa",
+      "color_aura": "#6366f1",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-bosque\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-bosque)\"><circle cx=\"75\" cy=\"28\" r=\"12\" fill=\"none\" stroke=\"#c7d2fe\" stroke-width=\"2\"/><path d=\"M10 85 C25 80 75 80 90 85\" stroke=\"#4f46e5\" stroke-width=\"2\" fill=\"none\"/><g stroke=\"#818cf8\" stroke-width=\"2\" stroke-linecap=\"round\"><line x1=\"30\" y1=\"82\" x2=\"30\" y2=\"45\"/><path d=\"M30 62 Q20 54 18 42 M30 55 Q40 48 42 38 M30 45 Q32 35 28 28\" fill=\"none\"/><line x1=\"55\" y1=\"82\" x2=\"55\" y2=\"40\"/><path d=\"M55 58 Q45 50 42 38 M55 50 Q66 42 68 32 M55 40 Q57 30 52 22\" fill=\"none\"/><line x1=\"78\" y1=\"83\" x2=\"78\" y2=\"55\"/><path d=\"M78 68 Q70 60 72 50 M78 62 Q85 55 86 46\" fill=\"none\"/></g></g></svg>"
+    },
+    "ecos_caceria": {
+      "nombre": "Ecos de la Cacería",
+      "tema": "sangre_caceria",
+      "color_aura": "#dc2626",
+      "clase_extra": "v-sangre",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 10 L55 35 L80 40 L55 60 L60 85 L50 70 L40 85 L45 60 L20 40 L45 35 Z\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"2\"/><circle cx=\"50\" cy=\"50\" r=\"10\" fill=\"#991b1b\" /><path d=\"M45 50 Q50 90 55 50\" fill=\"#450a0a\" /><path d=\"M50 85 Q55 95 50 100 Q45 95 50 85\" fill=\"#dc2626\" /><path d=\"M30 65 Q33 75 30 80 Q27 75 30 65\" fill=\"#7f1d1d\" /><path d=\"M70 65 Q73 75 70 80 Q67 75 70 65\" fill=\"#7f1d1d\" /></svg>"
+    },
+    "taza_destino": {
+      "nombre": "La Taza del Destino",
+      "tema": "misterio_te",
+      "color_aura": "#a5b4fc",
+      "clase_extra": "",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10 50 Q50 10 90 50 Q50 90 10 50 Z\" fill=\"none\" stroke=\"rgba(165, 180, 252, 0.2)\" stroke-width=\"2\"/><circle cx=\"50\" cy=\"50\" r=\"15\" fill=\"rgba(165, 180, 252, 0.1)\" stroke=\"#a5b4fc\" stroke-width=\"1\"/><circle cx=\"50\" cy=\"50\" r=\"5\" fill=\"#fef08a\"/><path d=\"M30 40 L70 40 Q70 70 50 70 Q30 70 30 40 Z\" fill=\"#1e293b\" stroke=\"#fef08a\" stroke-width=\"2\"/><path d=\"M70 45 Q85 45 85 55 Q85 65 70 60\" fill=\"none\" stroke=\"#fef08a\" stroke-width=\"2\"/><path d=\"M40 35 Q35 25 45 15\" fill=\"none\" stroke=\"#a5b4fc\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M50 35 Q45 20 55 10\" fill=\"none\" stroke=\"#a5b4fc\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M60 35 Q55 25 65 15\" fill=\"none\" stroke=\"#a5b4fc\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>"
+    },
+    "tomo_prohibido": {
+      "nombre": "El Tomo Prohibido",
+      "tema": "sabiduria_arcana",
+      "color_aura": "#f59e0b",
+      "clase_extra": "",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-tomo\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-tomo)\"><path d=\"M20 70 Q50 60 80 70 L80 30 Q50 20 20 30 Z\" fill=\"rgba(30, 41, 59, 0.8)\" stroke=\"#f59e0b\" stroke-width=\"2\"/><line x1=\"50\" y1=\"25\" x2=\"50\" y2=\"65\" stroke=\"#fef08a\" stroke-width=\"1.5\"/><path d=\"M25 35 Q37 32 45 35\" stroke=\"#fde047\" stroke-width=\"1\" fill=\"none\"/><path d=\"M25 45 Q37 42 45 45\" stroke=\"#fde047\" stroke-width=\"1\" fill=\"none\"/><path d=\"M55 35 Q65 32 75 35\" stroke=\"#fde047\" stroke-width=\"1\" fill=\"none\"/><path d=\"M55 45 Q65 42 75 45\" stroke=\"#fde047\" stroke-width=\"1\" fill=\"none\"/><circle cx=\"50\" cy=\"22\" r=\"3\" fill=\"#fef08a\"/></g></svg>"
+    },
+    "presagio_tormenta": {
+      "nombre": "Presagio en la Tormenta",
+      "tema": "tormenta_paraguas",
+      "color_aura": "#38bdf8",
+      "clase_extra": "",
+      "svg": "<svg viewBox=\"0 0 100 100\" class=\"svg-emblem\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"glow-tormenta\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter></defs><g filter=\"url(#glow-tormenta)\"><path d=\"M25 50 Q50 20 75 50 Z\" fill=\"rgba(12, 74, 110, 0.6)\" stroke=\"#38bdf8\" stroke-width=\"2\"/><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"75\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M50 75 Q46 80 42 77\" stroke=\"#38bdf8\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/><line x1=\"30\" y1=\"60\" x2=\"28\" y2=\"68\" stroke=\"#7dd3fc\" stroke-width=\"1.5\" stroke-dasharray=\"2 2\"/><line x1=\"70\" y1=\"60\" x2=\"68\" y2=\"68\" stroke=\"#7dd3fc\" stroke-width=\"1.5\" stroke-dasharray=\"2 2\"/><line x1=\"50\" y1=\"15\" x2=\"50\" y2=\"22\" stroke=\"#38bdf8\" stroke-width=\"2\"/></g></svg>"
+    }
+  }
+}

@@ -1,0 +1,287 @@
+/* ==========================================================================
+   NOVELAVIVA STUDIO - 07 FX STUDIO & WEBP CONTINUOUS VIEWER MODAL
+   ========================================================================== */
+
+#modal-visor-webp .modal-box.visor-modal-box,
+#modal-visor-webp .modal-box {
+  max-width: 880px;
+  width: 95%;
+  max-height: 90vh;
+}
+
+.visor-modal-title {
+  font-size: 1rem;
+  color: var(--accent-cyan);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.visor-modal-body {
+  padding: 1.25rem;
+  overflow-y: auto;
+  max-height: 85vh;
+}
+
+.visor-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-zip-header {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.visor-meta-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.visor-meta-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.visor-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.visor-badge-info {
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+}
+
+.visor-animado-stage {
+  text-align: center;
+  margin-bottom: 1.25rem;
+  background: #000;
+  border-radius: var(--radius-md);
+  padding: 0.5rem;
+  border: 1px solid var(--border-glow);
+}
+
+.visor-animado-img {
+  max-width: 100%;
+  max-height: 440px;
+  object-fit: contain;
+  border-radius: 4px;
+  display: block;
+  margin: 0 auto;
+}
+
+.visor-section-heading {
+  font-size: 0.88rem;
+  color: var(--text-main);
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.visor-webp-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  padding-bottom: 1rem;
+}
+
+.visor-pagina-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  width: 100%;
+  max-width: 794px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.visor-pagina-card:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+
+.visor-pagina-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background: rgba(15, 23, 42, 0.95);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.visor-pagina-badge {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.visor-pagina-size-badge {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  margin-left: 0.35rem;
+}
+
+.btn-descargar-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--text-main);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-descargar-pagina:hover {
+  background: var(--accent-cyan);
+  color: #0b0f19;
+  border-color: var(--accent-cyan);
+}
+
+.visor-pagina-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #000;
+  cursor: zoom-in;
+}
+
+#export-scale-selector {
+  font-family: var(--font-sans);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.72rem;
+  padding: 0.2rem 1.85rem 0.2rem 0.45rem;
+  max-width: 220px;
+  transition: border-color var(--transition-fast);
+}
+
+#export-scale-selector:focus {
+  border-color: var(--accent-cyan);
+  outline: none;
+}
+
+/* Estudio FX Modal & Cards */
+.fx-studio-modal-box {
+  max-width: 980px;
+  width: 95vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fx-manual-form-card {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.fx-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.fx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.fx-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: all var(--transition-fast);
+}
+
+.fx-card:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.fx-preview-box {
+  background: #070a12;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  font-family: var(--font-serif-preview);
+  color: var(--text-main);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-align: center;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.escala-ensordecedor {
+  font-size: clamp(1.8rem, 4vw, 2.8rem) !important;
+  font-weight: 800;
+  font-family: var(--font-epic);
+  display: inline;
+  vertical-align: baseline;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.fx-chip-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+}
+
+.fx-proposal-badge {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber-light);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}

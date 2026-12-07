@@ -1,0 +1,122 @@
+"""
+core/compilacion_resultado.py - Estructura inmutable de resultado por compilación y helpers atómicos.
+Evita la contaminación cruzada entre compilaciones concurrentes sobre singletons compartidos.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+import re
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+from core.repositorio_io import escribir_texto_atomico, leer_json_sin_lock
+from filelock import FileLock
+
+
+@dataclass(frozen=True)
+class ResultadoCompilacion:
+    """Resultado aislado e inmutable de una ejecución de `StudioEngine.compilar_capitulo`."""
+    ruta_html: Path
+    ruta_pdf: Optional[Path]
+    markdown_block: str
+    reporte_traduccion: Dict[str, Any]
+    parrafos_curados_memoria: int
+    diagnostico_motor: Dict[str, Any]
+    ruta_auditoria: Optional[Path] = None
+    resumen_auditoria: Optional[Dict[str, Any]] = None
+
+    def __iter__(self) -> Iterator[Any]:
+        yield self.ruta_html
+        yield self.ruta_pdf
+        yield self.markdown_block
+
+    def __len__(self) -> int:
+        return 3
+
+    def __getitem__(self, idx: Any) -> Any:
+        return (self.ruta_html, self.ruta_pdf, self.markdown_block)[idx]
+
+
+def construir_diagnostico_motor(
+    es_ingles: bool,
+    reporte_trad: Dict[str, Any],
+    parrafos_curados: int,
+    elementos_atribuidos: List[Any],
+    html_final: str,
+    personajes_activos_ids: Any,
+    db_personajes: Dict[str, Any],
+    obtener_clase_css_fn: Any,
+    propuestas_fx_nuevas: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Construye el diccionario diagnóstico aislado de la compilación actual."""
+    prov_usado = str(reporte_trad.get("proveedor_usado", "desconocido"))
+    if not es_ingles:
+        origen_traduccion = "nativo_espanol"
+    elif "cache" in prov_usado.lower():
+        origen_traduccion = "cache_gemini" if "gemini" in prov_usado.lower() else "cache_fallback"
+    elif "gemini" in prov_usado.lower():
+        origen_traduccion = "api_gemini"
+    else:
+        origen_traduccion = "api_fallback"
+
+    conteo_dialogos = sum(1 for e in elementos_atribuidos if getattr(e, "tipo", "") == "dialogo")
+    conteo_pensamientos = sum(
+        1 for e in elementos_atribuidos
+        if "thought-badge" in (getattr(e, "contenido_html", "") or "")
+        or "<em>" in (getattr(e, "contenido_html", "") or "")
+        or (getattr(e, "metadata", None) and e.metadata.get("es_pensamiento"))
+    )
+    conteo_fx = len(re.findall(r'\b(?:fx-[a-z0-9_-]+|escala-[a-z0-9_-]+)\b', html_final))
+
+    personajes_activos = []
+    for pid in sorted(personajes_activos_ids):
+        pdata = db_personajes.get(pid, {})
+        personajes_activos.append({
+            "id": pid,
+            "nombre": pdata.get("nombre_mostrar", pid.title()),
+            "emoji": pdata.get("emoji", "👤"),
+            "color": pdata.get("color_texto", "#c4b5fd"),
+            "alias": obtener_clase_css_fn(pid),
+        })
+
+    return {
+        "origen_traduccion": origen_traduccion,
+        "proveedor_reportado": prov_usado,
+        "parrafos_curados_memoria": parrafos_curados,
+        "conteo_dialogos": conteo_dialogos,
+        "conteo_pensamientos": conteo_pensamientos,
+        "conteo_fx_aplicados": conteo_fx,
+        "personajes_en_capitulo": personajes_activos,
+        "propuestas_fx_nuevas": list(propuestas_fx_nuevas),
+    }
+
+
+def actualizar_navegacion_vecinos_atomico(
+    novel_dir: Path,
+    slug: str,
+    titulo_novela: str,
+    vecinos: Tuple[Optional[str], Optional[str]],
+    obtener_vecinos_fn: Any,
+    generador_html: Any,
+) -> None:
+    """Actualiza las barras `<nav>` de capítulos vecinos bajo lock exclusivo y escritura atómica."""
+    for vecino in vecinos:
+        if not vecino:
+            continue
+        vecino_html_path = novel_dir / "capitulos_html" / f"{vecino}.html"
+        lock_path = novel_dir / "capitulos_html" / f"{vecino}.html.lock"
+        with FileLock(str(lock_path), timeout=10.0):
+            if not vecino_html_path.exists():
+                continue
+            v_ant, v_sig = obtener_vecinos_fn(slug, vecino)
+            html_vecino = vecino_html_path.read_text(encoding="utf-8")
+            nav_top = generador_html.generar_barra_navegacion(titulo_novela, vecino, v_ant, v_sig, False)
+            nav_bot = generador_html.generar_barra_navegacion(titulo_novela, vecino, v_ant, v_sig, True)
+            html_vecino = re.sub(
+                r'<nav class="nav-capitulo-bar"[^>]*>.*?</nav>',
+                nav_top, html_vecino, count=1, flags=re.DOTALL,
+            )
+            html_vecino = re.sub(
+                r'<nav class="nav-capitulo-bar nav-bottom"[^>]*>.*?</nav>',
+                nav_bot, html_vecino, count=1, flags=re.DOTALL,
+            )
+            escribir_texto_atomico(vecino_html_path, html_vecino, lock_path=None)

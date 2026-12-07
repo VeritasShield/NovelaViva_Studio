@@ -1,0 +1,186 @@
+{
+  "categorias": {
+    "gritos": [
+      "gritó", "bramó", "rugió", "estalló", "vociferó", "aulló", "chilló",
+      "berreó", "voceó", "tronó", "clamó", "desgañitó", "aullaba", "rugía"
+    ],
+    "susurros": [
+      "susurró", "murmuró", "musitó", "siseó", "jadeó", "agonizó", "farfulló",
+      "masculló", "susurraba", "murmuraba", "apenas musitó", "exhaló", "exhalo",
+      "profirió", "profirio", "bufó", "bufo", "resopló", "resoplo"
+    ],
+    "llanto": [
+      "sollozó", "lloró", "gimió", "se lamentó", "suplicó", "balbuceó entre lágrimas",
+      "hipó", "imploró", "gemía", "sollozaba", "lagrimeó"
+    ],
+    "mando": [
+      "ordenó", "sentenció", "decretó", "exigió", "intimó", "conminó",
+      "dispuso", "mandó", "increpó", "conjuró", "dictaminó",
+      "reprendió", "reprendio", "regañó", "regano", "amonestó", "amonesto",
+      "recriminó", "recrimino", "reprochó", "reprocho"
+    ],
+    "fuerte": [
+      "exclamó", "alzó la voz", "llamó", "advirtió", "previno", "recalcó",
+      "espetó", "interpeló", "reclamó", "proclamó", "proclamo", "amenazó", "maldijo", "increpó",
+      "recriminó", "recrimino", "reprochó", "reprocho"
+    ],
+    "normal": [
+      "dijo", "respondió", "contestó", "preguntó", "inquirió", "comentó",
+      "añadió", "declaró", "afirmó", "repuso", "intervino", "prosiguió",
+      "continuó", "señaló", "expresó", "mencionó", "observó", "manifestó", "sondeó",
+      "remarcó", "remarco", "refunfuñó", "refunfuño", "prometió", "prometio",
+      "reportó", "reporto", "informó", "informo", "articuló", "articulo", "escupió", "escupio",
+      "reflexionó", "confesó", "amenazó", "maldijo", "consideró", "concluyó", "caviló",
+      "dedujo", "supuso", "admitió", "reconoció", "reveló", "revelo", "protestó", "objetó",
+      "averiguó", "averiguo", "confirmó", "confirmo", "cuestionó", "cuestiono",
+      "quejó", "quejo", "quejaba", "quejaron", "relató", "relato", "narró", "narro",
+      "puntualizó", "puntualizo", "apostilló", "apostillo", "explicó", "explico",
+      "replicó", "replico", "agregó", "agrego", "mintió", "mintio", "mentía", "mentia",
+      "fingió", "fingio", "fingía", "fingia", "interrogó", "interrogo", "sentenció", "sentencio",
+      "balbuceó", "balbuceo", "balbució", "balbucio", "balbuceaba"
+    ]
+  },
+  "conversion_primera_a_tercera": {
+    "dije": "dijo",
+    "titubeé": "titubeó",
+    "pregunté": "preguntó",
+    "exclamé": "exclamó",
+    "susurré": "susurró",
+    "pensé": "pensó",
+    "respondí": "respondió",
+    "contesté": "contestó",
+    "murmuré": "murmuró",
+    "grité": "gritó",
+    "bramé": "bramó",
+    "inquirí": "inquirió",
+    "advertí": "advirtió",
+    "ordené": "ordenó",
+    "supliqué": "suplicó",
+    "imploré": "imploró",
+    "añadí": "añadió",
+    "repusé": "repuso",
+    "repose": "repuso",
+    "afirmé": "afirmó",
+    "balbuceé": "balbuceó",
+    "jadeé": "jadeó",
+    "rugí": "rugió",
+    "comenté": "comentó",
+    "declaré": "declaró",
+    "alcé la voz": "alzó la voz",
+    "sollocé": "sollozó",
+    "gimí": "gimió",
+    "mascullé": "masculló",
+    "siseé": "siseó",
+    "musité": "musitó",
+    "intervine": "intervino",
+    "proseguí": "prosiguió",
+    "proclamé": "proclamó",
+    "proferí": "profirió",
+    "exhalé": "exhaló",
+    "resoplé": "resopló",
+    "bufé": "bufó",
+    "reflexioné": "reflexionó",
+    "confesé": "confesó",
+    "amenacé": "amenazó",
+    "maldije": "maldijo",
+    "consideré": "consideró",
+    "concluí": "concluyó",
+    "cavilé": "caviló",
+    "deduje": "dedujo",
+    "supuse": "supuso",
+    "informé": "informó"
+  },
+  "morfologia": {
+    "limite_palabra": "\\b",
+    "espanol": {
+      "raices_verbos_habla": [
+        "d[ií]j", "pregunt", "exclam", "murmur", "grit", "susurr", "respond", "contest",
+        "añad", "sonri", "pens", "inquir", "orden", "bram", "rug", "clam", "aull",
+        "chill", "solloz", "gim", "suplic", "jade", "mascull", "sise", "musit",
+        "coment", "indag", "señal", "advirt", "declar", "asegur", "aclar", "mencion", "observ", "sonde",
+        "remarc", "refunfuñ", "refunfun", "promet", "exig", "report", "inform",
+        "proclam", "profir", "profer", "articul", "escup", "exhal", "resopl", "buf", "espet", "interpel", "reclam",
+        "reflexion", "confes", "amenaz", "maldij", "maldec", "consider", "conclu", "cavil", "deduj", "supus", "admit", "reconoc", "revel", "protest", "objet",
+        "averigu", "confirm", "cuestion", "quej", "mint", "ment", "fing", "agreg", "sentenci", "interrog", "replic", "reprend"
+      ],
+      "desinencias_tiempo": [
+        "[oóeéia]", "ieron", "ió", "ía"
+      ],
+      "pronombres_encliticos": [
+        "me", "te", "se", "le", "les", "la", "lo", "nos", "os"
+      ],
+      "raices_encliticos_primera_persona": [
+        "d[ií]j", "pregunt", "exclam", "murmur", "grit", "susurr", "respond"
+      ],
+      "desinencias_encliticos_primera_persona": [
+        "o", "ó", "i", "ió"
+      ],
+      "verbos_pronombre_postpuesto": [
+        "d[ií]jo", "preguntó", "exclamó", "murmuró", "gritó", "susurró", "respondió"
+      ],
+      "patrones_inicio_acotacion": [
+        "me\\s+dije", "para\\s+sus\\s+adentros", "con\\s+voz", "mirando", "al\\s+ver", "mientras"
+      ]
+    },
+    "ingles": {
+      "raices_verbos_habla": [
+        "said", "ask", "remark", "prob", "probe", "repli", "whisper", "mutter", "shout",
+        "tell", "told", "answer", "state", "note", "nod", "smil", "smile", "exclaim", "inquir", "murmur",
+        "grumbl", "pledg", "demand", "promi", "proclaim", "utter", "roar", "bark", "hiss", "gasp", "snort", "huff"
+      ],
+      "desinencias_tiempo": [
+        "ed", "d", "ing", "s"
+      ],
+      "patrones_inicio_acotacion": [
+        "with\\s+a\\s+smile", "looking\\s+at", "turning\\s+to", "nodding"
+      ]
+    },
+    "raices_verbos_habla": [
+      "d[ií]j", "pregunt", "exclam", "murmur", "grit", "susurr", "respond", "contest",
+      "añad", "sonri", "pens", "inquir", "orden", "bram", "rug", "clam", "aull",
+      "chill", "solloz", "gim", "suplic", "jade", "mascull", "sise", "musit",
+      "coment", "indag", "señal", "advirt", "declar", "asegur", "aclar", "mencion", "observ", "sonde",
+      "remarc", "refunfuñ", "refunfun", "promet", "exig",
+      "proclam", "profir", "profer", "articul", "escup", "exhal", "resopl", "buf", "espet", "interpel", "reclam",
+      "reprend", "regañ", "amonest",
+      "averigu", "confirm", "cuestion", "revel", "quej", "mint", "ment", "fing", "agreg", "conclu", "sentenci", "interrog", "replic", "confes"
+    ],
+    "desinencias_tiempo": [
+      "[oóeéia]", "ieron", "ió", "ía"
+    ],
+    "pronombres_encliticos": [
+      "me", "te", "se", "le", "les", "la", "lo", "nos", "os"
+    ],
+    "raices_encliticos_primera_persona": [
+      "d[ií]j", "pregunt", "exclam", "murmur", "grit", "susurr", "respond"
+    ],
+    "desinencias_encliticos_primera_persona": [
+      "o", "ó", "i", "ió"
+    ],
+    "verbos_pronombre_postpuesto": [
+      "d[ií]jo", "preguntó", "exclamó", "murmuró", "gritó", "susurró", "respondió"
+    ],
+    "patrones_inicio_acotacion": [
+      "me\\s+dije", "para\\s+sus\\s+adentros", "con\\s+voz", "mirando", "al\\s+ver", "mientras"
+    ]
+  },
+  "somatico": {
+    "partes_cuerpo": [
+      "rostro", "cara", "corazón", "corazon", "mente", "cuerpo", "voz",
+      "mirada", "ojos", "pupilas", "respiración", "respiracion", "expresión", "expresion",
+      "pecho", "mano", "manos", "cabeza", "alma", "atención", "atencion",
+      "dedo", "dedos", "dedo índice", "dedo indice", "hombro", "hombros", "espalda",
+      "frente", "labios", "boca", "garganta", "cuello", "brazo", "brazos", "pierna", "piernas",
+      "ceja", "cejas", "entrecejo", "párpados", "parpados", "mejilla", "mejillas", "mentón", "barbilla", "comisura", "comisuras"
+    ],
+    "raices_verbos_voz": [
+      "apag", "quebr", "desvanec", "suaviz", "entrecort", "ahog", "alz"
+    ],
+    "verbos_voz_conjugados": [
+      "apagó", "apago", "quebró", "quebro", "desvaneció", "desvanecio",
+      "suavizó", "suavizo", "entrecortó", "entrecorto",
+      "ahogó", "ahogo", "alzó", "alzo"
+    ]
+  }
+}
+

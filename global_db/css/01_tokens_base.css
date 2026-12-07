@@ -1,0 +1,160 @@
+/* ==========================================================================
+   NOVELA VIVA STUDIO - MASTER CSS v4.0
+   Autonomous Dark-Engine for Immersive Fiction & Print-Ready PDF
+   ========================================================================== */
+
+/* 100% Offline Reader Tokens — Sin importaciones externas ni CDN */
+
+:root {
+  --bg-primary: #070a12;
+  --bg-deep: #070a12;
+  --bg-secondary: #0d1322;
+  --bg-card: rgba(15, 23, 42, 0.75);
+  --text-main: #e2e8f0;
+  --text-bone: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-thought: #c4b5fd;
+  --thought-color: #c4b5fd;
+  --accent-gold: #fef08a;
+  --gold: #fef08a;
+  --color-oro: var(--gold);
+  --accent-amber: #f59e0b;
+  --accent-cyan: #38bdf8;
+  --accent-crimson: #ef4444;
+  --accent-purple: #c084fc;
+  
+  --font-serif: 'Lora', 'Merriweather', Georgia, 'Times New Roman', serif;
+  --font-primary: var(--font-serif);
+  --font-epic: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  
+  --line-height-prose: 1.8;
+  --max-content-width: 900px;
+}
+
+@page {
+  size: A4;
+  margin: 0mm !important;
+  padding: 0 !important;
+}
+
+html {
+  background-color: var(--bg-deep);
+  color: var(--text-bone);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+.thought-badge {
+  font-family: var(--font-epic);
+  font-size: 0.85em;
+  font-weight: 600;
+  margin: 0 0.45em;
+  vertical-align: baseline;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 4px;
+}
+
+body {
+  font-family: 'Lora', serif;
+  background-color: var(--bg-deep);
+  background-image: 
+    radial-gradient(ellipse at 50% 0%, rgba(30, 58, 138, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 100%, rgba(15, 23, 42, 0.3) 0%, transparent 80%);
+  color: var(--text-bone);
+  font-size: 14pt;
+  line-height: 1.8;
+  padding: 3rem 1.5rem;
+  max-width: 900px;
+  margin: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.novela-container {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: 20px 10px;
+}
+
+/* ==========================================================================
+   HEADINGS & STRUCTURAL PACING
+   ========================================================================== */
+
+h1, h2, h3 {
+  font-family: 'Cinzel', serif;
+  color: var(--text-bone);
+  margin: 2.5rem 0 1.5rem 0;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.5rem;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+}
+
+h1.capitulo-titulo {
+  font-family: 'Cinzel', serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  text-align: center;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 2.5rem 0 1.5rem 0;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+  text-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.capitulo-subtitulo {
+  font-family: var(--font-epic);
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 2.5em;
+}
+
+h2 {
+  font-size: 1.8rem;
+  letter-spacing: 1px;
+  color: #cbd5e1;
+}
+
+h3 {
+  font-size: 1.4rem;
+  letter-spacing: 1px;
+  color: #94a3b8;
+}
+
+.vineta-titulo {
+  display: block;
+  font-family: 'Cinzel', serif;
+  color: var(--gold);
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.8em 0;
+  color: rgba(148, 163, 184, 0.4);
+  font-size: 1.4rem;
+  letter-spacing: 0.6em;
+}
+
