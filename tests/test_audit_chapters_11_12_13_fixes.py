@@ -13,8 +13,10 @@ from core.parser_modelos import PATRON_CIERRE_PENSO_DUAL
 from core.parser_texto import ParserTexto
 from core.sanitizador_segmentacion import desempaquetar_dialogos_multiples
 from main import StudioEngine
+from tests.fixtures_helper import requiere_novela_local
 
 
+@requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
 class TestAuditChapters111213Fixes(unittest.TestCase):
     """Pruebas unitarias para las correcciones de los hallazgos en Capítulos 11, 12 y 13."""
 

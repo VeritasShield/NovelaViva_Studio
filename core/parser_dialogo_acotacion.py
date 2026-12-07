@@ -137,19 +137,25 @@ class ResolvedorAcotaciones:
             acciones_fisicas = getattr(self.ctx, "personajes_con_accion_fisica_escena", set())
             escena_act = getattr(self.ctx, "personajes_en_escena_actual", set())
             if acciones_fisicas and personaje_detectado not in acciones_fisicas and personaje_detectado not in escena_act:
+                ult_mencion = getattr(self.ctx, "ultimo_parrafo_mencion", {})
+                max_mencion = max(ult_mencion.values(), default=0) if ult_mencion else 0
+
+                def _es_reciente(pid: str) -> bool:
+                    return (not ult_mencion) or (pid not in ult_mencion) or ((max_mencion - ult_mencion[pid]) <= 10)
+
                 c_intro = getattr(self.ctx, "hablante_pendiente_intro", None) or getattr(self.ctx, "ultimo_hablante_introducido", None)
                 p_intro = c_intro[0] if isinstance(c_intro, (tuple, list)) else c_intro
-                if p_intro and p_intro in acciones_fisicas and p_intro != hablante_previo:
+                if p_intro and p_intro in acciones_fisicas and p_intro != hablante_previo and _es_reciente(p_intro):
                     candidatos = [p_intro]
                 else:
                     candidatos = [
                         p for p in reversed(getattr(self.ctx.dialogo_nlp, "interlocutores_activos", []))
-                        if p in acciones_fisicas and p != hablante_previo
+                        if p in acciones_fisicas and p != hablante_previo and _es_reciente(p)
                     ] or [
                         p for p in acciones_fisicas
-                        if p in escena_act and p != hablante_previo
+                        if p in escena_act and p != hablante_previo and _es_reciente(p)
                     ] or [
-                        p for p in acciones_fisicas if p != hablante_previo
+                        p for p in acciones_fisicas if p != hablante_previo and _es_reciente(p)
                     ]
                 if candidatos:
                     pid_orig = personaje_detectado

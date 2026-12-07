@@ -85,6 +85,7 @@ def alinear_y_corregir_traduccion(
     if not texto_traducido:
         return ""
     aud_on = bool(audit and getattr(audit, "habilitado", False))
+    ini_ms = audit.elapsed_ms() if aud_on else 0.0
     re_hon = re_honorificos or re.compile(r'$^')
     frases = frases_residuales or {}
     re_acot_ssot = _obtener_regex_verbos_acotacion()
@@ -186,7 +187,7 @@ def alinear_y_corregir_traduccion(
         audit.registrar_decision_validador("validador_doble_check", "limpiar_em_narrativo", 0, "modificado", "", "", "Remoción de <em> en narración pasada")
     if aud_on:
         audit.registrar_etapa(
-            "validador_doble_check", 0.0, 0.0,
+            "validador_doble_check", ini_ms, max(0.0, audit.elapsed_ms() - ini_ms),
             entrada_resumen=resumen_texto(texto_traducido), salida_resumen=resumen_texto(texto_em),
             delta_stats={"modo": "bilingue", "citas_blueprint_en": total_citas_bp, "lineas_dialogo_es": total_dialogos_es, "omitido_por_desfase": desfase_estricto},
         )

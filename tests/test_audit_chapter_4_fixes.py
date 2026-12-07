@@ -26,8 +26,10 @@ from core.nlp_dialogo import GestorDialogoNLP, TokenDialogo
 from core.parser_texto import ParserTexto, ElementoTexto
 from core.sanitizador_literario import SanitizadorLiterario
 from main import StudioEngine
+from tests.fixtures_helper import requiere_novela_local
 
 
+@requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
 class TestAuditChapter4Fixes(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

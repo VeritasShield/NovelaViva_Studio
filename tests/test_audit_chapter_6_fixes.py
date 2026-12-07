@@ -30,8 +30,10 @@ from core.parser_texto import ParserTexto, ElementoTexto, PATRON_CIERRE_PENSO_DU
 from core.repositorio_novela import RepositorioNovela, PATRON_INSTITUCION_INGLES_SIN_TRADUCIR
 from core.sanitizador_literario import SanitizadorLiterario
 from main import StudioEngine
+from tests.fixtures_helper import requiere_novela_local
 
 
+@requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
 class TestAuditChapter6Fixes(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

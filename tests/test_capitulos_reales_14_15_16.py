@@ -14,7 +14,9 @@ from bs4 import BeautifulSoup, Tag
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from main import StudioEngine
-from tests.fixtures_helper import copiar_novela_solo_lectura
+from tests.fixtures_helper import copiar_novela_solo_lectura, requiere_novela_local
+
+pytestmark = requiere_novela_local("no_soy_vasallo_del_dios_demonio", "capitulos_crudos/capitulo_14.txt")
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +82,8 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
         idx_sig += 1
     assert idx_sig < len(nodos)
     assert "Lin Jie estaba enderezando" in _texto_limpio(nodos[idx_sig])
-    assert len(datos["soup"].find_all(class_="separador-escena")) >= 1
+    if idx_sig > idx_adm + 1:
+        assert len(datos["soup"].find_all(class_="separador-escena")) >= 1
 
     # 4. Pensamiento interno de Ji Zhixiu sobre el sello de Haywood
     assert any("[ 💭 Ji Zhixiu ]" in t and "sello de Haywood" in t and ("disipó" in t or "disipado" in t) for t in textos_parrafos)

@@ -13,6 +13,7 @@ Unit tests validating:
 
 import json
 import shutil
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -149,12 +150,27 @@ class TestVignettesAndThoughtUnpacking(unittest.TestCase):
         self.assertTrue(idx_narracion > idx_cierre, "La narración en 3ra persona debe quedar fuera de <em>")
 
     def test_08_dynamic_fx_tags_and_sidecar_proposals(self) -> None:
-        """Verifica que ⟦FX:style|text⟧ se transforme a span CSS y ⟦PROPUESTA_FX:...⟧ se purgue."""
+        """Verifica que ⟦FX:style|text⟧ se transforme a span CSS y ⟦PROPUESTA_FX:...⟧ se purgue sin mutar global_db real."""
         t = (
             "El aire vibró con un ⟦FX:aura-oscura|poder invisible y aterrador⟧ que congeló su aliento.\n\n"
             "⟦PROPUESTA_FX: {\"id_efecto\": \"vibracion_vacio\", \"clases_aplicar\": [\"fx-vacio\"], \"palabras_gatillo\": [\"vibró\", \"vacio\"]}⟧"
         )
-        elems = self.parser.parsear_capitulo(t)
+        prev_bib = self.parser.biblioteca_path
+        with tempfile.TemporaryDirectory(prefix="nv_fx_prop_") as tmp_dir:
+            tmp_root = Path(tmp_dir)
+            tmp_bib = tmp_root / "biblioteca_novelas"
+            tmp_gdb = tmp_root / "global_db"
+            tmp_bib.mkdir(parents=True, exist_ok=True)
+            tmp_gdb.mkdir(parents=True, exist_ok=True)
+            self.parser.biblioteca_path = tmp_bib
+            try:
+                elems = self.parser.parsear_capitulo(t)
+            finally:
+                self.parser.biblioteca_path = prev_bib
+            prop_path = tmp_gdb / "lexico_efectos_propuestas.json"
+            self.assertTrue(prop_path.is_file())
+            self.assertEqual(json.loads(prop_path.read_text(encoding="utf-8"))[0]["id_efecto"], "vibracion_vacio")
+
         html = "".join(e.contenido_html for e in elems)
         self.assertIn('<span class="fx-dinamico fx-aura-oscura">poder invisible y aterrador</span>', html)
         self.assertNotIn("PROPUESTA_FX", html)

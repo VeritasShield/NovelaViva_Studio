@@ -14,7 +14,9 @@ from bs4 import BeautifulSoup, Tag
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from main import StudioEngine
-from tests.fixtures_helper import copiar_novela_solo_lectura
+from tests.fixtures_helper import copiar_novela_solo_lectura, requiere_novela_local
+
+pytestmark = requiere_novela_local("no_soy_vasallo_del_dios_demonio", "capitulos_crudos/capitulo_7.txt")
 
 
 @pytest.fixture(scope="module")

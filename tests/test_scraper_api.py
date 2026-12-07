@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from ui.server import app, app_state
+from tests.fixtures_helper import requiere_novela_local
 
 
 class TestScraperAPI(unittest.TestCase):
@@ -37,6 +38,7 @@ class TestScraperAPI(unittest.TestCase):
         resp2 = self.client.post("/api/scraper/start", json={"novela_slug": "", "url": "https://example.com"})
         self.assertEqual(resp2.status_code, 400)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio")
     @patch("ui.api.scraper_api._ejecutar_tarea_scraping")
     def test_03_start_single_scrape_job_lifecycle(self, mock_tarea) -> None:
         """Inicia una tarea en modo 'single', consulta estado y la cancela."""

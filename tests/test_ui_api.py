@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from ui.server import app, app_state
 from ui.api.telemetry import telemetry_manager
-from tests.fixtures_helper import compilar_sintetica_si_falta, crear_entorno_aislado
+from tests.fixtures_helper import compilar_sintetica_si_falta, crear_entorno_aislado, requiere_novela_local
 
 
 class TestNovelaVivaUI(unittest.TestCase):
@@ -291,6 +291,7 @@ class TestNovelaVivaUI(unittest.TestCase):
                 "api_key": "",
             })
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_16_recompilar_con_cache_traduccion_sha256(self) -> None:
         """Verifica que la recompilación de un capítulo en inglés aprovecha el caché SHA-256 en <20ms."""
         import time
@@ -366,6 +367,7 @@ class TestNovelaVivaUI(unittest.TestCase):
         self.assertIn("mensaje", test_data)
         self.assertIn(test_data.get("status"), ["ok", "error"])
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_gestor_entidades_crud_endpoints(self) -> None:
         """
         ANTI-REGRESSION PROOF:

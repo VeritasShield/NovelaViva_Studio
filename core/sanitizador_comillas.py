@@ -2,8 +2,52 @@
 core/sanitizador_comillas.py - Conversión universal de comillas inglesas a rayas y comillas multipárrafo (<= 350 LOC).
 """
 
+from functools import lru_cache
+from pathlib import Path
 import re
-from typing import List
+from typing import List, Set
+import unicodedata
+
+from core.nlp_lexico_dialogo import VERBOS_GESTO_REACCION
+from core.repositorio_global import repositorio_global
+
+
+def _sin_tildes(txt: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", txt) if unicodedata.category(c) != "Mn")
+
+
+@lru_cache(maxsize=1)
+def _obtener_regex_verbos_habla_ssot() -> re.Pattern:
+    """Compila el patrón de verbos dicendi y gesto desde SSOT global_db/verbos_dialogo.json."""
+    global_db_dir = Path(__file__).resolve().parent.parent / "global_db"
+    if not getattr(repositorio_global, "_inicializado", False):
+        repositorio_global.inicializar(global_db_dir)
+    verbos_cfg = repositorio_global.get_verbos_dialogo() or {}
+    formas_es: Set[str] = set()
+    for lista in (verbos_cfg.get("categorias") or {}).values():
+        if isinstance(lista, list):
+            for v in lista:
+                v_str = str(v).strip().lower()
+                if v_str:
+                    formas_es.add(v_str)
+                    formas_es.add(_sin_tildes(v_str))
+    for v_g in VERBOS_GESTO_REACCION:
+        v_str = str(v_g).strip().lower()
+        if v_str:
+            formas_es.add(v_str)
+            formas_es.add(_sin_tildes(v_str))
+
+    partes: List[str] = [re.escape(v) for v in sorted(formas_es, key=len, reverse=True)]
+    raices_en = (verbos_cfg.get("morfologia") or {}).get("ingles", {}).get("raices_verbos_habla", [])
+    for raiz in raices_en:
+        r_str = str(raiz).strip().lower()
+        if not r_str:
+            continue
+        stem = r_str[:-1] if r_str.endswith("i") and len(r_str) > 2 else r_str
+        partes.append(rf"{re.escape(stem)}(?:ied|ies|ed|d|ing|es|s)?")
+    if not partes:
+        partes = ["said", "asked", "dijo", "pregunt[oó]"]
+    return re.compile(rf"\b(?:{'|'.join(partes)})\b", re.IGNORECASE)
 
 
 def convertir_comillas_a_rayas(texto: str) -> str:
@@ -105,19 +149,7 @@ def convertir_comillas_a_rayas(texto: str) -> str:
                 acotacion,
                 re.IGNORECASE
             ))
-            tiene_verbo_habla = bool(re.search(
-                r'\b(?:said|asked|replied|remarked|probed|exclaimed|whispered|muttered|murmured|'
-                r'sighed|chuckled|groaned|gasped|snorted|huffed|breathed|snickered|whined|'
-                r'shouted|yelled|added|continued|declared|answered|inquired|stated|noted|grumbled|'
-                r'pledged|proclaimed|uttered|roared|barked|hissed|'
-                r'dijo|pregunt[oó]|respondi[oó]|exclam[oó]|murmur[oó]|susurr[oó]|suspir[oó]|grit[oó]|coment[oó]|'
-                r'remarc[oó]|refunfuñ[oó]|prometi[oó]|inquir[ií][oó]|declar[oó]|añadi[oó]|continu[oó]|'
-                r'proclam[oó]|profiri[oó]|rugi[oó]|bram[oó]|sise[oó]|jade[oó]|resopl[oó]|buf[oó]|'
-                r'reprendi[oó]|regañ[oó]|amonest[oó]|asinti[oó]|agreg[oó]|sonri[oó]|confes[oó]|'
-                r'contest[oó]|replic[oó]|objet[oó]|advirti[oó]|explic[oó]|asegur[oó]|confirm[oó]|brome[oó]|neg[oó])\b',
-                acotacion,
-                re.IGNORECASE
-            )) and not tiene_modificador_interno
+            tiene_verbo_habla = bool(_obtener_regex_verbos_habla_ssot().search(acotacion)) and not tiene_modificador_interno
             if not tiene_verbo_habla:
                 if habla.endswith(('!', '?', '.')):
                     lineas_convertidas.append(f"—{habla}\n\n{acotacion}")

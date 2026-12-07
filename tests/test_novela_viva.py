@@ -24,7 +24,7 @@ from core.motor_efectos import MotorEfectos
 from core.parser_texto import ParserTexto, ElementoTexto
 from core.repositorio_novela import RepositorioNovela
 from main import StudioEngine
-from tests.fixtures_helper import compilar_sintetica_si_falta, crear_entorno_aislado
+from tests.fixtures_helper import compilar_sintetica_si_falta, crear_entorno_aislado, requiere_novela_local
 
 
 class TestNovelaVivaStudio(unittest.TestCase):
@@ -821,6 +821,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIn("box-decoration-break: clone;", css_text)
         self.assertIn("filter: url(#viscosidad-sangre)", css_text)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "capitulos_crudos/capitulo_1.txt")
     def test_22_english_editorial_pipeline_sanitization_translation_enrichment(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -991,6 +992,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIsNotNone(ent_joseph.color_texto)
         self.assertIsNotNone(ent_joseph.css_alias)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_23_gestor_ia_micro_glosario_lotes_y_traduccion_fallback(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -1060,6 +1062,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIn("figure.vineta-escena,", css_text)
         self.assertIn("page-break-inside: avoid !important;", css_text)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_26_sha256_translation_cache_sub_20ms_and_invalidation(self) -> None:
         """
         Verifica el rendimiento y comportamiento del caché de traducción SHA-256:
@@ -1571,6 +1574,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIn("“Are you facing troubles?”", limpio)
         self.assertNotIn('” Are', limpio)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_34_convertir_introduccion_a_inciso_and_dialogue_badges(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -1610,6 +1614,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertEqual(dialogos[0].personaje_id, "lin_jie")
         self.assertIn('<span class="c-tag c-lin">[ ☕ Lin Jie ]</span>', dialogos[0].contenido_html)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_35_multi_sentence_habla_scream_isolation(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -1652,6 +1657,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertLess(pos_declarativa, pos_fx, "La oración no exclamada debe aparecer antes del span de efecto")
         self.assertNotIn('<span class="fx-grito">Dado que', dialogo_html)
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_36_false_character_entities_blocked(self) -> None:
         """
         ANTI-REGRESSION PROOF:

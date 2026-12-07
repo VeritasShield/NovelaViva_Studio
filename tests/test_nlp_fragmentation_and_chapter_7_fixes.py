@@ -10,6 +10,7 @@ from core.nlp_hablante_intro import detectar_introduccion_habla
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
 from core.parser_modelos import PATRON_CIERRE_PENSO_DUAL, PATRON_ESCRITURA_EFIMERA_NARRATIVA
 from core.motor_efectos import PATRON_HABLA_AGONIA
+from tests.fixtures_helper import requiere_novela_local
 
 
 class MockContexto:
@@ -118,6 +119,7 @@ class TestNLPFragmentationAndChapter7Fixes(unittest.TestCase):
         self.assertFalse(bool(PATRON_HABLA_AGONIA.match("¡Haa... entonces no hay absolutamente ningún problema!")))
         self.assertTrue(bool(PATRON_HABLA_AGONIA.match("Urgh... ¡Gasp!")))
 
+    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_08_chapter_7_water_stains_and_spoken_dialogue_e2e(self):
         from pathlib import Path
         import json

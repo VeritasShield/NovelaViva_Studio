@@ -264,18 +264,36 @@ def normalizar_linea_dialogo_comillas(
     """Normaliza parlamentos con comillas + acotación (`«...» —verbo`) o parlamentos autónomos."""
     pref = f"—{tag_pre} " if tag_pre else "—"
     m_em = re.match(
-        r'^(?:—|--)?\s*(?:[“"«]([^”"»\n]+)[”"»]|([A-ZÁÉÍÓÚÑ][^—\n]+?))\s*,?\s*—\s*([^\n]+)$',
+        r'^(?:—|--)?\s*(?:[“"«]([^”"»\n]+)[”"»]|([¡¿A-ZÁÉÍÓÚÑ][^—\n]+?))\s*,?\s*—\s*([^\n]+)$',
         linea_sin_marc,
     )
     if m_em:
+        es_citado = m_em.group(1) is not None
         v_acot = m_em.group(3).strip()
-        if (
+        if not es_citado:
+            if re.search(r'—\s*[a-záéíóúñ]', v_acot):
+                return None
+            v_acot_ini = v_acot.split("—", 1)[0].strip()
+            if re.match(
+                r'^(?:es[aeo]s?|est[aeo]s?|aquel(?:l[ao]s?)?|un[ao]?s?|lo|que|quien|cuy[ao]s?|donde|como|incluso|aunque|pero|porque)\b',
+                v_acot_ini,
+                re.IGNORECASE,
+            ):
+                return None
+            v_head = " ".join(v_acot_ini.split()[:4])
+            es_verbo_acot = bool(regex_verbos_acotacion.search(v_head) or es_texto_acotacion_fn(v_head))
+            if (
+                es_verbo_acot
+                and not regex_verbos_percepcion.search(v_acot_ini)
+                and not _RE_VERBO_MENTAL_ACOT.search(v_acot_ini)
+            ):
+                return f"{pref}{m_em.group(2).strip()} —{v_acot}"
+        elif (
             (regex_verbos_acotacion.search(v_acot) or es_texto_acotacion_fn(v_acot))
             and not regex_verbos_percepcion.search(v_acot)
             and not _RE_VERBO_MENTAL_ACOT.search(v_acot)
         ):
-            contenido = (m_em.group(1) or m_em.group(2)).strip()
-            return f"{pref}{contenido} —{v_acot}"
+            return f"{pref}{m_em.group(1).strip()} —{v_acot}"
 
     m_coma = re.match(r'^[“"«]([^”"»\n]+)[”"»]\s*,\s*([a-záéíóúñ][^\n]+)$', linea_sin_marc)
     if m_coma:

@@ -64,6 +64,23 @@ def evaluar_corte_escena_tras_pensamiento(
     return sujs_tras, corte
 
 
+def deduplicar_em_eco_p_tag(linea: str) -> str:
+    """Colapsa ecos duplicados `<em>A</em> <em>B</em>` producidos junto a etiquetas ⟦P:id|A⟧."""
+    if not linea or "</em>" not in linea:
+        return linea
+
+    def _norm(txt: str) -> str:
+        return re.sub(r'\s+', ' ', txt).strip().rstrip(".,;!?¡¿").lower()
+
+    def _colapsar(m: re.Match) -> str:
+        a, b = m.group(1), m.group(2)
+        if _norm(a) and _norm(a) == _norm(b):
+            return f"<em>{b}</em>" if b.rstrip().endswith(",") else f"<em>{a}</em>"
+        return m.group(0)
+
+    return re.sub(r'<em>([\s\S]*?)</em>\s+<em>([\s\S]*?)</em>', _colapsar, linea)
+
+
 def procesar_cierre_penso_dual(
     ctx: Any,
     m_penso_final: re.Match,

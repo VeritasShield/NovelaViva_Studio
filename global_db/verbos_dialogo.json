@@ -37,6 +37,7 @@
       "puntualizó", "puntualizo", "apostilló", "apostillo", "explicó", "explico",
       "replicó", "replico", "agregó", "agrego", "mintió", "mintio", "mentía", "mentia",
       "fingió", "fingio", "fingía", "fingia", "interrogó", "interrogo", "sentenció", "sentencio",
+      "aseguró", "aseguro", "bromeó", "bromeo", "suspiró", "suspiro", "asintió", "asintio", "sonrió", "sonrio", "negó", "nego",
       "balbuceó", "balbuceo", "balbució", "balbucio", "balbuceaba"
     ]
   },
@@ -124,9 +125,10 @@
     },
     "ingles": {
       "raices_verbos_habla": [
-        "said", "ask", "remark", "prob", "probe", "repli", "whisper", "mutter", "shout",
+        "said", "ask", "remark", "prob", "probe", "repli", "whisper", "mutter", "shout", "yell", "add", "continu", "declar",
         "tell", "told", "answer", "state", "note", "nod", "smil", "smile", "exclaim", "inquir", "murmur",
-        "grumbl", "pledg", "demand", "promi", "proclaim", "utter", "roar", "bark", "hiss", "gasp", "snort", "huff"
+        "grumbl", "pledg", "demand", "promi", "proclaim", "utter", "roar", "bark", "hiss", "gasp", "snort", "huff",
+        "sigh", "chuckl", "groan", "breath", "snicker", "whin"
       ],
       "desinencias_tiempo": [
         "ed", "d", "ing", "s"

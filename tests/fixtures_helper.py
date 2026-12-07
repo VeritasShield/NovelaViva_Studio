@@ -10,6 +10,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
+import pytest
+
 
 def crear_novela_sintetica_hunter(biblioteca_path: Path) -> Path:
     """Crea una novela sintética determinista compatible con tests históricos de sss_class_suicide_hunter."""
@@ -206,6 +208,16 @@ def crear_entorno_aislado(
         crear_novela_sintetica_lotm(bib_tmp)
 
     return tmp_obj, bib_tmp, cfg_tmp, logs_tmp
+
+
+def requiere_novela_local(slug: str, subruta: Optional[str] = None) -> Any:
+    """Devuelve pytest.mark.skipif cuando falta la novela local no rastreada en clones limpios."""
+    base_dir = Path(__file__).resolve().parent.parent / "biblioteca_novelas" / slug
+    target = (base_dir / subruta) if subruta else base_dir
+    return pytest.mark.skipif(
+        not target.exists(),
+        reason=f"Novela local no presente en clon limpio: {slug}/{subruta or ''}",
+    )
 
 
 def compilar_sintetica_si_falta(engine: Any, slug: str = "sss_class_suicide_hunter", cap: str = "capitulo_1") -> None:

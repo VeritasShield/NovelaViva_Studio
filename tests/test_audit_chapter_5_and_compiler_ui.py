@@ -29,8 +29,10 @@ from core.parser_texto import ParserTexto, ElementoTexto
 from main import StudioEngine
 from ui.schemas.configuracion_schema import CompiladorConfigRequest, CompiladorConfigResponse
 from ui.server import app
+from tests.fixtures_helper import requiere_novela_local
 
 
+@requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
 class TestAuditChapter5AndCompilerUI(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

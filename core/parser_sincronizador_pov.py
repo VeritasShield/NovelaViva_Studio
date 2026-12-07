@@ -61,7 +61,11 @@ class SincronizadorCognitivoPOV:
         """Aplica leyes cognitivas, reglas pronominales y vetos para resolver el pensador del párrafo."""
         total_lineas = len(lineas)
 
-        linea_narr_limpia = re.sub(r'—[^—\n]+|«[^»]+»|[“"][^”"]+[”"]|<em>.*?</em>', '', linea)
+        linea_narr_limpia = re.sub(
+            r'<span[^>]*class="[^"]*thought-badge[^"]*"[^>]*>[\s\S]*?</span>|—[^—\n]+|«[^»]+»|[“"][^”"]+[”"]|<em>.*?</em>',
+            '',
+            linea,
+        )
         pat_incap = re.compile(
             r'\b(?:fallecid[oa]s?|muert[oa]s?|cad[aá]ver(?:es)?|difunt[oa]s?|alma\s+de|esp[íi]ritu\s+de|'
             r'desmay[a-záéíóúñ]+|inconscientes?|perdi[oóí]\w*\s+el\s+conocimiento|cay[oóí]\w*\s+al\s+suelo|'
@@ -112,6 +116,7 @@ class SincronizadorCognitivoPOV:
                     if es_o:
                         continue
                     self.ctx.personajes_en_escena_actual.discard(pid_sal)
+                    getattr(self.ctx, "personajes_con_accion_fisica_escena", set()).discard(pid_sal)
                     if pid_sal in self.ctx.dialogo_nlp.interlocutores_activos:
                         self.ctx.dialogo_nlp.interlocutores_activos.remove(pid_sal)
                     if self.ctx.dialogo_nlp.ultimo_hablante == pid_sal:

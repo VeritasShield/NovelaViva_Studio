@@ -12,7 +12,7 @@ from core.parser_modelos import (
     PATRON_MODIFICADOR_INTERNO_TEXTO, PATRON_PENSAMIENTO_PUNTUADO, PATRON_SALIDA_SALA,
     PATRON_VERBOS_ACCION_NARRATIVA, PATRON_VOCAL_RESCUE, detectar_clase_elemental_escritura
 )
-from core.parser_pensamiento_cierre import detectar_cita_efimera_sola, evaluar_corte_escena_tras_pensamiento, procesar_cierre_penso_dual
+from core.parser_pensamiento_cierre import deduplicar_em_eco_p_tag, detectar_cita_efimera_sola, evaluar_corte_escena_tras_pensamiento, procesar_cierre_penso_dual
 from core.parser_sincronizador_pov import SincronizadorCognitivoPOV
 
 logger = logging.getLogger("NovelaViva.ParserNarrativaPensamientos")
@@ -56,6 +56,8 @@ class ProcesadorNarrativaPensamientos:
             return f"{prefijo}<em>{texto_p}</em>"
 
         linea = re.sub(r'⟦P:(?P<autor>[^⟧|]+)\|(?P<texto>[^⟧]+)⟧', _reemplazar_p_directo, linea)
+        if p_tag_raw:
+            linea = deduplicar_em_eco_p_tag(linea)
 
         m_pensador = re.search(r'⟦P:([^⟧|]+)⟧', linea)
         if m_pensador:

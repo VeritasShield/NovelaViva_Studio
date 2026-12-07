@@ -13,6 +13,7 @@ from pathlib import Path
 from main import StudioEngine
 from core.ia_circuit_breaker import GeminiTraduccionError
 from core.motor_traduccion import MotorTraduccionLiteraria
+from tests.fixtures_helper import requiere_novela_local
 
 
 class TestGeminiModeStrict(unittest.TestCase):
@@ -45,6 +46,7 @@ class TestGeminiModeStrict(unittest.TestCase):
         # Reset
         gestor.modelo_gemini = None
 
+    @requiere_novela_local("hiding_tunnels_in_xianxia")
     def test_02_gemini_failure_raises_gemini_traduccion_error_without_fallback(self) -> None:
         """
         Bajo provider='gemini', un fallo de API debe levantar GeminiTraduccionError de inmediato.
@@ -99,6 +101,7 @@ class TestGeminiModeStrict(unittest.TestCase):
                 self.studio.config["ia"]["provider"] = prov_ant
                 self.studio.gestor_ia.provider = prov_ant
 
+    @requiere_novela_local("hiding_tunnels_in_xianxia")
     def test_03_offline_mode_compilation_never_calls_gemini(self) -> None:
         """
         Bajo provider='offline', la compilación debe ejecutarse directamente usando

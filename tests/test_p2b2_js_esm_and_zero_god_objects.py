@@ -130,10 +130,13 @@ class TestP2B2JsEsmAndZeroGodObjects(unittest.TestCase):
         self.assertEqual(excedidos, [])
 
     def test_05_config_json_untracked_in_git_and_preserved_on_disk(self) -> None:
-        """config.json debe estar ignorado por Git, no rastreado y presente en disco."""
+        """config.json debe estar ignorado por Git, no rastreado y config.example.json presente."""
         gitignore = (self.base_dir / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertIn("config.json", [ln.strip() for ln in gitignore])
-        self.assertTrue((self.base_dir / "config.json").is_file())
+        self.assertTrue((self.base_dir / "config.example.json").is_file())
+        cfg_local = self.base_dir / "config.json"
+        if cfg_local.exists():
+            self.assertTrue(cfg_local.is_file())
         ls = subprocess.check_output(["git", "ls-files", "config.json"], cwd=str(self.base_dir), text=True).strip()
         self.assertEqual(ls, "")
 
