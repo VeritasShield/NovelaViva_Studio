@@ -35,6 +35,7 @@ from core.ia_gemini_config import (
 from core.ia_gemini_diagnostico import (
     TIMEOUT_FAST_SCAN_DEFECTO,
     TIMEOUT_TRADUCCION_DEFECTO,
+    construir_nuevas_entidades_gemini,
     construir_timeout_gemini,
     estado_cb_gemini,
     extraer_json_respuesta_gemini,
@@ -168,11 +169,15 @@ async def async_traducir_lote_literario(
     thinking_budget: int = 0,
     fallback_models: Optional[List[str]] = None,
     timeout_seg: Optional[float] = None,
+    max_notas_editor: Optional[int] = None,
+    catalogo_fx_texto: str = "",
 ) -> Tuple[Optional[str], int, Optional[str]]:
     """Traduce un fragmento literario con Gemini usando `systemInstruction` nativa y cascada anti-503."""
     aud_on = bool(audit and getattr(audit, "habilitado", False))
     cb_antes = estado_cb_gemini(circuit_breaker)
-    sys_instr = construir_system_instruction_traduccion(prompts)
+    sys_instr = construir_system_instruction_traduccion(
+        prompts, max_notas_editor=max_notas_editor, catalogo_fx_texto=catalogo_fx_texto
+    )
     prompt = construir_prompt_usuario_traduccion(texto, glosario)
     t_ini = time.perf_counter()
 
@@ -310,8 +315,6 @@ async def async_descubrir_entidades_gemini(
     timeout_seg: Optional[float] = None,
 ) -> Optional[List[Any]]:
     """Consulta la API de Gemini para identificar y estilizar nuevas entidades."""
-    from core.ia_circuit_breaker import NuevaEntidad
-    from core.ia_descubrimiento_offline import DescubridorOffline
     try:
         prompt = construir_prompt_descubrimiento(texto, conocidos, prompts)
         datos_json = await async_consultar_gemini(
@@ -319,20 +322,7 @@ async def async_descubrir_entidades_gemini(
             fallback_models=fallback_models, timeout_seg=timeout_seg,
         )
         if datos_json is not None and isinstance(datos_json, list):
-            emojis_usados = {p.get("emoji") for p in db_personajes.values() if p.get("emoji")}
-            colores_usados = {p.get("color_texto") for p in db_personajes.values() if p.get("color_texto")}
-            resultado: List[NuevaEntidad] = []
-            for item in datos_json:
-                gen = str(item.get("genero", "O")).strip().upper()
-                gen = gen if gen in ("M", "F", "O", "N") else "O"
-                nom = item.get("nombre_mostrar", "Desconocido")
-                estilo = DescubridorOffline.asignar_arquetipo_unico(nom, item.get("personalidad", ""), emojis_usados, colores_usados)
-                g_em = item.get("emoji") if (item.get("emoji") and item.get("emoji") not in emojis_usados) else estilo["emoji"]
-                g_col = item.get("color_texto") if (item.get("color_texto") and not any(item["color_texto"].lower() == c.lower() for c in colores_usados)) else estilo["texto"]
-                emojis_usados.add(g_em)
-                colores_usados.add(g_col)
-                resultado.append(NuevaEntidad(id=DescubridorOffline.slugify(item.get("id", nom)), tipo=item.get("tipo", "personaje"), nombre_mostrar=nom, alias=item.get("alias", []), genero=gen, emoji=g_em, color_texto=g_col, color_fondo=item.get("color_fondo") or estilo["fondo"], color_borde=item.get("color_borde") or estilo["borde"], fuente_especial="Cinzel", personalidad=item.get("personalidad", "")))
-            return resultado
+            return construir_nuevas_entidades_gemini(datos_json, db_personajes)
     except Exception as err:
         logger.warning(f"Fallo en descubrimiento Gemini ({formatear_excepcion_segura(err)}).")
     return None

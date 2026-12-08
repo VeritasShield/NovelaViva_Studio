@@ -8,7 +8,8 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.repositorio_io import leer_y_actualizar_json_atomico
+from core.fx_deduplicador import es_propuesta_fx_duplicada_o_rechazada, leer_fx_rechazados
+from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
 logger = logging.getLogger("NovelaViva.ParserEntidadesBadges")
@@ -93,18 +94,28 @@ class GestorEntidadesBadges:
         return self.ctx.dialogo_nlp.resolver_identidad_difusa_universal(nombre, self.ctx.db_personajes)
 
     def registrar_propuesta_fx(self, prop_data: Dict[str, Any]) -> None:
-        """Registra una propuesta de FX dinámico emitida por la IA en global_db/lexico_efectos_propuestas.json."""
+        """Registra una propuesta de FX dinámico emitida por la IA evitando duplicados y rechazados."""
         if not isinstance(prop_data, dict) or "id_efecto" not in prop_data:
             return
-        if not any(p.get("id_efecto") == prop_data["id_efecto"] for p in self.ctx.propuestas_fx_emitidas):
-            self.ctx.propuestas_fx_emitidas.append(prop_data)
         g_path = (self.ctx.biblioteca_path.parent / "global_db") if self.ctx.biblioteca_path else Path("global_db")
+        lex_file = g_path / "lexico_efectos.json"
+        lexico_act = (
+            leer_json_con_lock(lex_file, lex_file.with_name("lexico_efectos.json.lock"), default={})
+            if lex_file.exists()
+            else {}
+        )
+        rechazados = leer_fx_rechazados(g_path)
+        dup_mem, _ = es_propuesta_fx_duplicada_o_rechazada(prop_data, lexico_act, self.ctx.propuestas_fx_emitidas, rechazados)
+        if not dup_mem:
+            self.ctx.propuestas_fx_emitidas.append(prop_data)
         prop_file = g_path / "lexico_efectos_propuestas.json"
         lock_file = g_path / "lexico_efectos_propuestas.json.lock"
         try:
             def _mutar_fx(raw: Any) -> tuple[List[Dict[str, Any]], bool, bool]:
                 propuestas = list(raw) if isinstance(raw, list) else []
-                if any(p.get("id_efecto") == prop_data["id_efecto"] for p in propuestas):
+                dup, razon = es_propuesta_fx_duplicada_o_rechazada(prop_data, lexico_act, propuestas, rechazados)
+                if dup:
+                    logger.debug(f"[Dynamic FX] Propuesta '{prop_data.get('id_efecto')}' omitida ({razon}).")
                     return propuestas, False, False
                 propuestas.append(prop_data)
                 return propuestas, True, True

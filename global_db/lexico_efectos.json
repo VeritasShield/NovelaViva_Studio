@@ -466,7 +466,11 @@
         "bam",
         "wham",
         "bum",
-        "baam"
+        "baam",
+        "pum",
+        "pom",
+        "plaf",
+        "portazo"
       ],
       "clases_ab": [
         "fx-impacto",
@@ -525,7 +529,22 @@
         "latido",
         "latidos",
         "palpitacion",
-        "palpitaciones"
+        "palpitaciones",
+        "campanada",
+        "campanilleo",
+        "tintineo",
+        "toc",
+        "tic",
+        "tac",
+        "clic",
+        "clac",
+        "ding",
+        "dong",
+        "ring",
+        "clinc",
+        "clanc",
+        "puf",
+        "cras"
       ],
       "clases_ab": [
         "fx-sonido-ambiente"

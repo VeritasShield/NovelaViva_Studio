@@ -6,7 +6,7 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 
 - **Backend ASGI (`Python` + `FastAPI` + `Uvicorn`):** Orquestación en [core/studio_engine.py](core/studio_engine.py) y [ui/server.py](ui/server.py), con persistencia atómica protegida por `FileLock` y separación estricta `<= 350 LOC` por archivo fuente de aplicación.
 - **Frontend 100% Offline (`ui/web/`):** Vanilla HTML/CSS modular y ES Modules nativos sin bundlers, sin Node en runtime y sin CDNs externos.
-- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.1`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
+- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.2`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
 
 ## Instalación Rápida

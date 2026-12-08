@@ -9,6 +9,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field, field_validator
 
+from core.fx_deduplicador import registrar_fx_rechazado, remover_fx_rechazado
 from core.repositorio_global import repositorio_global
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import validar_identificador_css
@@ -180,7 +181,7 @@ def descartar_propuesta_fx(
 ) -> Dict[str, Any]:
     """Descarta y elimina atómicamente una propuesta de FX dinámico."""
     id_efecto = _validar_id_efecto_param(id_efecto)
-    _, _, propuestas_path = _obtener_rutas_db(engine)
+    global_db, _, propuestas_path = _obtener_rutas_db(engine)
     if not propuestas_path.exists():
         raise HTTPException(status_code=404, detail="No existen propuestas.")
 
@@ -196,6 +197,7 @@ def descartar_propuesta_fx(
     ):
         raise HTTPException(status_code=404, detail=f"Propuesta '{id_efecto}' no encontrada.")
 
+    registrar_fx_rechazado(global_db, id_efecto)
     logger.info(f"[Estudio FX] Propuesta '{id_efecto}' descartada.")
     return {"status": "ok", "mensaje": f"Propuesta '{id_efecto}' descartada con éxito."}
 
@@ -219,6 +221,7 @@ def guardar_regla_manual(
     lexico_data = leer_y_actualizar_json_atomico(
         lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), _mutar_regla, default_factory=dict
     )
+    remover_fx_rechazado(global_db, regla.id_efecto)
     _sincronizar_lexico_global(engine, global_db, lexico_data)
     logger.info(f"[Estudio FX] Regla '{regla.id_efecto}' guardada manualmente en el léxico.")
     return {"status": "ok", "mensaje": f"Regla '{regla.id_efecto}' guardada con éxito.", "regla": regla_dict}

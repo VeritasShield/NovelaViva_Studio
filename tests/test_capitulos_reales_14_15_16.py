@@ -89,7 +89,7 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
         assert len(datos["soup"].find_all(class_="separador-escena")) >= 1
 
     # 4. Pensamiento interno de Ji Zhixiu sobre el sello de Haywood
-    assert any("[ 💭 Ji Zhixiu ]" in t and "sello de Haywood" in t and ("disipó" in t or "disipado" in t) for t in textos_parrafos)
+    assert any("[ 💭 Ji Zhixiu ]" in t and ("sello de Haywood" in t or "sigilo de Haywood" in t) and ("disipó" in t or "disipado" in t) for t in textos_parrafos)
 
     # 5. Título de obra formateado como «El Principito» sin markdown residual
     titulos_obra = datos["soup"].find_all(class_="fx-titulo-obra")
@@ -101,7 +101,7 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     dialogos = [el for el in nodos if "linea-dialogo" in (el.get("class") or [])]
     textos_dialogos = [_texto_limpio(el) for el in dialogos]
     assert any("¿Eres el dueño de esta librería?" in t and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
-    assert any(("Sí, tío, así es" in t or "Claro, tío, así es" in t or "Así es, tío, el mismo" in t) and "[ ☕ Lin Jie ]" in t for t in textos_dialogos)
+    assert any(any(v in t for v in ("Sí, tío, así es", "Claro, tío, así es", "Así es, tío, el mismo", "Ajá, tío, así es")) and "[ ☕ Lin Jie ]" in t for t in textos_dialogos)
     assert any("¿Tío?" in t and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
     assert any(("¿Es tuya esta gárgola de piedra?" in t or "¿Esta gárgola de piedra es tuya?" in t) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
 

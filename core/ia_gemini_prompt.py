@@ -65,11 +65,46 @@ def sanitizar_template_prompt_traduccion(prompt_template: str) -> str:
     return re.sub(r'\n{3,}', '\n\n', "\n".join(lineas_depuradas)).strip()
 
 
-def construir_system_instruction_traduccion(prompts: Optional[Dict[str, Any]] = None) -> str:
-    """Consolida las instrucciones editoriales unificadas para `systemInstruction` nativa de Gemini."""
+def resolver_max_notas_editor(
+    config: Optional[Dict[str, Any]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+) -> int:
+    """Resuelve max_notas_editor_por_capitulo priorizando compilador sobre ia (defecto 2)."""
+    valor: Any = None
+    if isinstance(config, dict) and isinstance(config.get("compilador"), dict):
+        if "max_notas_editor_por_capitulo" in config["compilador"]:
+            valor = config["compilador"]["max_notas_editor_por_capitulo"]
+    if valor is None and isinstance(ia_config, dict) and "max_notas_editor_por_capitulo" in ia_config:
+        valor = ia_config["max_notas_editor_por_capitulo"]
+    if valor is None and isinstance(config, dict) and isinstance(config.get("ia"), dict):
+        if "max_notas_editor_por_capitulo" in config["ia"]:
+            valor = config["ia"]["max_notas_editor_por_capitulo"]
+    try:
+        return max(0, int(valor)) if valor is not None else 2
+    except (TypeError, ValueError):
+        return 2
+
+
+def construir_system_instruction_traduccion(
+    prompts: Optional[Dict[str, Any]] = None,
+    max_notas_editor: Optional[int] = None,
+    catalogo_fx_texto: str = "",
+) -> str:
+    """Consolida instrucciones editoriales, regla dinámica de notas y catálogo FX compacto."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
     base = sanitizar_template_prompt_traduccion(tpl)
-    return f"{base}\n\n{REGLAS_MARCADORES_TRADUCCION}".strip() if base else REGLAS_MARCADORES_TRADUCCION.strip()
+    reglas = REGLAS_MARCADORES_TRADUCCION
+    if max_notas_editor is not None:
+        limite = max(0, int(max_notas_editor))
+        if limite == 0:
+            regla_8 = '8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
+        else:
+            regla_8 = f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) de editor breves por capítulo (`<div class="editor-note">...</div>`), con distancia mínima de 8 párrafos entre ellas.'
+        reglas = re.sub(r'(?m)^8\. NOTAS DE EDITOR:.*$', regla_8, reglas, count=1)
+    instruccion = f"{base}\n\n{reglas}".strip() if base else reglas.strip()
+    if catalogo_fx_texto and catalogo_fx_texto.strip():
+        instruccion = f"{instruccion}\n\n[FX ACTIVOS]:\n{catalogo_fx_texto.strip()}"
+    return instruccion
 
 
 def proteger_separadores_escena(texto: str) -> str:

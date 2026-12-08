@@ -32,6 +32,7 @@ from core.ia_cliente_gemini import (
     extraer_claves_api,
     obtener_modelo_gemini_valido,
 )
+from core.fx_deduplicador import formatear_catalogo_fx_compacto
 from core.ia_descubrimiento_offline import DescubridorOffline
 from core.ia_gemini_config import MODELO_GEMINI_DEFECTO, PROMPT_SCHEMA_VERSION
 from core.ia_gemini_diagnostico import (
@@ -39,7 +40,12 @@ from core.ia_gemini_diagnostico import (
     obtener_modelos_fallback_gemini,
     resolver_timeouts_gemini,
 )
-from core.ia_gemini_prompt import formatear_micro_glosario_estructurado, resolver_thinking_budget
+from core.ia_gemini_prompt import (
+    formatear_micro_glosario_estructurado,
+    resolver_max_notas_editor,
+    resolver_thinking_budget,
+)
+from core.repositorio_global import repositorio_global
 from core.ia_terminos_y_cache import GestorTerminosYCache
 from core.ia_traductor_gratuito import async_traducir_lote_gratuito
 from core.gestor_ia_orquestador import (
@@ -258,6 +264,8 @@ class GestorIA:
         claves = self._extraer_claves_api(api_key)
         model = self._obtener_modelo_gemini_valido()
         thinking_budget = resolver_thinking_budget(ia_config=self.ia_config, config=self.config)
+        max_notas = resolver_max_notas_editor(config=self.config, ia_config=self.ia_config)
+        catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
         with self._lock:
             indice_ini = self._indice_clave_actual
         txt, nuevo_idx, err = await async_traducir_lote_literario(
@@ -266,6 +274,8 @@ class GestorIA:
             lotes_total=lotes_total, micro_glosario=micro_glosario, thinking_budget=thinking_budget,
             fallback_models=self._obtener_modelos_fallback_gemini(),
             timeout_seg=self.timeout_traduccion,
+            max_notas_editor=max_notas,
+            catalogo_fx_texto=catalogo_fx,
         )
         with self._lock:
             self._indice_clave_actual = nuevo_idx

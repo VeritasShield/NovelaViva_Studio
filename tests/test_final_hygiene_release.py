@@ -12,6 +12,7 @@ import re
 import time
 
 from core.auditoria_traza import ColectorAuditoriaCapitulo
+from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.sanitizador_comillas import _obtener_regex_verbos_habla_ssot, convertir_comillas_a_rayas
 from core.validador_blueprint import SegmentoOrigen
 from core.validador_doble_check import ValidadorDobleCheck
@@ -69,7 +70,7 @@ def test_04_readme_and_pytest_ini_exist_without_manual_seeding() -> None:
     assert pytest_ini.is_file()
 
     txt = readme.read_text(encoding="utf-8")
-    for token in ("python main.py --ui", "http://127.0.0.1:8000", "config.example.json", "python -m pytest -q", "2.1"):
+    for token in ("python main.py --ui", "http://127.0.0.1:8000", "config.example.json", "python -m pytest -q", PROMPT_SCHEMA_VERSION):
         assert token in txt
 
     seeding_re = re.compile(

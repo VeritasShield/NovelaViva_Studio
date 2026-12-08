@@ -138,7 +138,7 @@ def test_03_system_instruction_clean_no_segun_dot_no_dups_and_schema_2_1() -> No
         "{texto}"
     )
     sys_txt = construir_system_instruction_traduccion({"traduccion_literaria": tpl_7_reglas})
-    assert PROMPT_SCHEMA_VERSION == "2.1"
+    assert PROMPT_SCHEMA_VERSION == "2.2"
     assert "según ." not in sys_txt
     assert "según el glosario estructurado." in sys_txt
     assert "VIÑETAS SVG" not in sys_txt

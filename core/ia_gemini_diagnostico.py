@@ -168,3 +168,42 @@ def registrar_auditoria_traduccion_gemini(
         system_instruction=sys_instr, prompt_usuario=prompt, micro_glosario_inyectado=micro_glosario or {},
         respuesta_cruda=txt_res, tags_detectados_raw=tags_raw or {},
     )
+
+
+def construir_nuevas_entidades_gemini(datos_json: List[Dict[str, Any]], db_personajes: Dict[str, Any]) -> List[Any]:
+    """Convierte la respuesta JSON de Gemini en entidades NuevaEntidad con arquetipos únicos."""
+    from core.ia_circuit_breaker import NuevaEntidad
+    from core.ia_descubrimiento_offline import DescubridorOffline
+
+    emojis_usados = {p.get("emoji") for p in db_personajes.values() if p.get("emoji")}
+    colores_usados = {p.get("color_texto") for p in db_personajes.values() if p.get("color_texto")}
+    resultado: List[NuevaEntidad] = []
+    for item in datos_json:
+        gen = str(item.get("genero", "O")).strip().upper()
+        gen = gen if gen in ("M", "F", "O", "N") else "O"
+        nom = item.get("nombre_mostrar", "Desconocido")
+        estilo = DescubridorOffline.asignar_arquetipo_unico(nom, item.get("personalidad", ""), emojis_usados, colores_usados)
+        g_em = item.get("emoji") if (item.get("emoji") and item.get("emoji") not in emojis_usados) else estilo["emoji"]
+        g_col = (
+            item.get("color_texto")
+            if (item.get("color_texto") and not any(item["color_texto"].lower() == c.lower() for c in colores_usados))
+            else estilo["texto"]
+        )
+        emojis_usados.add(g_em)
+        colores_usados.add(g_col)
+        resultado.append(
+            NuevaEntidad(
+                id=DescubridorOffline.slugify(item.get("id", nom)),
+                tipo=item.get("tipo", "personaje"),
+                nombre_mostrar=nom,
+                alias=item.get("alias", []),
+                genero=gen,
+                emoji=g_em,
+                color_texto=g_col,
+                color_fondo=item.get("color_fondo") or estilo["fondo"],
+                color_borde=item.get("color_borde") or estilo["borde"],
+                fuente_especial="Cinzel",
+                personalidad=item.get("personalidad", ""),
+            )
+        )
+    return resultado

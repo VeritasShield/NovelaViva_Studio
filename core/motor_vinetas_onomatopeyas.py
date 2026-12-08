@@ -213,7 +213,10 @@ def evaluar_onomatopeya(texto: str, lexico_efectos: Dict[str, Any]) -> Optional[
     Evalúa párrafos breves (< 25 caracteres) contra el diccionario fonético
     de onomatopeyas de global_db/lexico_efectos.json y genera la estructura CSS de 3 capas.
     """
-    t_limpio = texto.strip()
+    t_limpio = (texto or "").strip()
+    m_em_puro = re.fullmatch(r'<em>([^<]+)</em>', t_limpio, flags=re.IGNORECASE)
+    if m_em_puro:
+        t_limpio = m_em_puro.group(1).strip()
     if not t_limpio or len(t_limpio) >= 25 or t_limpio.startswith("<"):
         return None
 

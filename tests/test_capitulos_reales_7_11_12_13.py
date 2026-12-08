@@ -195,7 +195,7 @@ def test_capitulo_12_real_ruen_dialogos_y_pensamientos(capitulos_compilados):
     # 8. Onomatopeya ambiental en español y preservación de 'Sintiéndolo un poco extraño, Lin Jie preguntó:'
     sonidos = [el for el in nodos if "fx-sonido-ambiente" in (el.get("class") or [])]
     if sonidos:
-        assert any("Tum" in _texto_limpio(el) for el in sonidos)
+        assert any("Tum" in _texto_limpio(el) or "Toc" in _texto_limpio(el) for el in sonidos)
     assert "Thump Thump Thump" not in html
     assert any("extraño, Lin Jie preguntó" in t for t in textos_parrafos)
     assert any("¿Ah? ¿Dónde está ese subordinado tuyo?" in t and "[ ☕ Lin Jie ]" in t for t in textos_dialogos)

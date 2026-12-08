@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
-PROMPT_SCHEMA_VERSION: str = "2.1"
+PROMPT_SCHEMA_VERSION: str = "2.2"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
 
 CATALOGO_MODELOS_GEMINI: List[Dict[str, str]] = [
@@ -57,6 +57,9 @@ REGLAS_MARCADORES_TRADUCCION = (
     "7. LEYES DE ESCALA: PROHIBIDO usar escala-colosal o fx-sangre en pensamientos o monólogos cómicos. PROHIBIDO duplicar palabras o gritos que hagan eco del párrafo anterior.\n"
     "8. NOTAS DE EDITOR: Máximo 2 notas de editor breves por capítulo (`<div class=\"editor-note\">...</div>`), con distancia mínima de 8 párrafos entre ellas.\n"
     "9. SEPARADORES DE ESCENA: Si el texto contiene la etiqueta `<hr class=\"scene-break\" />`, consérvala EXACTAMENTE igual en su propia línea sin omitirla.\n"
+    "10. EFECTOS VISUALES DINÁMICOS (OPCIONAL, SIN DUPLICAR): En 0–3 frases clímax usa un estilo existente de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧`. "
+    "Solo si surge una manifestación estética recurrente genuinamente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: "
+    "`⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`. PROHIBIDO re-proponer estilos o reglas ya listados en `[FX ACTIVOS]`.\n"
 )
 
 

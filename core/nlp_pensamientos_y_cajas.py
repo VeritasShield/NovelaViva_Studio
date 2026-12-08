@@ -5,13 +5,52 @@ y extracción estructural universal de cajas de sistemas y enumeraciones.
 """
 
 import logging
+from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
 from core.nlp_pensamientos_indirectos import ProcesadorPensamientosIndirectos
 from core.sanitizador_html_css import escapar_html, validar_fuente_css, validar_lista_clases_css
 
 logger = logging.getLogger("NovelaViva.NLPPensamientosCajas")
+
+_FALLBACK_ONOMATOPEYAS: FrozenSet[str] = frozenset({
+    "toc", "pum", "tum", "tic", "tac", "clinc", "clanc", "bum", "bang", "crack",
+    "thump", "thud", "knock", "ding", "dong", "ring", "clic", "clac", "zas",
+    "plaf", "puf", "cras", "slam", "bam", "campanada", "campanilleo", "tintineo",
+})
+_CACHE_ONOMATOPEYAS_SSOT: Dict[str, Any] = {"ruta": None, "mtime_ns": None, "palabras": _FALLBACK_ONOMATOPEYAS}
+
+
+def _cargar_palabras_onomatopeya_ssot(ruta_lexico: Optional[Path] = None) -> FrozenSet[str]:
+    """Carga onomatopeyas desde lexico_efectos.json con invalidación automática por mtime."""
+    import json
+
+    ruta = ruta_lexico or (Path(__file__).resolve().parent.parent / "global_db" / "lexico_efectos.json")
+    try:
+        mtime_ns = ruta.stat().st_mtime_ns
+    except OSError:
+        return _FALLBACK_ONOMATOPEYAS
+
+    if _CACHE_ONOMATOPEYAS_SSOT["ruta"] == str(ruta) and _CACHE_ONOMATOPEYAS_SSOT["mtime_ns"] == mtime_ns:
+        return _CACHE_ONOMATOPEYAS_SSOT["palabras"]
+
+    try:
+        data = json.loads(ruta.read_text(encoding="utf-8"))
+        onos = data.get("onomatopeyas", {}) if isinstance(data, dict) else {}
+        palabras = {
+            str(w).strip().lower()
+            for cfg in onos.values()
+            if isinstance(cfg, dict)
+            for w in cfg.get("palabras", [])
+            if str(w).strip()
+        }
+        conjunto = frozenset(palabras) if palabras else _FALLBACK_ONOMATOPEYAS
+        _CACHE_ONOMATOPEYAS_SSOT.update({"ruta": str(ruta), "mtime_ns": mtime_ns, "palabras": conjunto})
+        return conjunto
+    except (OSError, ValueError) as err:
+        logger.warning(f"No se pudo recargar onomatopeyas SSOT desde {ruta}: {err}")
+        return _FALLBACK_ONOMATOPEYAS
 
 
 class GestorPensamientosYCajasNLP:
@@ -43,16 +82,18 @@ class GestorPensamientosYCajasNLP:
         return self.indirectos.desacoplar_narrador_de_em(texto)
 
     @staticmethod
-    def es_onomatopeya_o_sonido_puro(texto: str) -> bool:
-        """Detecta secuencias cortas puramente onomatopéyicas o acústicas (ej. 'Toc, toc, toc.')."""
-        t_limpio = re.sub(r'<[^>]+>', '', texto or "").strip()
-        if not t_limpio or len(t_limpio) > 40:
+    def es_onomatopeya_o_sonido_puro(texto: str, ruta_lexico: Optional[Path] = None) -> bool:
+        """Detecta sonidos/onomatopeyas puras usando SSOT global_db/lexico_efectos.json (cache mtime)."""
+        t_limpio = re.sub(r'</?(?:em|strong|b|i)\b[^>]*>', '', texto or "", flags=re.IGNORECASE).strip()
+        if not t_limpio or len(t_limpio) > 40 or "—" in t_limpio or "--" in t_limpio or "<" in t_limpio:
             return False
-        return bool(re.match(
-            r'^[¡!]?(?:toc|pum|tum|tic|tac|clinc|clanc|bum|bang|crack|thump|thud|knock|ding|dong|ring|clic|clac|zas|plaf|puf|cras)(?:[\s,.\-!¡]+(?:toc|pum|tum|tic|tac|clinc|clanc|bum|bang|crack|thump|thud|knock|ding|dong|ring|clic|clac|zas|plaf|puf|cras))*[.!¡…]*$',
-            t_limpio,
-            re.IGNORECASE
-        ))
+        if not re.fullmatch(r'[a-zA-ZáéíóúÁÉÍÓÚñÑ\s,.\-!¡?¿…]+', t_limpio):
+            return False
+        tokens = re.findall(r'[a-zA-ZáéíóúÁÉÍÓÚñÑ]+', t_limpio.lower())
+        if not tokens:
+            return False
+        palabras_ssot = _cargar_palabras_onomatopeya_ssot(ruta_lexico=ruta_lexico)
+        return all(tok in palabras_ssot for tok in tokens)
 
     def procesar_pensamientos(
         self,
