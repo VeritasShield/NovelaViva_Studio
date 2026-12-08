@@ -1,12 +1,1 @@
-[
-  {
-    "id_efecto": "vibracion_vacio",
-    "clases_aplicar": [
-      "fx-vacio"
-    ],
-    "palabras_gatillo": [
-      "vibró",
-      "vacio"
-    ]
-  }
-]
+[]
