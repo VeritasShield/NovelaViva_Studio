@@ -7,9 +7,8 @@ Proporciona endpoints seguros para consultar y actualizar la configuración de I
 import json
 import logging
 import os
-import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from fastapi import APIRouter, HTTPException, Depends
 
@@ -17,6 +16,7 @@ from core.ia_gemini_config import (
     CATALOGO_MODELOS_GEMINI,
     MODELO_GEMINI_DEFECTO,
     es_modelo_gemini_valido,
+    extraer_claves_api,
 )
 from core.repositorio_io import leer_y_actualizar_json_atomico
 from main import StudioEngine
@@ -39,11 +39,11 @@ def get_engine() -> StudioEngine:
     return app_state.engine
 
 
-def _enmascarar_clave(clave: Optional[str]) -> Optional[str]:
+def _enmascarar_clave(clave: Optional[Union[str, Sequence[str]]]) -> Optional[str]:
     """Enmascara una clave o pool de claves de API para visualización segura en la interfaz."""
     if not clave:
         return None
-    tokens = [k.strip() for k in re.split(r'[,;\r\n]+', clave.strip()) if k.strip()]
+    tokens = extraer_claves_api(api_key_raw=clave)
     if not tokens:
         return None
     primera = tokens[0]
@@ -67,15 +67,14 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
     raw_fallbacks = gemini_cfg.get("fallback_models") or []
     fallback_models = [m.strip() for m in raw_fallbacks if isinstance(m, str) and m.strip()]
 
-    api_key_env = gemini_cfg.get("api_key_env", "GEMINI_API_KEY")
-    api_key = os.environ.get(api_key_env) or gemini_cfg.get("api_key")
+    claves_activas = extraer_claves_api(ia_config=ia_cfg, config=config)
 
     cb = getattr(engine.gestor_ia, "circuit_breaker", None)
     cb_state = cb.state.value if cb else "CLOSED"
     cb_failures = getattr(cb, "failure_count", 0) if cb else 0
     ultimo_error = (getattr(cb, "ultimo_error", None) or getattr(engine.gestor_ia, "ultimo_error_gemini", None)) if cb else None
 
-    esta_activa = (provider == "gemini" and bool(api_key) and (cb is None or cb.can_execute()))
+    esta_activa = (provider == "gemini" and bool(claves_activas) and (cb is None or cb.can_execute()))
     status_text = "Activa" if esta_activa else "Offline"
     estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
     proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
@@ -87,9 +86,9 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
         model=model,
         fallback_models=fallback_models,
         available_models=list(CATALOGO_MODELOS_GEMINI),
-        api_key_configured=bool(api_key),
-        has_api_key=bool(api_key),
-        api_key_masked=_enmascarar_clave(api_key),
+        api_key_configured=bool(claves_activas),
+        has_api_key=bool(claves_activas),
+        api_key_masked=_enmascarar_clave(claves_activas),
         active=esta_activa,
         circuit_breaker_state=cb_state,
         cb_state=cb_state,
@@ -159,6 +158,7 @@ def actualizar_configuracion_ia(
                 gem["fallback_models"] = list(fallbacks_validados)
             if api_key_limpia:
                 os.environ["GEMINI_API_KEY"] = api_key_limpia
+                gem.pop("api_keys", None)
                 gem["api_key"] = api_key_limpia
             if datos.descubrimiento_entidades_solo_offline is not None:
                 ia["descubrimiento_entidades_solo_offline"] = datos.descubrimiento_entidades_solo_offline
@@ -180,9 +180,9 @@ def actualizar_configuracion_ia(
             f"Configuración de IA actualizada exitosamente. Proveedor: '{provider_normalizado}', Modelo: '{modelo_activo}'."
         )
 
-        api_key_final = os.environ.get("GEMINI_API_KEY") or config_data["ia"]["gemini"].get("api_key")
+        claves_finales = extraer_claves_api(ia_config=config_data.get("ia"), config=config_data)
         cb_state = cb.state.value if cb else "CLOSED"
-        esta_activa = (provider_normalizado == "gemini" and bool(api_key_final) and (cb is None or cb.can_execute()))
+        esta_activa = (provider_normalizado == "gemini" and bool(claves_finales) and (cb is None or cb.can_execute()))
         status_text = "Activa" if esta_activa else "Offline"
         estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
         proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
@@ -193,9 +193,9 @@ def actualizar_configuracion_ia(
             model=modelo_activo,
             fallback_models=fallbacks_activos,
             available_models=list(CATALOGO_MODELOS_GEMINI),
-            api_key_configured=bool(api_key_final),
-            has_api_key=bool(api_key_final),
-            api_key_masked=_enmascarar_clave(api_key_final),
+            api_key_configured=bool(claves_finales),
+            has_api_key=bool(claves_finales),
+            api_key_masked=_enmascarar_clave(claves_finales),
             active=esta_activa,
             circuit_breaker_state=cb_state,
             cb_state=cb_state,

@@ -4,6 +4,7 @@
 .secrets*
 *.local.json
 config.json
+global_db/lexico_efectos_rechazados.json
 .venv/
 venv/
 ENV/

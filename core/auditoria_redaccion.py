@@ -13,7 +13,9 @@ _RE_URL_QUERY_SECRET = re.compile(
     r'([?&](?:key|api_key|apikey|token)=)([^&\s\'"<>#]+)',
     re.IGNORECASE,
 )
-_RE_GOOGLE_API_KEY = re.compile(r'\bAIza[0-9A-Za-z_-]{20,}\b')
+_RE_GOOGLE_API_KEY = re.compile(r'(?<![0-9A-Za-z_-])AIza[0-9A-Za-z_-]{20,}(?![0-9A-Za-z_-])')
+_RE_AQ_TOKEN = re.compile(r'(?<![0-9A-Za-z_.-])AQ\.[A-Za-z0-9_-]{15,}(?![A-Za-z0-9_-])')
+_RE_SK_TOKEN = re.compile(r'(?<![0-9A-Za-z_-])sk-[A-Za-z0-9]{20,}(?![A-Za-z0-9])')
 _RE_BEARER_TOKEN = re.compile(
     r'(\bBearer\s+)([A-Za-z0-9._~+/=-]{8,})',
     re.IGNORECASE,
@@ -46,14 +48,16 @@ def huella_secreto(secreto: Optional[str]) -> str:
     return f"sha256:{digest}"
 
 
-def redactar_texto(texto: str) -> str:
-    """Enmascara URLs con ?key=, claves AIza..., tokens Bearer y cabeceras de autenticación."""
+def redactar_texto(texto: str, token: str = REDACTION_TOKEN) -> str:
+    """Enmascara URLs con ?key=, claves AIza/AQ/sk, tokens Bearer y cabeceras de autenticación."""
     if not texto:
         return texto
-    resultado = _RE_URL_QUERY_SECRET.sub(rf"\1{REDACTION_TOKEN}", texto)
-    resultado = _RE_GOOGLE_API_KEY.sub(REDACTION_TOKEN, resultado)
-    resultado = _RE_BEARER_TOKEN.sub(rf"\1{REDACTION_TOKEN}", resultado)
-    resultado = _RE_HEADER_KV_SECRET.sub(rf"\1{REDACTION_TOKEN}", resultado)
+    resultado = _RE_URL_QUERY_SECRET.sub(lambda m: f"{m.group(1)}{token}", texto)
+    resultado = _RE_GOOGLE_API_KEY.sub(lambda _m: token, resultado)
+    resultado = _RE_AQ_TOKEN.sub(lambda _m: token, resultado)
+    resultado = _RE_SK_TOKEN.sub(lambda _m: token, resultado)
+    resultado = _RE_BEARER_TOKEN.sub(lambda m: f"{m.group(1)}{token}", resultado)
+    resultado = _RE_HEADER_KV_SECRET.sub(lambda m: f"{m.group(1)}{token}", resultado)
     return resultado
 
 

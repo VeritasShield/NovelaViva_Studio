@@ -28,8 +28,9 @@ def separar_onomatopeya_o_dialogo_de_titulo(texto: str) -> str:
         flags=re.IGNORECASE
     )
 
-    # Desacoplar acotación narrativa terminada en raya-punto pegada a nuevo turno de diálogo
-    texto = re.sub(r'—\.\s*(?=⟦[HP]:|[“"«])', '.\n\n—', texto)
+    # Desacoplar acotación narrativa terminada en raya-punto pegada a pensamiento o nuevo turno de diálogo
+    texto = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto)
+    texto = re.sub(r'—\.\s*(?=⟦H:|[“"«])', '.\n\n—', texto)
 
     lineas = texto.splitlines()
     nuevas_lineas: List[str] = []

@@ -27,7 +27,7 @@ _PATRON_DESACOPLAR_EFIMERA_DE_NARRATIVA_O_TAG = re.compile(
     r'(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)\s+(?!(?:asinti|dijo|respondi|pregunt|se\s+quej|coment|[a-zñáéíóú]+\s+(?:⟦H:[^⟧]+⟧\s*)?[A-ZÁÉÍÓÚ]))(?=(?:[A-ZÁÉÍÓÚ\w]|⟦[HPF]))'
 )
 _PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX = re.compile(r'(?<![—-]\.)(?<=[.!?])\s+(?=⟦FX:[^⟧]+⟧)')
-_PATRON_NORMALIZAR_GUION_ANTES_DE_TAG = re.compile(r'(?m)^(\s*)—+\s*(⟦[HP]:[^⟧]+⟧)\s*')
+_PATRON_NORMALIZAR_GUION_ANTES_DE_TAG = re.compile(r'(?m)^([ \t]*)—+[ \t]*(⟦H:[^⟧]+⟧)[ \t]*')
 _PATRON_DESENVOLVER_EM_DIALOGO = re.compile(r'(?m)^(\s*(?:⟦H:[^⟧]+⟧\s*)?)<em>\s*(—[^<\n]+?)\s*</em>\s*$')
 _PATRON_CONVERTIR_CITA_TRAS_INTRO_DICENDI = re.compile(
     r'(\b(?:dijo|pregunt[oó]|respondi[oó]|murmur[oó]|susurr[oó]|exclam[oó]|contest[oó]|replic[oó]|relat[oó])[^:\n]{0,65}:\s*)«([^»\n]{15,})»\.?\s*'

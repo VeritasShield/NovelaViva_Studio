@@ -14,6 +14,42 @@ _VERBOS_INQUIT_EN = (
 )
 _PATRON_INQUIT_POST = re.compile(rf'\b((?i:{_VERBOS_INQUIT_EN}))\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b')
 _PATRON_INQUIT_PRE = re.compile(rf'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+((?i:{_VERBOS_INQUIT_EN}))\b')
+_CONECTORES_EPITETO = frozenset({
+    "of", "the", "in", "on", "at", "to", "for", "and", "or",
+    "de", "del", "la", "las", "los", "el", "y",
+})
+_RE_VERBO_INQUIT_INICIO = re.compile(rf'^(?:{_VERBOS_INQUIT_EN})\b', re.IGNORECASE)
+_RE_NOMBRE_PROPIO_POST = re.compile(r'^([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b(.*)$')
+
+
+def _es_epiteto_citado(contenido_cita: str, linea: str, ini: int, fin: int) -> bool:
+    """Detecta epítetos, rangos o sellos entre comillas sin omitir diálogos reales."""
+    if re.search(r'[.?!,;:]', contenido_cita):
+        return False
+    palabras = contenido_cita.split()
+    if not (1 <= len(palabras) <= 6):
+        return False
+    if not re.match(r"^[A-Z][A-Za-z'’-]*$", palabras[0]):
+        return False
+    for tok in palabras[1:]:
+        if tok not in _CONECTORES_EPITETO and not re.match(r"^[A-Z][A-Za-z'’-]*$", tok):
+            return False
+
+    post_seg = linea[fin:fin + 50].lstrip()
+    pre_txt = linea[max(0, ini - 15):ini].strip()
+    if _RE_VERBO_INQUIT_INICIO.match(post_seg):
+        return False
+    m_post = _RE_NOMBRE_PROPIO_POST.match(post_seg)
+    if m_post and _RE_VERBO_INQUIT_INICIO.match(m_post.group(2).lstrip()):
+        return False
+
+    if len(palabras) == 1:
+        return (
+            bool(m_post)
+            or any(pre_txt.lower().endswith(w) for w in ('sigil of', 'rank of', 'called', 'named', 'the', 'knight'))
+            or any(post_seg.lower().startswith(w) for w in ('sigil', 'badge', 'emblem', 'was', 'is'))
+        )
+    return bool(m_post)
 
 
 @dataclass
@@ -55,15 +91,8 @@ def extraer_blueprint_origen(
             contenido_cita = m.group(1).strip()
             if not contenido_cita:
                 continue
-            if len(contenido_cita.split()) == 1 and re.match(r'^[A-Z][a-z]+$', contenido_cita):
-                post_txt = l[m.end():m.end() + 15].strip()
-                pre_txt = l[max(0, m.start() - 15):m.start()].strip()
-                if (
-                    (post_txt and post_txt[0].isupper())
-                    or any(pre_txt.lower().endswith(w) for w in ('sigil of', 'rank of', 'called', 'named', 'the', 'knight'))
-                    or any(post_txt.lower().startswith(w) for w in ('sigil', 'badge', 'emblem', 'was', 'is'))
-                ):
-                    continue
+            if _es_epiteto_citado(contenido_cita, l, m.start(), m.end()):
+                continue
             if contenido_cita in ('...', '…') and i == 0 and len(matches_citas) > 1:
                 continue
 

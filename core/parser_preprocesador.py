@@ -183,7 +183,8 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
         texto_segmentado,
         flags=re.MULTILINE | re.IGNORECASE,
     )
-    texto_segmentado = re.sub(r'—\.\s*(?=⟦[HP]:|[“"«])', r'.\n\n—', texto_segmentado)
+    texto_segmentado = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto_segmentado)
+    texto_segmentado = re.sub(r'—\.\s*(?=⟦H:|[“"«])', r'.\n\n—', texto_segmentado)
 
     prop_fx = prop_ent = prop_err = 0
     for idx_pat, (pat, reg_fn) in enumerate(((PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx), (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad))):

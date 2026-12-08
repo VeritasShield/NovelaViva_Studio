@@ -100,7 +100,10 @@ def alinear_y_corregir_traduccion(
     indices_dialogo: Set[int] = set()
     for idx_l, l in enumerate(lineas_norm):
         l_strip = l.strip()
-        l_clean = re.sub(r'⟦[HP]:[^⟧]+⟧\s*', '', l_strip)
+        if l_strip.startswith("⟦P:"):
+            lineas_pre.append(l_strip)
+            continue
+        l_clean = re.sub(r'⟦H:[^⟧]+⟧\s*', '', l_strip)
         if _RE_LINEA_SEPARADOR.match(l_clean):
             lineas_pre.append(l_strip)
             continue

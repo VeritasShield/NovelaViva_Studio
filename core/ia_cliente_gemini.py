@@ -12,7 +12,6 @@ Módulo responsable de:
 import asyncio
 import json
 import logging
-import os
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -28,6 +27,7 @@ from core.ia_gemini_config import (
     SAFETY_SETTINGS_BLOCK_NONE,
     construir_payload_descubrimiento_json,
     construir_payload_traduccion,
+    extraer_claves_api,
     obtener_modelo_gemini_valido,
     resolver_cascada_modelos_gemini,
     validar_completitud_lote,
@@ -61,30 +61,6 @@ def extraer_texto_partes_candidato(candidato: Dict[str, Any]) -> str:
         return ""
     textos = [p.get("text", "") for p in parts if not p.get("thought") and "text" in p]
     return "".join(textos).strip()
-
-
-def extraer_claves_api(
-    api_key_raw: Optional[str] = None,
-    ia_config: Optional[Dict[str, Any]] = None,
-    config: Optional[Dict[str, Any]] = None
-) -> List[str]:
-    """Extrae y normaliza un pool de claves de API a partir de string o configuración."""
-    if not api_key_raw:
-        gemini_cfg: Dict[str, Any] = {}
-        if isinstance(ia_config, dict):
-            gemini_cfg = ia_config.get("gemini", {})
-        if not gemini_cfg and isinstance(config, dict):
-            gemini_cfg = config.get("gemini", {})
-        api_key_env = gemini_cfg.get("api_key_env", "GEMINI_API_KEY")
-        api_key_raw = (
-            gemini_cfg.get("api_key")
-            or os.environ.get(api_key_env, "")
-            or os.environ.get("GEMINI_API_KEY", "")
-        )
-    if not api_key_raw or not isinstance(api_key_raw, str):
-        return []
-    tokens = re.split(r'[,;\r\n]+', api_key_raw.strip())
-    return [t.strip() for t in tokens if t.strip()]
 
 
 async def esperar_pacing_clave(clave: str, pacing_dict: Dict[str, float], segundos: float = 2.0) -> None:

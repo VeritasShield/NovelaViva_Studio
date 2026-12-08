@@ -3,8 +3,9 @@ core/ia_gemini_config.py - Configuración de modelos, payloads y validación de 
 """
 
 import logging
+import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
@@ -61,6 +62,61 @@ REGLAS_MARCADORES_TRADUCCION = (
     "Solo si surge una manifestación estética recurrente genuinamente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: "
     "`⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`. PROHIBIDO re-proponer estilos o reglas ya listados en `[FX ACTIVOS]`.\n"
 )
+
+
+def _parsear_pool_claves(raw: Any) -> List[str]:
+    """Descompone una cadena delimitada o secuencia en claves únicas preservando el orden."""
+    tokens: List[str] = []
+    if isinstance(raw, str):
+        for part in re.split(r'[,;\r\n]+', raw.strip()):
+            tok = part.strip()
+            if tok:
+                tokens.append(tok)
+    elif isinstance(raw, (list, tuple)):
+        for item in raw:
+            if isinstance(item, str):
+                for part in re.split(r'[,;\r\n]+', item.strip()):
+                    tok = part.strip()
+                    if tok:
+                        tokens.append(tok)
+    return list(dict.fromkeys(tokens))
+
+
+def extraer_claves_api(
+    api_key_raw: Optional[Union[str, Sequence[str]]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[str]:
+    """Extrae y deduplica el pool de claves Gemini (config.json -> GEMINI_API_KEYS -> GEMINI_API_KEY)."""
+    if api_key_raw is not None:
+        return _parsear_pool_claves(api_key_raw)
+
+    gemini_cfg: Dict[str, Any] = {}
+    if isinstance(ia_config, dict) and isinstance(ia_config.get("gemini"), dict):
+        gemini_cfg = ia_config["gemini"]
+    elif isinstance(config, dict):
+        if isinstance(config.get("ia"), dict) and isinstance(config["ia"].get("gemini"), dict):
+            gemini_cfg = config["ia"]["gemini"]
+        elif isinstance(config.get("gemini"), dict):
+            gemini_cfg = config["gemini"]
+
+    claves_cfg = list(dict.fromkeys(
+        _parsear_pool_claves(gemini_cfg.get("api_keys"))
+        + _parsear_pool_claves(gemini_cfg.get("api_key"))
+    ))
+    if claves_cfg:
+        return claves_cfg
+
+    api_key_env = str(gemini_cfg.get("api_key_env") or "GEMINI_API_KEY").strip()
+    candidatos_env: List[str] = []
+    if api_key_env and api_key_env != "GEMINI_API_KEY":
+        candidatos_env.append(api_key_env)
+    candidatos_env.extend(["GEMINI_API_KEYS", "GEMINI_API_KEY"])
+    for var_env in dict.fromkeys(candidatos_env):
+        claves_env = _parsear_pool_claves(os.environ.get(var_env, ""))
+        if claves_env:
+            return claves_env
+    return []
 
 
 def es_modelo_gemini_valido(modelo: Optional[str]) -> bool:

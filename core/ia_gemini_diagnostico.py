@@ -9,23 +9,17 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import aiohttp
 
+from core.auditoria_redaccion import redactar_texto
+
 TIMEOUT_TRADUCCION_DEFECTO: float = 150.0
 TIMEOUT_FAST_SCAN_DEFECTO: float = 35.0
 
-_RE_URL_KEY = re.compile(r'([?&]key=)[^&\s"\'<>]+', re.IGNORECASE)
-_RE_TOKEN_AIZA = re.compile(r'\bAIza[0-9A-Za-z_-]{20,}\b')
-_RE_TOKEN_AQ = re.compile(r'\bAQ\.[A-Za-z0-9_-]{15,}\b')
-_RE_TOKEN_SK = re.compile(r'\bsk-[A-Za-z0-9]{20,}\b')
-
 
 def sanitizar_secretos_texto(texto: Optional[str]) -> str:
-    """Redacta claves de API y tokens sensibles antes de registrar logs o trazas."""
+    """Redacta claves de API y tokens sensibles delegando en el SSOT de auditoria_redaccion."""
     if not texto:
         return ""
-    limpio = _RE_URL_KEY.sub(r'\1<REDACTED>', str(texto))
-    limpio = _RE_TOKEN_AIZA.sub('<REDACTED>', limpio)
-    limpio = _RE_TOKEN_AQ.sub('<REDACTED>', limpio)
-    return _RE_TOKEN_SK.sub('<REDACTED>', limpio)
+    return redactar_texto(str(texto), token="<REDACTED>")
 
 
 def sanitizar_cuerpo_http(texto: Optional[str], max_chars: int = 250) -> str:
