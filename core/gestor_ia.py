@@ -33,15 +33,23 @@ from core.ia_cliente_gemini import (
     obtener_modelo_gemini_valido,
 )
 from core.ia_descubrimiento_offline import DescubridorOffline
-from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
+from core.ia_gemini_config import MODELO_GEMINI_DEFECTO, PROMPT_SCHEMA_VERSION
+from core.ia_gemini_diagnostico import (
+    formatear_excepcion_segura,
+    obtener_modelos_fallback_gemini,
+    resolver_timeouts_gemini,
+)
 from core.ia_gemini_prompt import formatear_micro_glosario_estructurado, resolver_thinking_budget
 from core.ia_terminos_y_cache import GestorTerminosYCache
 from core.ia_traductor_gratuito import async_traducir_lote_gratuito
 from core.gestor_ia_orquestador import (
     async_traducir_capitulo_orquestado,
     ejecutar_corutina_sync,
+    extraer_conocidos_entidades,
     guardar_traduccion_cache_gestor,
     obtener_traduccion_cache_gestor,
+    persistir_personaje_entidad,
+    persistir_sitio_entidad,
 )
 from core.repositorio_cache_traduccion import GestorCacheTraduccion
 
@@ -66,18 +74,14 @@ class GestorIA:
 
         self.provider: str = self.ia_config.get("provider", "gemini")
         gemini_cfg = self.ia_config.get("gemini", {}) if isinstance(self.ia_config.get("gemini"), dict) else {}
-        self.modelo_gemini: str = gemini_cfg.get("model") or self.ia_config.get("model", "gemini-3.8-flash")
+        self.modelo_gemini: str = gemini_cfg.get("model") or self.ia_config.get("model", MODELO_GEMINI_DEFECTO)
         self.fallback_offline: bool = bool(self.ia_config.get("fallback_to_offline", self.ia_config.get("fallback_offline", True)))
-        self.circuit_breaker = CircuitBreaker(
-            failure_threshold=self.ia_config.get("circuit_breaker_threshold", 3),
-            recovery_timeout=self.ia_config.get("circuit_breaker_timeout", 60.0)
-        )
+        self.circuit_breaker = CircuitBreaker(failure_threshold=self.ia_config.get("circuit_breaker_threshold", 3), recovery_timeout=self.ia_config.get("circuit_breaker_timeout", 60.0))
         self._lock = threading.RLock()
         self._estado_local = threading.local()
         self._pacing_claves: Dict[str, float] = {}
         self._indice_clave_actual: int = 0
-        self.timeout_traduccion: float = float(self.ia_config.get("timeout_traduccion", 90.0))
-        self.timeout_fast_scan: float = float(self.ia_config.get("timeout_fast_scan", 15.0))
+        self.timeout_traduccion, self.timeout_fast_scan = resolver_timeouts_gemini(self.ia_config, self.config)
         self.prompt_descubrir_entidades_template: str = self.prompts.get("descubrir_entidades", "{conocidos_json}\n{texto}")
         self._cache_traduccion: OrderedDict[str, str] = OrderedDict()
         self._cache_schema_versions: Dict[str, Optional[str]] = {}
@@ -144,9 +148,7 @@ class GestorIA:
         return obtener_modelo_gemini_valido(cfg_model=self.modelo_gemini, ia_config=self.ia_config, config=self.config)
 
     def _obtener_modelos_fallback_gemini(self) -> Optional[List[str]]:
-        gem_cfg = self.ia_config.get("gemini", {}) if isinstance(self.ia_config, dict) else {}
-        fallbacks = gem_cfg.get("fallback_models") if isinstance(gem_cfg, dict) else None
-        return [m for m in fallbacks if isinstance(m, str)] if isinstance(fallbacks, (list, tuple)) else None
+        return obtener_modelos_fallback_gemini(self.ia_config)
 
     async def _esperar_pacing_clave(self, clave: str, segundos: float = 4.0) -> None:
         with self._lock:
@@ -178,26 +180,11 @@ class GestorIA:
     ) -> Tuple[str, Dict[str, Any]]:
         return formatear_micro_glosario_estructurado(texto, db_personajes, db_sitios)
 
-    def _obtener_traduccion_cache(
-        self, cache_key: str, slug: Optional[str] = None, biblioteca_path: Optional[Path] = None,
-        tier: Optional[str] = "gemini", texto_referencia: str = "", nombre_capitulo: Optional[str] = None,
-        requerir_schema_actual: bool = False,
-    ) -> Optional[str]:
-        return obtener_traduccion_cache_gestor(
-            self, cache_key, slug=slug, biblioteca_path=biblioteca_path, tier=tier,
-            texto_referencia=texto_referencia, nombre_capitulo=nombre_capitulo,
-            requerir_schema_actual=requerir_schema_actual,
-        )
+    def _obtener_traduccion_cache(self, cache_key: str, slug: Optional[str] = None, biblioteca_path: Optional[Path] = None, tier: Optional[str] = "gemini", texto_referencia: str = "", nombre_capitulo: Optional[str] = None, requerir_schema_actual: bool = False) -> Optional[str]:
+        return obtener_traduccion_cache_gestor(self, cache_key, slug=slug, biblioteca_path=biblioteca_path, tier=tier, texto_referencia=texto_referencia, nombre_capitulo=nombre_capitulo, requerir_schema_actual=requerir_schema_actual)
 
-    def _guardar_traduccion_cache(
-        self, cache_key: str, texto_traducido: str, slug: Optional[str] = None,
-        biblioteca_path: Optional[Path] = None, tier: str = "gemini", nombre_capitulo: Optional[str] = None,
-        prompt_schema_version: Optional[str] = PROMPT_SCHEMA_VERSION,
-    ) -> None:
-        guardar_traduccion_cache_gestor(
-            self, cache_key, texto_traducido, slug=slug, biblioteca_path=biblioteca_path,
-            tier=tier, nombre_capitulo=nombre_capitulo, prompt_schema_version=prompt_schema_version,
-        )
+    def _guardar_traduccion_cache(self, cache_key: str, texto_traducido: str, slug: Optional[str] = None, biblioteca_path: Optional[Path] = None, tier: str = "gemini", nombre_capitulo: Optional[str] = None, prompt_schema_version: Optional[str] = PROMPT_SCHEMA_VERSION) -> None:
+        guardar_traduccion_cache_gestor(self, cache_key, texto_traducido, slug=slug, biblioteca_path=biblioteca_path, tier=tier, nombre_capitulo=nombre_capitulo, prompt_schema_version=prompt_schema_version)
 
     def _asignar_arquetipo_personaje(self, nombre: str, contexto: str = "") -> Dict[str, str]:
         return DescubridorOffline.asignar_arquetipo_unico(nombre, contexto, set(), set())
@@ -212,16 +199,7 @@ class GestorIA:
         return DescubridorOffline.generar_notas_editor(texto_o_elementos, num_notas=num_notas)
 
     def _extraer_conocidos(self, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any]) -> Set[str]:
-        conocidos = set(db_personajes.keys()) | set(db_sitios.get("sitios", {}).keys())
-        for pdata in db_personajes.values():
-            if pdata.get("nombre_mostrar"):
-                conocidos.add(pdata["nombre_mostrar"].lower())
-            for al in pdata.get("alias", []):
-                conocidos.add(al.lower())
-        for sdata in db_sitios.get("sitios", {}).values():
-            for nc in sdata.get("nombres_clave", []):
-                conocidos.add(nc.lower())
-        return conocidos
+        return extraer_conocidos_entidades(db_personajes, db_sitios)
 
     async def async_consultar_gemini(self, prompt: str, api_key: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
         claves = self._extraer_claves_api(api_key)
@@ -229,6 +207,7 @@ class GestorIA:
         return await async_consultar_gemini(
             prompt, self.circuit_breaker, claves, model, self._pacing_claves,
             fallback_models=self._obtener_modelos_fallback_gemini(),
+            timeout_seg=self.timeout_fast_scan,
         )
 
     async def async_descubrir_nuevas_entidades(
@@ -252,15 +231,17 @@ class GestorIA:
                         texto, conocidos, db_personajes, self.circuit_breaker, claves,
                         self._obtener_modelo_gemini_valido(), self._pacing_claves, self.prompts,
                         fallback_models=self._obtener_modelos_fallback_gemini(),
+                        timeout_seg=self.timeout_fast_scan,
                     )
                     if res and slug and self.repositorio:
                         self.repositorio.guardar_entidades_cache(slug, hash_ent, [e.__dict__ for e in res])
                     if res:
                         return res
                 except Exception as err:
+                    err_seg = formatear_excepcion_segura(err)
                     if not self.fallback_offline:
-                        raise GestorIAError(f"Fallo en llamada asíncrona de IA: {err}") from err
-                    logger.warning(f"Fallo en Gemini ({err}). Conmutando a offline.")
+                        raise GestorIAError(f"Fallo en llamada asíncrona de IA: {err_seg}") from err
+                    logger.warning(f"Fallo en Gemini ({err_seg}). Conmutando a offline.")
 
         return self._descubrir_entidades_offline(texto, conocidos, db_personajes=db_personajes)
 
@@ -284,6 +265,7 @@ class GestorIA:
             self.prompts, indice_clave_actual=indice_ini, audit=audit, lote_index=lote_index,
             lotes_total=lotes_total, micro_glosario=micro_glosario, thinking_budget=thinking_budget,
             fallback_models=self._obtener_modelos_fallback_gemini(),
+            timeout_seg=self.timeout_traduccion,
         )
         with self._lock:
             self._indice_clave_actual = nuevo_idx
@@ -306,18 +288,8 @@ class GestorIA:
             nombre_capitulo=nombre_capitulo, audit=audit,
         )
 
-    def traducir_capitulo_literario(
-        self, texto: str, db_personajes: Optional[Dict[str, Any]] = None,
-        db_sitios: Optional[Dict[str, Any]] = None, slug: Optional[str] = None,
-        biblioteca_path: Optional[Path] = None, forzar_re_traduccion: bool = False,
-        nombre_capitulo: Optional[str] = None, audit: Optional[Any] = None,
-    ) -> str:
-        return self._ejecutar_corutina_sync(
-            self.async_traducir_capitulo(
-                texto, db_personajes, db_sitios, slug, biblioteca_path,
-                forzar_re_traduccion=forzar_re_traduccion, nombre_capitulo=nombre_capitulo, audit=audit,
-            )
-        )
+    def traducir_capitulo_literario(self, texto: str, db_personajes: Optional[Dict[str, Any]] = None, db_sitios: Optional[Dict[str, Any]] = None, slug: Optional[str] = None, biblioteca_path: Optional[Path] = None, forzar_re_traduccion: bool = False, nombre_capitulo: Optional[str] = None, audit: Optional[Any] = None) -> str:
+        return self._ejecutar_corutina_sync(self.async_traducir_capitulo(texto, db_personajes, db_sitios, slug, biblioteca_path, forzar_re_traduccion=forzar_re_traduccion, nombre_capitulo=nombre_capitulo, audit=audit))
 
     def atribuir_dialogos_huerfanos(self, elementos: Any, db_personajes: Dict[str, Any], audit: Optional[Any] = None) -> Any:
         return atribuir_dialogos_huerfanos(elementos, db_personajes, audit=audit)
@@ -326,19 +298,10 @@ class GestorIA:
         return traducir_o_limpiar_transcripcion(texto_crudo)
 
     def persistir_personaje(self, novel_slug: str, entidad: NuevaEntidad) -> bool:
-        css_alias = getattr(entidad, "css_alias", None) or DescubridorOffline.generar_css_alias(entidad.id)
-        datos_p = {
-            "nombre_mostrar": entidad.nombre_mostrar, "alias": entidad.alias, "genero": getattr(entidad, "genero", "O"),
-            "es_protagonista_1ra_persona": False, "emoji": entidad.emoji, "css_alias": css_alias,
-            "color_texto": entidad.color_texto, "color_fondo": entidad.color_fondo, "color_borde": entidad.color_borde,
-            "fuente_especial": entidad.fuente_especial, "personalidad": entidad.personalidad}
-        self.repositorio.actualizar_o_crear_personaje(novel_slug, entidad.id, datos_p, proteger_existente=True)
-        return True
+        return persistir_personaje_entidad(self.repositorio, novel_slug, entidad)
 
     def persistir_sitio(self, novel_slug: str, entidad: NuevaEntidad) -> bool:
-        datos_s = {"nombres_clave": entidad.alias, "subtitulo_escena": entidad.nombre_mostrar, "titulo_ornamental": entidad.nombre_mostrar, "cita_impacto": None, "svg_predeterminado": None, "color_atmosfera": "#1e1b4b", "clase_extra": ""}
-        self.repositorio.actualizar_o_crear_sitio(novel_slug, entidad.id, datos_s)
-        return True
+        return persistir_sitio_entidad(self.repositorio, novel_slug, entidad)
 
     def persistir_sitio_dict(self, novel_slug: str, sitio_id: str, datos_sitio: Dict[str, Any]) -> bool:
         return bool(self.repositorio.actualizar_o_crear_sitio(novel_slug, sitio_id, datos_sitio) or True)

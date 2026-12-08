@@ -131,7 +131,7 @@ def ejecutar_compilacion_capitulo(
             forzar_re_traduccion=forzar_trad, nombre_capitulo=nombre_capitulo, audit=audit,
         )
         metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
-            engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=es_cache_hit,
+            engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=True,
         )
         engine.repositorio.consolidar_cache_traduccion(slug)
         texto_a_parsear = texto_traducido

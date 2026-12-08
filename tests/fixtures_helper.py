@@ -192,6 +192,7 @@ def crear_entorno_aislado(
         cfg_data = {"paths": {"global_db": "global_db", "biblioteca_novelas": "biblioteca_novelas"}, "ia": {"provider": "offline"}}
     if forzar_offline:
         cfg_data.setdefault("ia", {})["provider"] = "offline"
+    cfg_data.setdefault("ia", {})["descubrimiento_entidades_solo_offline"] = True
     compilador_cfg = cfg_data.setdefault("compilador", {})
     compilador_cfg["permitir_vinetas_decorativas_genericas"] = False
     compilador_cfg["max_vinetas_por_capitulo"] = 4

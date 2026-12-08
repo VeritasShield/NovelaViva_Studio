@@ -154,34 +154,41 @@ def construir_payload_traduccion(
     return payload
 
 
-def construir_payload_descubrimiento_json(prompt: str) -> Dict[str, Any]:
+def construir_payload_descubrimiento_json(
+    prompt: str,
+    modelo: Optional[str] = None,
+    thinking_budget: int = 0,
+) -> Dict[str, Any]:
     """Construye el payload JSON Schema estructurado para descubrimiento de entidades."""
-    return {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "response_mime_type": "application/json",
-            "response_schema": {
-                "type": "ARRAY",
-                "items": {
-                    "type": "OBJECT",
-                    "properties": {
-                        "id": {"type": "STRING"},
-                        "tipo": {"type": "STRING", "enum": ["personaje", "sitio"]},
-                        "nombre_mostrar": {"type": "STRING"},
-                        "alias": {"type": "ARRAY", "items": {"type": "STRING"}},
-                        "genero": {"type": "STRING", "enum": ["M", "F", "O", "N"]},
-                        "emoji": {"type": "STRING"},
-                        "color_texto": {"type": "STRING"},
-                        "color_fondo": {"type": "STRING"},
-                        "color_borde": {"type": "STRING"},
-                        "personalidad": {"type": "STRING"},
-                    },
-                    "required": [
-                        "id", "tipo", "nombre_mostrar", "alias", "genero",
-                        "emoji", "color_texto", "color_fondo", "color_borde",
-                    ],
+    gen_config: Dict[str, Any] = {
+        "response_mime_type": "application/json",
+        "response_schema": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "id": {"type": "STRING"},
+                    "tipo": {"type": "STRING", "enum": ["personaje", "sitio"]},
+                    "nombre_mostrar": {"type": "STRING"},
+                    "alias": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "genero": {"type": "STRING", "enum": ["M", "F", "O", "N"]},
+                    "emoji": {"type": "STRING"},
+                    "color_texto": {"type": "STRING"},
+                    "color_fondo": {"type": "STRING"},
+                    "color_borde": {"type": "STRING"},
+                    "personalidad": {"type": "STRING"},
                 },
+                "required": [
+                    "id", "tipo", "nombre_mostrar", "alias", "genero",
+                    "emoji", "color_texto", "color_fondo", "color_borde",
+                ],
             },
         },
+    }
+    if modelo and modelo in MODELOS_CON_THINKING_ZERO:
+        gen_config["thinkingConfig"] = {"thinkingBudget": max(0, int(thinking_budget))}
+    return {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": gen_config,
         "safetySettings": SAFETY_SETTINGS_BLOCK_NONE,
     }

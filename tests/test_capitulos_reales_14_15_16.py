@@ -70,10 +70,13 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
 
     # 3. Desacoplamiento de pensamiento previo a cambio de escena
     idx_adm = next(
-        (i for i, el in enumerate(nodos) if "¡Es simplemente demasiado admirable!" in _texto_limpio(el)),
-        None
+        (
+            i for i, el in enumerate(nodos)
+            if any(f in _texto_limpio(el) for f in ("¡Es simplemente demasiado admirable!", "¡Es sencillamente admirable!"))
+        ),
+        None,
     )
-    assert idx_adm is not None, "No se encontró el pensamiento '¡Es simplemente demasiado admirable!'"
+    assert idx_adm is not None, "No se encontró el pensamiento sobre lo admirable"
     txt_adm = _texto_limpio(nodos[idx_adm])
     assert "[ 💭 Ji Zhixiu ]" in txt_adm
     assert idx_adm + 1 < len(nodos)

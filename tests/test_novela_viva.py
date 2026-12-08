@@ -997,7 +997,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         """
         ANTI-REGRESSION PROOF:
         Verifica la arquitectura de traducción robusta, micro-glosario y fallback gratuito:
-        1. Separación de timeouts (traducción a 90.0s vs fast scan a 15.0s).
+        1. Separación de timeouts (traducción a 150.0s vs fast scan a 35.0s).
         2. Extracción y construcción dinámica de micro-glosario de personajes y sitios.
         3. Segmentación en lotes limpios respetando límites de caracteres y fronteras de párrafos.
         4. Motor de fallback gratuito asíncrono con httpx que traduce Prosa en inglés sin bloquear.
@@ -1006,8 +1006,8 @@ class TestNovelaVivaStudio(unittest.TestCase):
         gestor_ia = self.studio.gestor_ia
 
         # 1. Verificación de timeouts desacoplados
-        self.assertEqual(gestor_ia.timeout_traduccion, 90.0)
-        self.assertEqual(gestor_ia.timeout_fast_scan, 15.0)
+        self.assertEqual(gestor_ia.timeout_traduccion, 150.0)
+        self.assertEqual(gestor_ia.timeout_fast_scan, 35.0)
 
         # 2. Extracción de micro-glosario
         metadata, db_personajes, db_sitios = self.studio.cargar_datos_novela("no_soy_vasallo_del_dios_demonio")

@@ -6,10 +6,11 @@ Evita la re-ejecución de corrutinas ya consumidas ante RuntimeError y elimina m
 import asyncio
 from pathlib import Path
 import threading
-from typing import Any, Coroutine, Dict, List, Optional
+from typing import Any, Coroutine, Dict, List, Optional, Set
 
 from core.auditoria_hooks import contar_tags_inline
 from core.ia_circuit_breaker import GeminiTraduccionError
+from core.ia_descubrimiento_offline import DescubridorOffline
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.ia_gemini_prompt import formatear_micro_glosario_estructurado
 from core.repositorio_cache_traduccion import GestorCacheTraduccion
@@ -279,3 +280,41 @@ async def async_traducir_capitulo_orquestado(
         lotes_totales=lotes_tot,
     )
     return texto_final
+
+
+def extraer_conocidos_entidades(db_personajes: Dict[str, Any], db_sitios: Dict[str, Any]) -> Set[str]:
+    """Construye el conjunto de identificadores y alias conocidos para evitar duplicados."""
+    conocidos = set(db_personajes.keys()) | set(db_sitios.get("sitios", {}).keys())
+    for pdata in db_personajes.values():
+        if pdata.get("nombre_mostrar"):
+            conocidos.add(pdata["nombre_mostrar"].lower())
+        for al in pdata.get("alias", []):
+            conocidos.add(al.lower())
+    for sdata in db_sitios.get("sitios", {}).values():
+        for nc in sdata.get("nombres_clave", []):
+            conocidos.add(nc.lower())
+    return conocidos
+
+
+def persistir_personaje_entidad(repositorio: Any, novel_slug: str, entidad: Any) -> bool:
+    """Persiste un personaje nuevo protegiendo ediciones previas del usuario."""
+    css_alias = getattr(entidad, "css_alias", None) or DescubridorOffline.generar_css_alias(entidad.id)
+    datos_p = {
+        "nombre_mostrar": entidad.nombre_mostrar, "alias": entidad.alias, "genero": getattr(entidad, "genero", "O"),
+        "es_protagonista_1ra_persona": False, "emoji": entidad.emoji, "css_alias": css_alias,
+        "color_texto": entidad.color_texto, "color_fondo": entidad.color_fondo, "color_borde": entidad.color_borde,
+        "fuente_especial": entidad.fuente_especial, "personalidad": entidad.personalidad,
+    }
+    repositorio.actualizar_o_crear_personaje(novel_slug, entidad.id, datos_p, proteger_existente=True)
+    return True
+
+
+def persistir_sitio_entidad(repositorio: Any, novel_slug: str, entidad: Any) -> bool:
+    """Persiste un sitio o escenario nuevo en la base de la novela."""
+    datos_s = {
+        "nombres_clave": entidad.alias, "subtitulo_escena": entidad.nombre_mostrar,
+        "titulo_ornamental": entidad.nombre_mostrar, "cita_impacto": None,
+        "svg_predeterminado": None, "color_atmosfera": "#1e1b4b", "clase_extra": "",
+    }
+    repositorio.actualizar_o_crear_sitio(novel_slug, entidad.id, datos_s)
+    return True
