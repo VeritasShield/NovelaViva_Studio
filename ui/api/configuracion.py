@@ -15,8 +15,10 @@ from fastapi import APIRouter, HTTPException, Depends
 from core.ia_gemini_config import (
     CATALOGO_MODELOS_GEMINI,
     MODELO_GEMINI_DEFECTO,
+    MODOS_DESCUBRIMIENTO_VALIDOS,
     es_modelo_gemini_valido,
     extraer_claves_api,
+    resolver_modo_descubrimiento_entidades,
 )
 from core.repositorio_io import leer_y_actualizar_json_atomico
 from main import StudioEngine
@@ -79,7 +81,8 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
     estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
     proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
 
-    descubrimiento_offline = ia_cfg.get("descubrimiento_entidades_solo_offline", True)
+    modo_desc = resolver_modo_descubrimiento_entidades(config=config, ia_config=ia_cfg)
+    descubrimiento_offline = (modo_desc == "offline")
 
     return IAConfigResponse(
         provider=provider,
@@ -98,6 +101,7 @@ def obtener_configuracion_ia(engine: StudioEngine = Depends(get_engine)) -> IACo
         estado_traduccion=estado_traduccion,
         proveedor_activo_traduccion=proveedor_activo,
         fallback_disponible=True,
+        modo_descubrimiento_entidades=modo_desc,
         descubrimiento_entidades_solo_offline=descubrimiento_offline
     )
 
@@ -143,6 +147,14 @@ def actualizar_configuracion_ia(
             prim_cmp = modelo_solicitado or engine.config.get("ia", {}).get("gemini", {}).get("model", MODELO_GEMINI_DEFECTO)
             fallbacks_validados = [m for m in dict.fromkeys(limpios) if m != prim_cmp]
 
+        modo_req = (
+            datos.modo_descubrimiento_entidades.strip().lower()
+            if isinstance(datos.modo_descubrimiento_entidades, str) and datos.modo_descubrimiento_entidades.strip()
+            else None
+        )
+        if modo_req is not None and modo_req not in MODOS_DESCUBRIMIENTO_VALIDOS:
+            raise HTTPException(status_code=400, detail=f"Modo de descubrimiento no válido: '{modo_req}'.")
+
         config_path = engine.config_path
         lock_path = config_path.with_name(f"{config_path.name}.lock")
         api_key_limpia = datos.api_key.strip() if datos.api_key else None
@@ -160,8 +172,12 @@ def actualizar_configuracion_ia(
                 os.environ["GEMINI_API_KEY"] = api_key_limpia
                 gem.pop("api_keys", None)
                 gem["api_key"] = api_key_limpia
-            if datos.descubrimiento_entidades_solo_offline is not None:
+            if modo_req is not None:
+                ia["modo_descubrimiento_entidades"] = modo_req
+                ia["descubrimiento_entidades_solo_offline"] = (modo_req == "offline")
+            elif datos.descubrimiento_entidades_solo_offline is not None:
                 ia["descubrimiento_entidades_solo_offline"] = datos.descubrimiento_entidades_solo_offline
+                ia["modo_descubrimiento_entidades"] = "offline" if datos.descubrimiento_entidades_solo_offline else "dos_llamadas"
             return cfg, True, cfg
 
         config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_cfg, default_factory=lambda: dict(engine.config))
@@ -186,7 +202,8 @@ def actualizar_configuracion_ia(
         status_text = "Activa" if esta_activa else "Offline"
         estado_traduccion = "Activa (Gemini)" if esta_activa else "Offline"
         proveedor_activo = getattr(engine.gestor_ia, "proveedor_activo_traduccion", "free_httpx")
-        descubrimiento_offline = config_data["ia"].get("descubrimiento_entidades_solo_offline", True)
+        modo_final = resolver_modo_descubrimiento_entidades(config=config_data, ia_config=config_data.get("ia"))
+        descubrimiento_offline = (modo_final == "offline")
 
         return IAConfigResponse(
             provider=provider_normalizado,
@@ -203,6 +220,7 @@ def actualizar_configuracion_ia(
             estado_traduccion=estado_traduccion,
             proveedor_activo_traduccion=proveedor_activo,
             fallback_disponible=True,
+            modo_descubrimiento_entidades=modo_final,
             descubrimiento_entidades_solo_offline=descubrimiento_offline
         )
     except HTTPException:

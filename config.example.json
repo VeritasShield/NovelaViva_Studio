@@ -8,6 +8,7 @@
   "ia": {
     "provider": "gemini",
     "fallback_to_offline": false,
+    "modo_descubrimiento_entidades": "unificado",
     "descubrimiento_entidades_solo_offline": false,
     "gemini": {
       "api_key_env": "GEMINI_API_KEY",

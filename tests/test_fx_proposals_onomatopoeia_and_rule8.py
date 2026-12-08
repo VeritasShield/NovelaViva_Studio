@@ -44,8 +44,8 @@ def test_01_layer_boundary_zero_core_imports_ui() -> None:
     assert CORE_ESTILOS is UI_ESTILOS
 
 
-def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_2() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.2"
+def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_3() -> None:
+    assert PROMPT_SCHEMA_VERSION == "2.3"
     repositorio_global.inicializar(Path(__file__).resolve().parent.parent / "global_db")
     captured_payloads = []
 
@@ -80,7 +80,7 @@ def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_2() -> None:
         "compilador": {"max_notas_editor_por_capitulo": 0},
     })
     gestor_dos = GestorIA({
-        "ia": {"provider": "gemini", "gemini": {"model": "gemini-3.8-flash", "api_key": "fake"}},
+        "ia": {"provider": "gemini", "modo_descubrimiento_entidades": "dos_llamadas", "gemini": {"model": "gemini-3.8-flash", "api_key": "fake"}},
         "compilador": {"max_notas_editor_por_capitulo": 2},
     })
 
@@ -100,10 +100,11 @@ def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_2() -> None:
     assert "⟦FX:estilo|texto⟧" in sys_cero
     assert "⟦PROPUESTA_FX:" in sys_cero
     assert "sangre_letal" in sys_cero
-    assert "PROPUESTA_ENTIDAD" not in sys_cero
+    assert "11. ENTIDADES NUEVAS Y ALIAS" in sys_cero
 
     assert sys_dos.count("NOTAS DE EDITOR:") == 1
     assert "8. NOTAS DE EDITOR: Máximo 2 nota(s)" in sys_dos
+    assert "PROPUESTA_ENTIDAD" not in sys_dos
 
 
 def test_03_deduplicador_normalizacion_tildes_guiones_y_gatillos_vacios() -> None:

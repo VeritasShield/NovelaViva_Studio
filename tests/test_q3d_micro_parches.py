@@ -63,7 +63,7 @@ def test_02_prompt_refuerza_raya_sobre_comillas_latinas() -> None:
     sys_txt = construir_system_instruction_traduccion({"traduccion_literaria": "Traduce.\n{glosario}\n{texto}"})
     assert "RAYA ESPAÑOLA OBLIGATORIA" in REGLAS_MARCADORES_TRADUCCION
     assert "PROHIBIDO envolver parlamentos hablados en comillas latinas (`«...»`)" in sys_txt
-    assert PROMPT_SCHEMA_VERSION == "2.2"
+    assert PROMPT_SCHEMA_VERSION == "2.3"
 
 
 def test_03_blueprint_conteo_honesto_sin_tope_y_sin_bullets() -> None:

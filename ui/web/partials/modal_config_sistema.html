@@ -43,12 +43,14 @@
           <input type="password" id="input-gemini-api-key" class="input-custom" autocomplete="off" placeholder="Claves Gemini separadas por coma (AIza... o AQ....; vacío conserva actual)">
           <small id="ia-key-status" class="editor-controls-label" style="display: block; margin-top: 0.35rem;"></small>
         </div>
-        <div class="form-group modal-toggle-row">
-          <div>
-            <label class="form-label" style="margin-bottom: 0.2rem; cursor: pointer;" for="check-descubrimiento-offline">🛡️ Descubrimiento Offline Determinista (Zero-Cost)</label>
-            <div class="editor-controls-label" style="white-space: normal;">Descubre personajes y sitios localmente sin gastar tokens de Gemini en cada compilación.</div>
-          </div>
-          <input type="checkbox" id="check-descubrimiento-offline" style="width: 1.2rem; height: 1.2rem; accent-color: var(--accent-cyan); cursor: pointer;" checked>
+        <div class="form-group">
+          <label class="form-label" for="select-modo-descubrimiento">🧭 Descubrimiento de Entidades y Sitios</label>
+          <select id="select-modo-descubrimiento" class="select-custom">
+            <option value="unificado">Unificado en 1 Llamada (Recomendado — Delta JSON al traducir)</option>
+            <option value="dos_llamadas">Dos Llamadas Clásicas (Pre-escaneo Gemini + Traducción)</option>
+            <option value="offline">Offline Determinista (Zero-Cost Local)</option>
+          </select>
+          <small class="editor-controls-label" style="display: block; margin-top: 0.3rem; white-space: normal;">El modo Unificado descubre personajes y sitios nuevos en la misma llamada de traducción sin coste extra de RPM/RPD.</small>
         </div>
         <div class="modal-callout-info">
           ℹ️ <strong>Traducción Garantizada:</strong> Si no configuras una API Key o la conexión con Gemini se interrumpe, el sistema activa automáticamente el <strong>motor de traducción gratuita asíncrona por lotes (httpx)</strong>, garantizando que el texto nunca quede en inglés.

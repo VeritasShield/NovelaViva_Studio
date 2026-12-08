@@ -9,8 +9,27 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
-PROMPT_SCHEMA_VERSION: str = "2.2"
+PROMPT_SCHEMA_VERSION: str = "2.3"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
+MODOS_DESCUBRIMIENTO_VALIDOS = ("unificado", "dos_llamadas", "offline")
+
+
+def resolver_modo_descubrimiento_entidades(
+    config: Optional[Dict[str, Any]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+) -> str:
+    """SSOT para el modo de descubrimiento de entidades ('unificado' | 'dos_llamadas' | 'offline')."""
+    ia_sec: Dict[str, Any] = {}
+    if isinstance(ia_config, dict) and ia_config:
+        ia_sec = ia_config
+    elif isinstance(config, dict) and isinstance(config.get("ia"), dict):
+        ia_sec = config["ia"]
+    modo = str(ia_sec.get("modo_descubrimiento_entidades") or "").strip().lower()
+    if modo in MODOS_DESCUBRIMIENTO_VALIDOS:
+        return modo
+    if "descubrimiento_entidades_solo_offline" in ia_sec and ia_sec["descubrimiento_entidades_solo_offline"] is not None:
+        return "offline" if bool(ia_sec["descubrimiento_entidades_solo_offline"]) else "dos_llamadas"
+    return "unificado" if str(ia_sec.get("provider", "gemini")).strip().lower() == "gemini" else "offline"
 
 CATALOGO_MODELOS_GEMINI: List[Dict[str, str]] = [
     {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (Recomendado - Free Tier)", "tier": "flash"},
@@ -61,6 +80,15 @@ REGLAS_MARCADORES_TRADUCCION = (
     "10. EFECTOS VISUALES DINÁMICOS (OPCIONAL, SIN DUPLICAR): En 0–3 frases clímax usa un estilo existente de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧`. "
     "Solo si surge una manifestación estética recurrente genuinamente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: "
     "`⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`. PROHIBIDO re-proponer estilos o reglas ya listados en `[FX ACTIVOS]`.\n"
+)
+
+REGLA_ENTIDADES_UNIFICADAS: str = (
+    "11. ENTIDADES NUEVAS Y ALIAS (DELTA ESTRICTO AL FINAL): Si aparece un personaje con nombre propio o un sitio escénico relevante "
+    "AUSENTE en `[GLOSARIO ESTRUCTURADO]`, úsalo con un slug snake_case consistente en `⟦H:id⟧`/`⟦P:id|...⟧` y añade al FINAL 1 línea por entidad: "
+    "`⟦PROPUESTA_ENTIDAD: {\"id\":\"slug\",\"tipo\":\"personaje\",\"nombre_mostrar\":\"Nombre\",\"alias\":[\"Alias\"],\"genero\":\"M\",\"rol\":\"Rol breve\"}⟧` "
+    "(o `\"tipo\":\"sitio\",\"claves\":[\"Nombre\"]`). Si descubres un alias nuevo para un personaje YA listado, usa su id existente y añade "
+    "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧`. "
+    "PROHIBIDO re-declarar entidades ya listadas o roles genéricos sin nombre (guardia, transeúnte, cliente). Si no hay novedades, no emitas nada."
 )
 
 

@@ -1,0 +1,302 @@
+"""
+core/ia_entidades_unificadas.py - Ingesta delta, auto-registro y remapeo/degradación de slugs (<= 350 LOC).
+Re-exporta deduplicación y tombstones de core.ia_entidades_dedup para preservar la interfaz SSOT.
+"""
+
+import json
+import logging
+from pathlib import Path
+import re
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+from core.ia_arquetipos_paleta import asignar_arquetipo_unico, generar_css_alias
+from core.ia_entidades_dedup import (
+    buscar_personaje_canonico,
+    buscar_sitio_canonico,
+    es_propuesta_entidad_duplicada_o_rechazada,
+    leer_entidades_rechazadas,
+    limpiar_lista_cadenas,
+    normalizar_slug_entidad,
+    registrar_entidad_rechazada,
+    remover_entidad_rechazada,
+)
+from core.ia_purga_entidades import (
+    es_nombre_valido,
+    get_falsos_amigos,
+    purgar_entidades_polucionadas,
+    purgar_sitios_polucionados,
+)
+from core.parser_modelos import PATRON_PROPUESTA_ENTIDAD
+
+logger = logging.getLogger("NovelaViva.EntidadesUnificadas")
+
+MAX_AUTO_REGISTRO_POR_LOTE: int = 8
+MAX_PROPUESTAS_POR_LOTE: int = 12
+_TRAD_COMILLAS_JSON = str.maketrans("«»“”‘’", '""""\'\'')
+_ROLES_H_ESPECIALES = frozenset({"anonimo", "anónimo", "anonymous", "desconocido", "unknown", "incierto"})
+_RE_TAG_ENTIDAD_CUALQUIERA = re.compile(r'⟦PROPUESTA_ENTIDAD:[^⟧]*⟧')
+_RE_MARCADOR_PROP_INI = re.compile(r'⟦PROPUESTA_ENTIDAD:')
+_RE_TAG_H_INLINE = re.compile(r'⟦H:([^⟧]+)⟧')
+_RE_TAG_P_INLINE = re.compile(r'⟦P:([^⟧|]+)\|([^⟧]*)⟧')
+
+
+def extraer_y_limpiar_deltas_entidades(texto: str) -> Tuple[str, List[Dict[str, Any]], int]:
+    """Extrae y elimina ⟦PROPUESTA_ENTIDAD:...⟧ (incluidas malformadas) de la respuesta LLM."""
+    if not texto or "PROPUESTA_ENTIDAD" not in texto:
+        return texto or "", [], 0
+    total_markers = len(_RE_MARCADOR_PROP_INI.findall(texto))
+    deltas: List[Dict[str, Any]] = []
+    for m in PATRON_PROPUESTA_ENTIDAD.finditer(texto):
+        try:
+            raw_j = m.group("propuesta").translate(_TRAD_COMILLAS_JSON)
+            parsed = json.loads(raw_j)
+            if isinstance(parsed, dict):
+                deltas.append(parsed)
+        except Exception as err:
+            logger.warning(f"[UnifiedEntities] Delta malformado descartado: {err}")
+    malformadas = max(0, total_markers - len(deltas))
+    limpio = _RE_TAG_ENTIDAD_CUALQUIERA.sub("", texto)
+    limpio = re.sub(r'⟦PROPUESTA_ENTIDAD:[^\n]*', '', limpio)
+    limpio = re.sub(r'\n{3,}', '\n\n', limpio).strip()
+    return limpio, deltas, malformadas
+
+
+def _encolar_propuesta(
+    prop: Dict[str, Any], repositorio: Optional[Any], slug: Optional[str],
+    db_personajes: Dict[str, Any], db_sitios: Dict[str, Any], rechazados: Iterable[str],
+) -> bool:
+    if not (repositorio and slug):
+        return True
+    try:
+        def _mutar(raw: Any) -> Tuple[List[Dict[str, Any]], bool, bool]:
+            pendientes = list(raw) if isinstance(raw, list) else []
+            dup, _ = es_propuesta_entidad_duplicada_o_rechazada(prop, db_personajes, db_sitios, pendientes, rechazados)
+            if dup:
+                return pendientes, False, False
+            pendientes.append(prop)
+            return pendientes, True, True
+
+        return bool(repositorio.actualizar_propuestas_entidades(slug, _mutar))
+    except Exception as err:
+        logger.warning(f"[UnifiedEntities] No se pudo encolar propuesta '{prop.get('id')}': {err}")
+        return False
+
+
+def _extraer_cita_sitio(texto_limpio: str, claves: List[str]) -> Optional[str]:
+    for cl in claves:
+        if cl and len(cl) >= 3 and (m := re.search(rf'([^\n.!?]*\b{re.escape(cl)}\b[^\n.!?]*)', texto_limpio, re.IGNORECASE)):
+            cita = m.group(1).strip()
+            return (cita[:127].rsplit(" ", 1)[0] + "...") if len(cita) > 130 else cita
+    return None
+
+
+def _procesar_delta_sitio(
+    item: Dict[str, Any], sid: str, db_sitios: Dict[str, Any],
+    slug: Optional[str], repositorio: Optional[Any], rechazados: Iterable[str],
+    stats: Dict[str, int], rech_norm: Set[str], falsos: Set[str], texto_limpio: str = "",
+) -> None:
+    nombre = str(item.get("nombre_mostrar") or item.get("nombre") or item.get("id") or "").strip()
+    claves = limpiar_lista_cadenas(item.get("claves") or item.get("alias"))
+    if nombre and nombre not in claves:
+        claves = [nombre, *claves]
+    accion = str(item.get("accion") or "").strip().lower()
+    if not nombre or sid in rech_norm or normalizar_slug_entidad(nombre) in rech_norm or nombre.lower() in falsos or len(nombre) < 3:
+        stats["descartadas"] += 1
+        return
+    canon_sid = buscar_sitio_canonico(sid, nombre, claves, db_sitios)
+    if canon_sid:
+        sitio_act = db_sitios.setdefault("sitios", {}).get(canon_sid, {})
+        claves_act = list(sitio_act.get("nombres_clave") or [])
+        exist_low = {str(c).lower() for c in claves_act}
+        nuevas_c = [c for c in claves if c.lower() not in exist_low]
+        if nuevas_c:
+            sitio_act["nombres_clave"] = [*claves_act, *nuevas_c]
+            if repositorio and slug:
+                repositorio.actualizar_o_crear_sitio(slug, canon_sid, sitio_act)
+            stats["alias_fusionados"] += 1
+        return
+    cita_sitio = item.get("cita_impacto") or _extraer_cita_sitio(texto_limpio, claves)
+    datos_s = {
+        "nombres_clave": claves or [nombre], "subtitulo_escena": nombre, "titulo_ornamental": nombre,
+        "cita_impacto": cita_sitio, "svg_predeterminado": None,
+        "color_atmosfera": "#1e1b4b", "clase_extra": "",
+    }
+    test_s, fue_purgado = purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}}, texto_contexto=texto_limpio)
+    if fue_purgado and sid not in test_s.get("sitios", {}):
+        stats["descartadas"] += 1
+        return
+    if accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE:
+        db_sitios.setdefault("sitios", {})[sid] = test_s["sitios"][sid]
+        if repositorio and slug:
+            repositorio.actualizar_o_crear_sitio(slug, sid, test_s["sitios"][sid])
+        stats["auto_registradas"] += 1
+    elif stats["propuestas"] < MAX_PROPUESTAS_POR_LOTE:
+        prop = {"id": sid, "tipo": "sitio", "nombre_mostrar": nombre, "alias": claves or [nombre]}
+        if _encolar_propuesta(prop, repositorio, slug, {}, db_sitios, rechazados):
+            stats["propuestas"] += 1
+
+
+def procesar_deltas_entidades(
+    deltas: List[Dict[str, Any]], texto_limpio: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
+    *, slug: Optional[str] = None, repositorio: Optional[Any] = None, novel_dir: Optional[Path] = None,
+    rechazados: Optional[Iterable[str]] = None,
+) -> Tuple[Dict[str, str], Dict[str, int]]:
+    """Valida, deduplica y persiste deltas de personajes y sitios retornando mapa de remapeo y telemetría."""
+    stats = {"auto_registradas": 0, "alias_fusionados": 0, "propuestas": 0, "descartadas": 0, "slugs_remapeados": 0, "malformadas": 0}
+    mapa_remap: Dict[str, str] = {}
+    if not deltas:
+        return mapa_remap, stats
+    lista_rech = list(rechazados) if rechazados is not None else leer_entidades_rechazadas(novel_dir)
+    rech_norm = {normalizar_slug_entidad(r) for r in lista_rech if normalizar_slug_entidad(r)}
+    falsos = get_falsos_amigos()
+    emojis_usados = {p.get("emoji") for p in db_personajes.values() if isinstance(p, dict) and p.get("emoji")}
+    colores_usados = {p.get("color_texto") for p in db_personajes.values() if isinstance(p, dict) and p.get("color_texto")}
+
+    for item in deltas:
+        if not isinstance(item, dict):
+            stats["descartadas"] += 1
+            continue
+        tipo = str(item.get("tipo") or "personaje").strip().lower()
+        raw_id = str(item.get("id") or item.get("nombre_mostrar") or item.get("nombre") or "").strip()
+        ent_id = normalizar_slug_entidad(raw_id)
+        if not ent_id or ent_id in _ROLES_H_ESPECIALES:
+            stats["descartadas"] += 1
+            continue
+        if tipo == "sitio":
+            _procesar_delta_sitio(item, ent_id, db_sitios, slug, repositorio, lista_rech, stats, rech_norm, falsos, texto_limpio=texto_limpio)
+            continue
+
+        nombre = str(item.get("nombre_mostrar") or item.get("nombre") or raw_id).strip()
+        aliases = limpiar_lista_cadenas(item.get("alias"))
+        accion = str(item.get("accion") or "").strip().lower()
+        if ent_id in rech_norm or normalizar_slug_entidad(nombre) in rech_norm:
+            stats["descartadas"] += 1
+            continue
+        canon_pid = buscar_personaje_canonico(ent_id, nombre, aliases, db_personajes)
+        if canon_pid:
+            pdata = db_personajes.setdefault(canon_pid, {})
+            exist_low = {str(a).strip().lower() for a in (pdata.get("alias") or [])}
+            candidatos_alias = [a for a in ([nombre, *aliases] if nombre != canon_pid else aliases) if a and a.strip().lower() not in exist_low]
+            alias_validos = [a for a in candidatos_alias if a.strip().lower() not in falsos]
+            if alias_validos:
+                pdata["alias"] = [*list(pdata.get("alias") or []), *alias_validos]
+                if repositorio and slug:
+                    repositorio.actualizar_o_crear_personaje(slug, canon_pid, {**pdata, "alias": pdata["alias"]}, proteger_existente=True)
+                stats["alias_fusionados"] += 1
+            if ent_id != canon_pid:
+                mapa_remap[ent_id] = canon_pid
+            continue
+        if accion == "alias":
+            stats["descartadas"] += 1
+            continue
+        if nombre and nombre not in aliases:
+            aliases = [nombre, *aliases]
+        genero = str(item.get("genero") or "O").strip().upper()
+        genero = genero if genero in ("M", "F", "O") else "O"
+        rol = str(item.get("rol") or item.get("personalidad") or "Personaje detectado en contexto narrativo").strip()
+        cand_p = {"nombre_mostrar": nombre, "alias": aliases, "genero": genero, "personalidad": rol}
+        purged, _ = purgar_entidades_polucionadas({ent_id: cand_p})
+        if ent_id not in purged or not es_nombre_valido(nombre, texto_completo=texto_limpio):
+            stats["descartadas"] += 1
+            continue
+        citado_inline = bool(re.search(rf'⟦[HP]:{re.escape(ent_id)}[⟧|]', texto_limpio, re.IGNORECASE))
+        alta_confianza = accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE and (citado_inline or len(nombre) >= 3)
+        if alta_confianza:
+            estilo = asignar_arquetipo_unico(nombre, rol, emojis_usados, colores_usados)
+            emojis_usados.add(estilo["emoji"])
+            colores_usados.add(estilo["texto"])
+            datos_p = {
+                "nombre_mostrar": nombre, "alias": aliases, "genero": genero, "es_protagonista_1ra_persona": False,
+                "emoji": item.get("emoji") or estilo["emoji"], "css_alias": generar_css_alias(ent_id),
+                "color_texto": estilo["texto"], "color_fondo": estilo["fondo"], "color_borde": estilo["borde"],
+                "fuente_especial": "Cinzel", "personalidad": rol,
+            }
+            db_personajes[ent_id] = datos_p
+            if repositorio and slug:
+                repositorio.actualizar_o_crear_personaje(slug, ent_id, datos_p, proteger_existente=True)
+            stats["auto_registradas"] += 1
+        elif stats["propuestas"] < MAX_PROPUESTAS_POR_LOTE:
+            estilo = asignar_arquetipo_unico(nombre, rol, emojis_usados, colores_usados)
+            prop = {
+                "id": ent_id, "tipo": "personaje", "nombre_mostrar": nombre, "alias": aliases, "genero": genero,
+                "emoji": item.get("emoji") or estilo["emoji"], "color_texto": estilo["texto"],
+                "color_fondo": estilo["fondo"], "color_borde": estilo["borde"], "fuente_especial": "Cinzel", "personalidad": rol,
+            }
+            if _encolar_propuesta(prop, repositorio, slug, db_personajes, db_sitios, lista_rech):
+                stats["propuestas"] += 1
+    return mapa_remap, stats
+
+
+def remapear_slugs_entidades_en_texto(texto: str, mapa_remap: Dict[str, str], db_personajes: Dict[str, Any]) -> Tuple[str, int]:
+    """Remapea slugs duplicados a IDs canónicos y degrada slugs no registrados sin filtrar markup."""
+    if not texto or ("⟦H:" not in texto and "⟦P:" not in texto):
+        return texto or "", 0
+    valid_by_norm = {normalizar_slug_entidad(pid): pid for pid in (db_personajes or {}) if normalizar_slug_entidad(pid)}
+    remaps = 0
+
+    def _sub_h(m: re.Match) -> str:
+        nonlocal remaps
+        raw_id = m.group(1).strip()
+        if raw_id.lower() in _ROLES_H_ESPECIALES:
+            return m.group(0)
+        norm = normalizar_slug_entidad(raw_id)
+        if norm in mapa_remap:
+            remaps += 1
+            return f"⟦H:{mapa_remap[norm]}⟧"
+        if raw_id in (db_personajes or {}):
+            return m.group(0)
+        if norm in valid_by_norm:
+            remaps += 1
+            return f"⟦H:{valid_by_norm[norm]}⟧"
+        remaps += 1
+        return "⟦H:desconocido⟧"
+
+    def _sub_p(m: re.Match) -> str:
+        nonlocal remaps
+        raw_id, cuerpo = m.group(1).strip(), m.group(2)
+        norm = normalizar_slug_entidad(raw_id)
+        if norm in mapa_remap:
+            remaps += 1
+            return f"⟦P:{mapa_remap[norm]}|{cuerpo}⟧"
+        if raw_id in (db_personajes or {}):
+            return m.group(0)
+        if norm in valid_by_norm:
+            remaps += 1
+            return f"⟦P:{valid_by_norm[norm]}|{cuerpo}⟧"
+        remaps += 1
+        return f"<em>{cuerpo}</em>"
+
+    out = _RE_TAG_H_INLINE.sub(_sub_h, texto)
+    out = _RE_TAG_P_INLINE.sub(_sub_p, out)
+    return out, remaps
+
+
+def aplicar_deltas_entidades_lote(
+    texto: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
+    *, slug: Optional[str] = None, repositorio: Optional[Any] = None, biblioteca_path: Optional[Path] = None,
+) -> Tuple[str, Dict[str, int]]:
+    """Extrae deltas, deduplica/persiste contra roster vivo y remapea/degrada slugs en un lote."""
+    limpio, deltas, malformadas = extraer_y_limpiar_deltas_entidades(texto)
+    novel_dir = (Path(biblioteca_path) / slug) if (biblioteca_path and slug) else None
+    mapa_remap, stats = procesar_deltas_entidades(
+        deltas, limpio, db_personajes, db_sitios, slug=slug, repositorio=repositorio, novel_dir=novel_dir,
+    )
+    out, remaps = remapear_slugs_entidades_en_texto(limpio, mapa_remap, db_personajes)
+    stats["malformadas"] = malformadas
+    stats["slugs_remapeados"] = remaps
+    return out, stats
+
+
+__all__ = [
+    "MAX_AUTO_REGISTRO_POR_LOTE",
+    "MAX_PROPUESTAS_POR_LOTE",
+    "aplicar_deltas_entidades_lote",
+    "es_propuesta_entidad_duplicada_o_rechazada",
+    "extraer_y_limpiar_deltas_entidades",
+    "leer_entidades_rechazadas",
+    "normalizar_slug_entidad",
+    "procesar_deltas_entidades",
+    "registrar_entidad_rechazada",
+    "remapear_slugs_entidades_en_texto",
+    "remover_entidad_rechazada",
+]

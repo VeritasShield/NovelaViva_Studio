@@ -147,12 +147,14 @@ async def async_traducir_lote_literario(
     timeout_seg: Optional[float] = None,
     max_notas_editor: Optional[int] = None,
     catalogo_fx_texto: str = "",
+    incluir_entidades_unificadas: bool = False,
 ) -> Tuple[Optional[str], int, Optional[str]]:
     """Traduce un fragmento literario con Gemini usando `systemInstruction` nativa y cascada anti-503."""
     aud_on = bool(audit and getattr(audit, "habilitado", False))
     cb_antes = estado_cb_gemini(circuit_breaker)
     sys_instr = construir_system_instruction_traduccion(
-        prompts, max_notas_editor=max_notas_editor, catalogo_fx_texto=catalogo_fx_texto
+        prompts, max_notas_editor=max_notas_editor, catalogo_fx_texto=catalogo_fx_texto,
+        incluir_entidades_unificadas=incluir_entidades_unificadas,
     )
     prompt = construir_prompt_usuario_traduccion(texto, glosario)
     t_ini = time.perf_counter()

@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from core.fx_deduplicador import es_propuesta_fx_duplicada_o_rechazada, leer_fx_rechazados
+from core.ia_entidades_unificadas import (
+    es_propuesta_entidad_duplicada_o_rechazada,
+    leer_entidades_rechazadas,
+    normalizar_slug_entidad,
+)
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
@@ -134,8 +139,7 @@ class GestorEntidadesBadges:
         if not nom_clean:
             return
 
-        ent_id = str(prop_data.get("id") or nom_clean).strip().lower().replace(" ", "_")
-        ent_id = re.sub(r"[^a-z0-9_]", "", ent_id).strip("_")
+        ent_id = normalizar_slug_entidad(prop_data.get("id") or nom_clean)
         if not ent_id:
             return
 
@@ -144,14 +148,21 @@ class GestorEntidadesBadges:
         if "tipo" not in prop_data:
             prop_data["tipo"] = "personaje"
 
-        if not any(p.get("id") == ent_id for p in self.ctx.propuestas_entidades_emitidas):
-            self.ctx.propuestas_entidades_emitidas.append(prop_data)
-
         target_dir: Optional[Path] = None
         if self.ctx.biblioteca_path and self.ctx.slug:
             target_dir = self.ctx.biblioteca_path / self.ctx.slug
         elif self.ctx.biblioteca_path:
             target_dir = self.ctx.biblioteca_path.parent / "global_db"
+
+        rechazados = leer_entidades_rechazadas(target_dir) if (target_dir and self.ctx.slug) else []
+        dup_mem, razon_mem = es_propuesta_entidad_duplicada_o_rechazada(
+            prop_data, self.ctx.db_personajes, self.ctx.db_sitios_y_sistemas,
+            self.ctx.propuestas_entidades_emitidas, rechazados,
+        )
+        if dup_mem:
+            logger.debug(f"[Entity Proposal] '{ent_id}' omitida ({razon_mem}).")
+            return
+        self.ctx.propuestas_entidades_emitidas.append(prop_data)
 
         if target_dir:
             target_dir.mkdir(parents=True, exist_ok=True)
@@ -160,7 +171,10 @@ class GestorEntidadesBadges:
             try:
                 def _mutar_ent(raw: Any) -> tuple[List[Dict[str, Any]], bool, bool]:
                     propuestas = list(raw) if isinstance(raw, list) else []
-                    if any(p.get("id") == ent_id for p in propuestas):
+                    dup_d, _ = es_propuesta_entidad_duplicada_o_rechazada(
+                        prop_data, self.ctx.db_personajes, self.ctx.db_sitios_y_sistemas, propuestas, rechazados,
+                    )
+                    if dup_d:
                         return propuestas, False, False
                     propuestas.append(prop_data)
                     return propuestas, True, True

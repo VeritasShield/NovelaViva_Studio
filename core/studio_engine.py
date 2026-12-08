@@ -16,6 +16,7 @@ from core.compilacion_resultado import ResultadoCompilacion
 from core.compilador_capitulo import ejecutar_compilacion_capitulo, exportar_imagenes_capitulo_engine
 from core.generador_html import GeneradorHTML
 from core.gestor_ia import GestorIA, NuevaEntidad
+from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
 from core.migraciones import migrar_db_personajes
 from core.navegacion_capitulos import obtener_vecinos_capitulo
 from core.repositorio_global import repositorio_global
@@ -183,7 +184,7 @@ class StudioEngine:
             if nombre.lower() in texto_lower or any(a.lower() in texto_lower for a in alias_list):
                 reconocidos.append(f"{pdata.get('emoji', '👤')} {nombre} ({pid})")
 
-        es_solo_offline = solo_offline or self.config.get("ia", {}).get("descubrimiento_entidades_solo_offline", True)
+        es_solo_offline = solo_offline or (resolver_modo_descubrimiento_entidades(config=self.config) == "offline")
         if es_solo_offline:
             conocidos = self.gestor_ia._extraer_conocidos(db_personajes, db_sitios)
             nuevas = self.gestor_ia._descubrir_entidades_offline(texto_crudo, conocidos, db_personajes=db_personajes)

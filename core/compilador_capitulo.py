@@ -14,6 +14,7 @@ from core.compilacion_resultado import (
     construir_diagnostico_motor,
 )
 from core.gestor_ia_orquestador import resetear_estado_traduccion_hilo
+from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
 from core.motor_efectos import MotorEfectos
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_texto import ParserTexto
@@ -111,11 +112,21 @@ def ejecutar_compilacion_capitulo(
         callback_progreso("LEXICO", 35, "Descubriendo entidades, sitios y micro-glosarios...")
 
     p_pre, s_pre = len(db_personajes), len(db_sitios.get("sitios", {}))
+    modo_desc = resolver_modo_descubrimiento_entidades(config=cfg_aud)
+    es_gem_act = es_ingles and engine.gestor_ia.proveedor_activo_traduccion == "gemini"
     texto_scan = texto_segmentado if (es_ingles and texto_segmentado) else texto_crudo
-    metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
-        engine, slug, texto_scan, metadata, db_personajes, db_sitios,
-        solo_offline=es_cache_hit, forzar_recarga_si_vacio=True,
-    )
+    if not es_cache_hit:
+        if es_gem_act and modo_desc == "unificado":
+            _, nuevas_cajas = engine.gestor_ia.descubrir_sitios_y_sistemas_offline(texto_scan, db_sitios)
+            for cid, cdata in nuevas_cajas.items():
+                engine.gestor_ia.persistir_caja_especial(slug, cid, cdata)
+            if nuevas_cajas:
+                metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
+        else:
+            metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
+                engine, slug, texto_scan, metadata, db_personajes, db_sitios,
+                solo_offline=(modo_desc == "offline"), forzar_recarga_si_vacio=True,
+            )
     if aud_on:
         cache_schema_ver = getattr(engine.gestor_ia, "ultimo_cache_schema_version", None) if es_cache_hit else None
         cache_stale = bool(getattr(engine.gestor_ia, "ultimo_cache_schema_stale", False)) if es_cache_hit else False
@@ -130,13 +141,22 @@ def ejecutar_compilacion_capitulo(
             db_sitios=db_sitios, slug=slug, biblioteca_path=engine.biblioteca_path,
             forzar_re_traduccion=forzar_trad, nombre_capitulo=nombre_capitulo, audit=audit,
         )
-        metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
-            engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=True,
-        )
+        rep_post = getattr(engine.gestor_ia, "ultimo_reporte_traduccion", None) or {}
+        if not (es_cache_hit or rep_post.get("cache_hit")):
+            if es_gem_act and rep_post.get("proveedor_usado") == "gemini":
+                metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
+            else:
+                metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
+                    engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=True,
+                )
         engine.repositorio.consolidar_cache_traduccion(slug)
         texto_a_parsear = texto_traducido
         if aud_on:
-            audit.registrar_etapa("traduccion_ia", t_s3, audit.elapsed_ms() - t_s3, resumen_texto(texto_segmentado), resumen_texto(texto_traducido), {"bypass_ia": False, "personajes_post_trad": len(db_personajes)})
+            deltas_ent = dict(getattr(engine.gestor_ia, "ultimos_deltas_entidades", None) or {})
+            stats_t: Dict[str, Any] = {"bypass_ia": False, "personajes_post_trad": len(db_personajes), "modo_descubrimiento": modo_desc}
+            if deltas_ent:
+                stats_t["deltas_entidades"] = deltas_ent
+            audit.registrar_etapa("traduccion_ia", t_s3, audit.elapsed_ms() - t_s3, resumen_texto(texto_segmentado), resumen_texto(texto_traducido), stats_t)
     else:
         texto_a_parsear = texto_crudo
         if aud_on:

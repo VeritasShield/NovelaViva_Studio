@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 from core.gestor_ia import NuevaEntidad
+from core.ia_entidades_unificadas import registrar_entidad_rechazada, remover_entidad_rechazada
 from core.repositorio_novela import RepositorioNovela
 from core.seguridad_rutas import (
     RutaInseguraError,
@@ -150,6 +151,8 @@ def aprobar_propuesta_entidad(
         engine.gestor_ia.persistir_personaje(clean_slug, nueva)
         logger.info(f"[Entity Approval] Personaje '{ent_id_clean}' aprobado y persistido en {clean_slug}")
 
+    remover_entidad_rechazada(engine.biblioteca_path / clean_slug, ent_id_clean)
+
     return AprobarPropuestaResponse(
         status="ok",
         mensaje=f"Entidad '{propuesta.get('nombre_mostrar')}' aprobada e integrada con éxito.",
@@ -181,6 +184,7 @@ def descartar_propuesta_entidad(
             detail=f"Propuesta '{entity_id}' no encontrada en la novela '{clean_slug}'."
         )
 
+    registrar_entidad_rechazada(engine.biblioteca_path / clean_slug, ent_id_clean)
     logger.info(f"[Entity Discard] Propuesta '{ent_id_clean}' descartada en {clean_slug}")
     return {"status": "ok", "mensaje": f"Propuesta '{ent_id_clean}' descartada."}
 

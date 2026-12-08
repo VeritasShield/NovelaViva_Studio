@@ -4,6 +4,7 @@ Evita la re-ejecución de corrutinas ya consumidas ante RuntimeError y elimina m
 """
 
 import asyncio
+import copy
 from pathlib import Path
 import threading
 from typing import Any, Coroutine, Dict, List, Optional, Set
@@ -11,7 +12,8 @@ from typing import Any, Coroutine, Dict, List, Optional, Set
 from core.auditoria_hooks import contar_tags_inline
 from core.ia_circuit_breaker import GeminiTraduccionError
 from core.ia_descubrimiento_offline import DescubridorOffline
-from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
+from core.ia_entidades_unificadas import aplicar_deltas_entidades_lote
+from core.ia_gemini_config import PROMPT_SCHEMA_VERSION, resolver_modo_descubrimiento_entidades
 from core.ia_gemini_prompt import formatear_micro_glosario_estructurado
 from core.repositorio_cache_traduccion import GestorCacheTraduccion
 
@@ -30,6 +32,7 @@ def obtener_traduccion_cache_gestor(
     """Consulta LRU thread-safe y disco preservando metadatos de esquema por hilo."""
     gestor.ultimo_cache_schema_version = None
     gestor.ultimo_cache_schema_stale = False
+    gestor.ultimos_deltas_entidades = {}
     tier_norm = None if tier is None else ("gemini" if tier == "gemini" else "fallback")
     lru_k = _construir_lru_key(cache_key, slug, nombre_capitulo, tier_norm or "gemini")
     with gestor._lock:
@@ -107,6 +110,7 @@ def resetear_estado_traduccion_hilo(gestor: Any, es_ingles: bool) -> None:
         return
     gestor.ultimo_cache_schema_version = None
     gestor.ultimo_cache_schema_stale = False
+    gestor.ultimos_deltas_entidades = {}
     if es_ingles:
         gestor.ultimo_reporte_traduccion = {}
     else:
@@ -181,6 +185,7 @@ async def async_traducir_capitulo_orquestado(
             requerir_schema_actual=requerir_schema,
         )
         if cached_gemini:
+            gestor.ultimos_deltas_entidades = {}
             schema_ver = getattr(gestor, "ultimo_cache_schema_version", None)
             es_stale = bool(getattr(gestor, "ultimo_cache_schema_stale", False))
             gestor.ultimo_reporte_traduccion = _construir_reporte_trad(
@@ -201,6 +206,7 @@ async def async_traducir_capitulo_orquestado(
             requerir_schema_actual=requerir_schema,
         )
         if cached_free and gestor.proveedor_activo_traduccion != "gemini":
+            gestor.ultimos_deltas_entidades = {}
             schema_ver = getattr(gestor, "ultimo_cache_schema_version", None)
             es_stale = bool(getattr(gestor, "ultimo_cache_schema_stale", False))
             gestor.ultimo_reporte_traduccion = _construir_reporte_trad(
@@ -219,6 +225,11 @@ async def async_traducir_capitulo_orquestado(
     partes_traducidas: List[str] = []
     tier_usado = "gemini" if gestor.provider == "gemini" else "fallback"
     lotes_tot = len(lotes)
+    modo_desc = resolver_modo_descubrimiento_entidades(config=getattr(gestor, "config", None), ia_config=getattr(gestor, "ia_config", None))
+    es_unificado = (gestor.provider == "gemini" and modo_desc == "unificado")
+    db_p_trab = copy.deepcopy(db_personajes or {})
+    db_s_trab = copy.deepcopy(db_sitios or {"sitios": {}, "cajas_especiales": {}})
+    acum_deltas: Dict[str, int] = {}
 
     for idx_lote, lote in enumerate(lotes):
         if gestor.provider == "gemini":
@@ -229,10 +240,10 @@ async def async_traducir_capitulo_orquestado(
                     detalle_api=gestor.ultimo_error_gemini,
                 )
             glosario_fn = getattr(gestor, "formatear_micro_glosario_estructurado", formatear_micro_glosario_estructurado)
-            glosario_str, glosario_meta = glosario_fn(lote, db_personajes, db_sitios)
+            glosario_str, glosario_meta = glosario_fn(lote, db_p_trab, db_s_trab)
             trad_lote = await gestor.async_traducir_lote_literario(
                 lote, glosario=glosario_str, audit=audit, lote_index=idx_lote,
-                lotes_total=lotes_tot, micro_glosario=glosario_meta,
+                lotes_total=lotes_tot, micro_glosario=glosario_meta, incluir_entidades_unificadas=es_unificado,
             )
             if not trad_lote:
                 err_actual = gestor.ultimo_error_gemini or "Sin respuesta"
@@ -240,11 +251,19 @@ async def async_traducir_capitulo_orquestado(
                     f"Error en traducción con Gemini API: {err_actual}",
                     detalle_api=gestor.ultimo_error_gemini,
                 )
+            if es_unificado:
+                trad_lote, d_lote = aplicar_deltas_entidades_lote(
+                    trad_lote, db_p_trab, db_s_trab, slug=slug,
+                    repositorio=getattr(gestor, "repositorio", None),
+                    biblioteca_path=biblioteca_path or getattr(gestor, "biblioteca_path", None),
+                )
+                for dk, dv in d_lote.items():
+                    acum_deltas[dk] = acum_deltas.get(dk, 0) + dv
         else:
             tier_usado = "fallback"
-            glosario_raw = gestor.extraer_micro_glosario(lote, db_personajes, db_sitios)
+            glosario_raw = gestor.extraer_micro_glosario(lote, db_p_trab, db_s_trab)
             glosario_dict = glosario_raw if isinstance(glosario_raw, dict) else {}
-            prot = list(gestor._extraer_conocidos(db_personajes or {}, db_sitios or {}))
+            prot = list(gestor._extraer_conocidos(db_p_trab, db_s_trab))
             trad_lote = await gestor.async_traducir_lote_gratuito(lote, terminos_protegidos=prot)
             if aud_on:
                 audit.registrar_llamada_ia(
@@ -257,6 +276,8 @@ async def async_traducir_capitulo_orquestado(
                     tags_detectados_raw=contar_tags_inline(trad_lote),
                 )
         partes_traducidas.append(trad_lote)
+
+    gestor.ultimos_deltas_entidades = acum_deltas
 
     texto_final = "\n\n".join(partes_traducidas)
     if len(texto.strip()) >= 300 and len(texto_final.strip()) < int(len(texto.strip()) * 0.45):

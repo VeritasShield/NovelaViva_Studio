@@ -76,8 +76,11 @@ export class SettingsModalController {
       if (inputFallback) {
         inputFallback.value = Array.isArray(data.fallback_models) ? data.fallback_models.join(", ") : "";
       }
-      const checkOffline = document.getElementById("check-descubrimiento-offline");
-      if (checkOffline) checkOffline.checked = data.descubrimiento_entidades_solo_offline !== false;
+      const selModoDesc = document.getElementById("select-modo-descubrimiento");
+      if (selModoDesc) {
+        const modoAct = data.modo_descubrimiento_entidades || (data.descubrimiento_entidades_solo_offline !== false ? "offline" : "unificado");
+        selModoDesc.value = modoAct;
+      }
 
       if (keyStatus) {
         if (data.api_key_configured) {
@@ -219,7 +222,8 @@ export class SettingsModalController {
     const selMod = document.getElementById("select-gemini-model");
     const inputFallback = document.getElementById("input-gemini-fallback-models");
     const inputKey = document.getElementById("input-gemini-api-key");
-    const checkOffline = document.getElementById("check-descubrimiento-offline");
+    const selModoDesc = document.getElementById("select-modo-descubrimiento");
+    const modoDesc = selModoDesc ? selModoDesc.value : "unificado";
 
     const fallbackModels = inputFallback
       ? inputFallback.value.split(",").map((s) => s.trim()).filter(Boolean)
@@ -230,7 +234,8 @@ export class SettingsModalController {
       model: selMod ? selMod.value : "gemini-3.8-flash",
       fallback_models: fallbackModels,
       api_key: inputKey && inputKey.value.trim() ? inputKey.value.trim() : null,
-      descubrimiento_entidades_solo_offline: checkOffline ? checkOffline.checked : true,
+      modo_descubrimiento_entidades: modoDesc,
+      descubrimiento_entidades_solo_offline: modoDesc === "offline",
     };
 
     const res = await fetch("/api/config/ia", {

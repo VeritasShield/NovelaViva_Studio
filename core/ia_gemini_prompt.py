@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from core.ia_gemini_config import (
     PROMPT_SCHEMA_VERSION,
+    REGLA_ENTIDADES_UNIFICADAS,
     REGLAS_MARCADORES_TRADUCCION,
     construir_payload_traduccion,
 )
@@ -89,6 +90,7 @@ def construir_system_instruction_traduccion(
     prompts: Optional[Dict[str, Any]] = None,
     max_notas_editor: Optional[int] = None,
     catalogo_fx_texto: str = "",
+    incluir_entidades_unificadas: bool = False,
 ) -> str:
     """Consolida instrucciones editoriales, regla dinámica de notas y catálogo FX compacto."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
@@ -101,6 +103,8 @@ def construir_system_instruction_traduccion(
         else:
             regla_8 = f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) de editor breves por capítulo (`<div class="editor-note">...</div>`), con distancia mínima de 8 párrafos entre ellas.'
         reglas = re.sub(r'(?m)^8\. NOTAS DE EDITOR:.*$', regla_8, reglas, count=1)
+    if incluir_entidades_unificadas:
+        reglas = f"{reglas.rstrip()}\n{REGLA_ENTIDADES_UNIFICADAS}"
     instruccion = f"{base}\n\n{reglas}".strip() if base else reglas.strip()
     if catalogo_fx_texto and catalogo_fx_texto.strip():
         instruccion = f"{instruccion}\n\n[FX ACTIVOS]:\n{catalogo_fx_texto.strip()}"

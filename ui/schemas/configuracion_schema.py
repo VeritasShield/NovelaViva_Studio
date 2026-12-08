@@ -18,9 +18,13 @@ class IAConfigRequest(BaseModel):
         description="Lista ordenada opcional de modelos Gemini de respaldo",
     )
     api_key: Optional[str] = Field(default=None, description="Clave de API de Gemini")
+    modo_descubrimiento_entidades: Optional[str] = Field(
+        default=None,
+        description="Modo de descubrimiento: 'unificado', 'dos_llamadas' u 'offline'",
+    )
     descubrimiento_entidades_solo_offline: Optional[bool] = Field(
-        default=True,
-        description="Usar descubrimiento offline determinista",
+        default=None,
+        description="Bandera legada para descubrimiento offline determinista",
     )
 
 
@@ -41,7 +45,8 @@ class IAConfigResponse(BaseModel):
     estado_traduccion: str = ""
     proveedor_activo_traduccion: str = "gemini"
     fallback_disponible: bool = True
-    descubrimiento_entidades_solo_offline: bool = True
+    modo_descubrimiento_entidades: str = "unificado"
+    descubrimiento_entidades_solo_offline: bool = False
 
 
 class CompiladorConfigRequest(BaseModel):

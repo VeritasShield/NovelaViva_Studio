@@ -34,7 +34,7 @@ from core.ia_cliente_gemini import (
 )
 from core.fx_deduplicador import formatear_catalogo_fx_compacto
 from core.ia_descubrimiento_offline import DescubridorOffline
-from core.ia_gemini_config import MODELO_GEMINI_DEFECTO, PROMPT_SCHEMA_VERSION
+from core.ia_gemini_config import MODELO_GEMINI_DEFECTO, PROMPT_SCHEMA_VERSION, resolver_modo_descubrimiento_entidades
 from core.ia_gemini_diagnostico import (
     formatear_excepcion_segura,
     obtener_modelos_fallback_gemini,
@@ -129,6 +129,18 @@ class GestorIA:
         self._estado_local.ultimo_cache_schema_stale = bool(valor)
 
     @property
+    def ultimos_deltas_entidades(self) -> Dict[str, int]:
+        return dict(getattr(self._estado_local, "ultimos_deltas_entidades", None) or {})
+
+    @ultimos_deltas_entidades.setter
+    def ultimos_deltas_entidades(self, valor: Dict[str, int]) -> None:
+        self._estado_local.ultimos_deltas_entidades = dict(valor or {})
+
+    @property
+    def modo_descubrimiento_entidades(self) -> str:
+        return resolver_modo_descubrimiento_entidades(config=self.config, ia_config=self.ia_config)
+
+    @property
     def biblioteca_path(self) -> Optional[Path]:
         return self._biblioteca_path
 
@@ -220,7 +232,7 @@ class GestorIA:
         self, texto: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any], slug: Optional[str] = None
     ) -> List[NuevaEntidad]:
         conocidos = self._extraer_conocidos(db_personajes, db_sitios)
-        if self.ia_config.get("descubrimiento_entidades_solo_offline", True):
+        if self.modo_descubrimiento_entidades == "offline":
             return self._descubrir_entidades_offline(texto, conocidos, db_personajes=db_personajes)
 
         hash_ent = GestorTerminosYCache.calcular_hash_capitulo(texto)
@@ -260,12 +272,14 @@ class GestorIA:
     async def async_traducir_lote_literario(
         self, texto: str, glosario: str = "", api_key: Optional[str] = None,
         audit: Optional[Any] = None, lote_index: int = 0, lotes_total: int = 1, micro_glosario: Optional[Dict[str, Any]] = None,
+        incluir_entidades_unificadas: Optional[bool] = None,
     ) -> Optional[str]:
         claves = self._extraer_claves_api(api_key)
         model = self._obtener_modelo_gemini_valido()
         thinking_budget = resolver_thinking_budget(ia_config=self.ia_config, config=self.config)
         max_notas = resolver_max_notas_editor(config=self.config, ia_config=self.ia_config)
         catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
+        inc_ent = (self.modo_descubrimiento_entidades == "unificado") if incluir_entidades_unificadas is None else bool(incluir_entidades_unificadas)
         with self._lock:
             indice_ini = self._indice_clave_actual
         txt, nuevo_idx, err = await async_traducir_lote_literario(
@@ -276,6 +290,7 @@ class GestorIA:
             timeout_seg=self.timeout_traduccion,
             max_notas_editor=max_notas,
             catalogo_fx_texto=catalogo_fx,
+            incluir_entidades_unificadas=inc_ent,
         )
         with self._lock:
             self._indice_clave_actual = nuevo_idx
