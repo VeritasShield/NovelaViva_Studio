@@ -9,6 +9,15 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 - **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.3`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
 
+## Novedades de la versión v2.2.0
+
+- **Pipeline unificado de 1 sola llamada (`Prompt Schema v2.3`):** Traducción literaria y descubrimiento incremental de personajes, alias y sitios en una única llamada LLM (`modo_descubrimiento_entidades="unificado"` por defecto en instalaciones nuevas, con preámbulo editorial SSOT).
+- **Validador de completitud `v2.3` para propuestas finales:** Tolerancia a bloques `⟦PROPUESTA_ENTIDAD:...⟧` y `⟦PROPUESTA_FX:...⟧` al cierre del lote evaluando la proporción mínima sobre prosa limpia, con telemetría explícita de rechazos `HTTP 200` y descarte cross-pass de modelos `HTTP 404`.
+- **Selector visual de modelos fallback y retirada de `gemini-2.5-flash`:** Gestión interactiva de prioridad desde **⚙️ Configuración del Sistema** (con insignia `Legado` para modelos retirados en configuraciones existentes) y eliminación de `gemini-2.5-flash` del catálogo y la cascada por defecto.
+- **Protección de arranque en frío (`0` personajes) en 2 niveles:** Rescate seguro de entidades omitidas desde etiquetas inline con guardas anti-falsos positivos y respeto a propuestas/rechazos (Nivel A), más respaldo offline limpio sobre prosa sin marcado cuando el roster permanece en `0` (Nivel B).
+- **Fast-fail ante `HTTP 401/403`:** Descarte inmediato de claves inválidas sin consumir pacing ni recorrer toda la cascada, con diagnóstico accionable y redactado en español.
+- **Viñetas SVG deterministas desactivadas por defecto (`MAX_VINETAS_DEFECTO = 0`):** Control opt-in explícito desde configuración y endurecimiento de disparadores climáticos y de arquetipos.
+
 ## Instalación Rápida
 
 ```bash
@@ -28,7 +37,7 @@ Copia la plantilla de configuración local (excluida de Git por `.gitignore`):
 cp config.example.json config.json
 ```
 
-Configura tu clave en `GEMINI_API_KEY` (o dentro de `config.json` si usas traducción en vivo con Gemini) o selecciona `"provider": "offline"` para operar a `$0 COP`.
+Configura tu clave en `GEMINI_API_KEY` o un pool en `GEMINI_API_KEYS` (o dentro de `config.json`) para traducción en vivo con Gemini, o selecciona `"provider": "offline"` para operar a `$0 COP`.
 
 ## Ejecución Web Studio y CLI
 
