@@ -95,15 +95,15 @@ def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_3() -> None:
     sys_dos = captured_payloads[1]["systemInstruction"]["parts"][0]["text"]
 
     assert sys_cero.count("NOTAS DE EDITOR:") == 1
-    assert "8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
+    assert "NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
     assert "[FX ACTIVOS]:" in sys_cero
     assert "⟦FX:estilo|texto⟧" in sys_cero
     assert "⟦PROPUESTA_FX:" in sys_cero
     assert "sangre_letal" in sys_cero
-    assert "11. ENTIDADES NUEVAS Y ALIAS" in sys_cero
+    assert "ENTIDADES NUEVAS Y ALIAS" in sys_cero
 
     assert sys_dos.count("NOTAS DE EDITOR:") == 1
-    assert "8. NOTAS DE EDITOR: Máximo 2 nota(s)" in sys_dos
+    assert "NOTAS DE EDITOR: Máximo 2 nota(s)" in sys_dos
     assert "PROPUESTA_ENTIDAD" not in sys_dos
 
 

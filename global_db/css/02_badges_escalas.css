@@ -14,16 +14,24 @@ p.linea-dialogo {
   padding-left: 1.2em;
 }
 
+p.linea-dialogo .fx-susurro,
+p.linea-dialogo .escala-susurro,
+p.linea-dialogo .escala-fuerte {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 p.linea-dialogo .fx-grito,
 p.linea-dialogo .fx-terror,
 p.linea-dialogo .fx-impacto,
-p.linea-dialogo .fx-susurro,
-p.linea-dialogo .escala-susurro,
-p.linea-dialogo .escala-fuerte,
+p.linea-dialogo .fx-revelacion,
 p.linea-dialogo .escala-grito,
 p.linea-dialogo .escala-rugido,
 p.linea-dialogo .escala-colosal {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -124,10 +132,11 @@ em, .pensamiento-interno {
   display: block !important;
 }
 
-/* Blindaje anti-regresión: dentro de líneas de diálogo se mantiene inline */
+/* Blindaje anti-regresión: dentro de líneas de diálogo habilita transform inline-block */
 p.linea-dialogo .escala-grito,
 span.escala-grito {
-  display: inline !important;
+  display: inline-block;
+  max-width: 100%;
   margin: 0 !important;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
@@ -138,7 +147,8 @@ span.escala-grito {
   font-size: clamp(2.4rem, 5vw, 3.6rem) !important;
   font-weight: 800;
   font-family: var(--font-epic);
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -150,7 +160,8 @@ span.escala-grito {
   font-size: clamp(3rem, 7.5vw, 5.2rem) !important;
   font-weight: 900;
   font-family: var(--font-epic);
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;

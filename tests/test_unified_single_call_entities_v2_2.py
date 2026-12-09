@@ -123,7 +123,10 @@ def test_01_single_call_e2e_autoregistro_personaje_sitio_y_auditoria(tmp_path: P
 
     assert len(llm_calls) == 1
     sys_txt = llm_calls[0]["json"]["systemInstruction"]["parts"][0]["text"]
-    assert "11. ENTIDADES NUEVAS Y ALIAS" in sys_txt
+    assert "ENTIDADES NUEVAS Y ALIAS" in sys_txt
+    import re
+    nums_u = re.findall(r"(?m)^(\d+)\.\s+", sys_txt)
+    assert nums_u == [str(i) for i in range(1, len(nums_u) + 1)]
 
     db_p = eng.repositorio.leer_personajes(slug)
     db_s = eng.repositorio.leer_sitios_y_sistemas(slug)

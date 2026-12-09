@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.auditoria_traza import ColectorAuditoriaCapitulo, OrigenAtribucion
 from core.compilador_capitulo import ejecutar_compilacion_capitulo
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.ia_gemini_diagnostico import diagnosticar_completitud_lote
@@ -107,19 +109,28 @@ def test_03_dynamic_rule6_expressive_rules_and_svg_completitud() -> None:
     sys_cero = construir_system_instruction_traduccion({}, max_notas_editor=0, max_vinetas_svg=0)
     assert "VIÑETAS SVG" not in sys_cero
     assert "<svg viewBox=" not in sys_cero
-    assert "8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
-    assert "MOTOR EDITORIAL VIVO Y FX COMBINABLES (2–4 MOMENTOS)" in sys_cero
-    assert "pensamientos internos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito`" in sys_cero
+    assert "NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
+    assert "BLOQUE 1 — FIDELIDAD Y ESTRUCTURA:" in sys_cero
+    assert "BLOQUE 2 — VOCES Y PERSONAJES:" in sys_cero
+    assert "BLOQUE 3 — DIRECCIÓN EDITORIAL VIVA:" in sys_cero
+    assert "DIRECCIÓN DE ESCALA Y FX COMBINABLES (2–4 MOMENTOS)" in sys_cero
+    assert "1–5 palabras de alto impacto" in sys_cero
+    assert "pensamientos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito`" in sys_cero
     assert sys_cero.index("escala-grito+fx-terror+fx-fuego") < sys_cero.index("complemento secundario")
+    nums_std = re.findall(r"(?m)^(\d+)\.\s+", sys_cero)
+    assert nums_std == [str(i) for i in range(1, len(nums_std) + 1)]
 
-    sys_vinetas = construir_system_instruction_traduccion({}, max_notas_editor=2, max_vinetas_svg=2)
-    assert "VIÑETAS SVG CONTEXTUALES (ACTIVAS)" in sys_vinetas
-    assert "(OPCIONAL)" not in sys_vinetas
-    assert "de 1 a 2 viñeta(s)" in sys_vinetas
-    assert "radialGradient" in sys_vinetas
-    assert "de 1 a 2" in sys_vinetas
-    assert "comentario editorial cómplice o irónico" in sys_vinetas
-    assert "🍿" in sys_vinetas and "💀" in sys_vinetas
+    sys_unif = construir_system_instruction_traduccion({}, max_notas_editor=2, max_vinetas_svg=2, incluir_entidades_unificadas=True)
+    assert "VIÑETAS SVG CONTEXTUALES (ACTIVAS)" in sys_unif
+    assert "(OPCIONAL)" not in sys_unif
+    assert "de 1 a 2 viñeta(s)" in sys_unif
+    assert "radialGradient" in sys_unif
+    assert "de 1 a 2" in sys_unif
+    assert "Nota del Editor:</strong>" in sys_unif
+    assert "🍿" in sys_unif and "💀" in sys_unif
+    nums_unif = re.findall(r"(?m)^(\d+)\.\s+", sys_unif)
+    assert nums_unif == [str(i) for i in range(1, len(nums_unif) + 1)]
+    assert len(nums_unif) == len(nums_std) + 1
 
     orig = ("A brave explorer walked across the ancient obsidian bridge under twin pale moons. " * 6).strip()
     prosa = ("Un valiente explorador cruzó el antiguo puente de obsidiana bajo dos lunas pálidas. " * 5).strip()
@@ -203,3 +214,54 @@ def test_04_auditoria3_editor_note_dedup_and_end_to_end_compile(tmp_path: Path) 
     assert "vineta-titulo" not in body_final
     assert body_final.count("Nota del Editor:") == 1
     assert '<span class="fx-dinamico escala-grito"><span class="fx-luz">¡Resplandece!</span></span>' in body_final
+
+
+def test_05_trace_a812da6d_nested_fx_quotes_css_display_and_brief_em_guard() -> None:
+    base_dir = Path(__file__).resolve().parent.parent
+    global_dir = base_dir / "global_db"
+    repositorio_global.inicializar(global_dir)
+
+    css_02 = (global_dir / "css" / "02_badges_escalas.css").read_text(encoding="utf-8")
+    css_03 = (global_dir / "css" / "03_efectos_capas_bc.css").read_text(encoding="utf-8")
+    assert "display: inline-block;" in css_02
+    assert "span.escala-grito" in css_02 and "display: inline !important;" not in css_02
+    assert ".fx-grito {\n  display: inline-block;" in css_03.replace("\r\n", "\n")
+    assert ".fx-terror {\n  display: inline-block;" in css_03.replace("\r\n", "\n")
+
+    db_p = {
+        "elena": {
+            "nombre_mostrar": "Elena",
+            "alias": ["Elena"],
+            "genero": "F",
+            "emoji": "🏮",
+            "css_alias": "elena",
+            "color_texto": "#38bdf8",
+        }
+    }
+    aud = ColectorAuditoriaCapitulo("demo_slug", "capitulo_1", "en", "bilingue")
+    parser = ParserTexto(db_p, {}, repositorio_global.get_verbos_dialogo(), audit=aud)
+    parser._preparar_alias_personajes()
+
+    texto_test = (
+        "⟦H:elena⟧ —No hay salida —susurró Elena mirando el sello.\n\n"
+        '⟦P:elena|⟦FX:escala-grito+fx-terror+fx-veneno|¡Oh, no, es una serpiente!⟧ Esto es "crítico".⟧\n\n'
+        "Elena observó la grieta de obsidiana y descubrió horrorizada que aquel enemigo sabía <em>volar</em> sobre la muralla.\n\n"
+        "<em>¿Acaso podré sobrevivir a esta emboscada?</em>"
+    )
+    elems = parser.parsear_capitulo(texto_test, es_tier_gemini=True)
+    for elem in elems:
+        meta = elem.metadata if isinstance(elem.metadata, dict) else {}
+        audit_box = meta.get("_audit", {})
+        if "serpiente" in (elem.contenido_html or ""):
+            assert 'class="fx-dinamico escala-grito fx-terror"' in elem.contenido_html
+            assert 'class="fx-veneno"' in elem.contenido_html
+            assert "class=«" not in elem.contenido_html
+            assert "«crítico»" in elem.contenido_html
+        if "sabía" in (elem.contenido_raw or ""):
+            assert "thought-badge" not in elem.contenido_html
+            assert meta.get("pensador_id") is None
+            assert audit_box.get("pensador_id_final") is None
+            assert audit_box.get("origen_atribucion") == OrigenAtribucion.SIN_ATRIBUIR
+        if "sobrevivir" in (elem.contenido_raw or ""):
+            assert audit_box.get("pensador_id_final") == "elena"
+            assert audit_box.get("origen_atribucion") == OrigenAtribucion.SOLILOQUIO_POV

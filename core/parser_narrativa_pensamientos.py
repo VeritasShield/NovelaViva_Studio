@@ -12,7 +12,10 @@ from core.parser_modelos import (
     PATRON_MODIFICADOR_INTERNO_TEXTO, PATRON_PENSAMIENTO_PUNTUADO, PATRON_SALIDA_SALA,
     PATRON_VERBOS_ACCION_NARRATIVA, PATRON_VOCAL_RESCUE, detectar_clase_elemental_escritura
 )
-from core.parser_pensamiento_cierre import deduplicar_em_eco_p_tag, detectar_cita_efimera_sola, evaluar_corte_escena_tras_pensamiento, procesar_cierre_penso_dual
+from core.parser_pensamiento_cierre import (
+    deduplicar_em_eco_p_tag, detectar_cita_efimera_sola, es_enfasis_lexico_breve,
+    evaluar_corte_escena_tras_pensamiento, normalizar_comillas_texto_p, procesar_cierre_penso_dual,
+)
 from core.parser_sincronizador_pov import SincronizadorCognitivoPOV
 
 logger = logging.getLogger("NovelaViva.ParserNarrativaPensamientos")
@@ -42,7 +45,7 @@ class ProcesadorNarrativaPensamientos:
             if texto_p.startswith("<em>") and texto_p.endswith("</em>"):
                 texto_p = texto_p[4:-5].strip()
             texto_p = re.sub(r'<em>([^<]+)</em>', r'«\1»', texto_p)
-            texto_p = re.sub(r'["“]([^"”]+)["”]', r'«\1»', texto_p)
+            texto_p = normalizar_comillas_texto_p(texto_p)
             pid = self.ctx.resolver_entidad_por_nombre_o_fuzzy(autor_raw) or (autor_raw.lower() if autor_raw.lower() in self.ctx.db_personajes else None)
             p_tag_resuelto = pid
             incap = getattr(self.ctx, "personajes_incapacitados_escena", set())
@@ -214,7 +217,8 @@ class ProcesadorNarrativaPensamientos:
             estado.total_parrafos_emitidos += 1
 
         # Anti-Saturación de Insignias de Pensamiento
-        if "<em>" in parrafo_em and pensador_parrafo:
+        es_enfasis = es_enfasis_lexico_breve(parrafo_em, p_tag_raw)
+        if "<em>" in parrafo_em and pensador_parrafo and not es_enfasis:
             incap = getattr(self.ctx, "personajes_incapacitados_escena", set())
             if pensador_parrafo in incap:
                 interlocs = getattr(self.ctx.dialogo_nlp, "interlocutores_activos", [])
@@ -222,10 +226,8 @@ class ProcesadorNarrativaPensamientos:
             es_distinto = (pensador_parrafo != self.ctx.ultimo_pensador_id)
             linea_sin_em = re.sub(r'<em>.*?</em>', '', parrafo_em).strip()
             tiene_atrib = bool(re.search(r'\b(pens[oó]|pensaba|reflexion[oó]|medit[oó]|se dijo|murmur[oó] para s[íi])\b', linea_sin_em, re.IGNORECASE))
-            spans_em = re.findall(r'<em>(.*?)</em>', parrafo_em)
-            es_enfasis = bool(spans_em and all(len(re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', s)) <= 2 and not s.strip().startswith(('«', '"', '“', '¡', '¿')) and (not s.strip() or s.strip()[0].islower()) for s in spans_em) and not parrafo_em.strip().startswith("<em>"))
 
-            if not es_enfasis and not tiene_atrib and es_distinto and "thought-badge" not in parrafo_em:
+            if not tiene_atrib and es_distinto and "thought-badge" not in parrafo_em:
                 badge_p = self.ctx.generar_badge_pensamiento(pensador_parrafo)
                 parrafo_em = re.sub(r'<em>', f'{badge_p} <em>', parrafo_em, count=1)
                 self.ctx.ultimo_pensador_id = pensador_parrafo
@@ -243,7 +245,7 @@ class ProcesadorNarrativaPensamientos:
 
         patron_accion_tras = re.compile(rf'(</em>)\s+([¡¿]?[A-ZÁÉÍÓÚ][^<>\n]*)$') if m_antes else re.compile(rf'(</em>)\s+([¡¿]?[A-ZÁÉÍÓÚ][^<>\n]*?(?:\b(?i:{PATRON_VERBOS_ACCION_NARRATIVA})\b[^<>\n]*|:\s*$))$')
         m_split = patron_accion_tras.search(parrafo_em)
-        if m_split:
+        if m_split and not es_enfasis:
             txt_tras = parrafo_em[m_split.start(2):].strip()
             if not re.match(r'^(?:mientras|aunque|cuando|donde|antes\s+de|despu[eé]s\s+de|al\s+\w+(?:ar|er|ir))\b', txt_tras, re.IGNORECASE) and len(txt_tras.split()) >= 2:
                 p_pens = parrafo_em[:m_split.start(2)].strip()
@@ -278,10 +280,11 @@ class ProcesadorNarrativaPensamientos:
                 estado.ultimo_parrafo_narrativo = linea
                 return idx + 1
 
-        elem_narr = ElementoTexto(tipo="parrafo", contenido_raw=linea, contenido_html=f'<p>{parrafo_em}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo if "<em>" in parrafo_em else None})
+        es_pens = ("<em>" in parrafo_em) and not es_enfasis
+        elem_narr = ElementoTexto(tipo="parrafo", contenido_raw=linea, contenido_html=f'<p>{parrafo_em}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo if es_pens else None})
         if aud_on:
-            origen_p = OrigenAtribucion.GEMINI_TAG if p_tag_resuelto else (OrigenAtribucion.SOLILOQUIO_POV if ("<em>" in parrafo_em and pensador_parrafo) else OrigenAtribucion.SIN_ATRIBUIR)
-            marcar_audit_elem(elem_narr, audit=aud, tipo_inicial="parrafo", pov_antes=pov_antes, pov_despues=self.ctx.pov_actual_id, gemini_tag_raw=p_tag_raw, gemini_tag_resuelto=p_tag_resuelto, pensador_id_final=pensador_parrafo if "<em>" in parrafo_em else None, origen_atribucion=origen_p, interlocutores_activos=tuple(self.ctx.dialogo_nlp.interlocutores_activos))
+            origen_p = OrigenAtribucion.GEMINI_TAG if p_tag_resuelto else (OrigenAtribucion.SOLILOQUIO_POV if (es_pens and pensador_parrafo) else OrigenAtribucion.SIN_ATRIBUIR)
+            marcar_audit_elem(elem_narr, audit=aud, tipo_inicial="parrafo", pov_antes=pov_antes, pov_despues=self.ctx.pov_actual_id, gemini_tag_raw=p_tag_raw, gemini_tag_resuelto=p_tag_resuelto, pensador_id_final=pensador_parrafo if es_pens else None, origen_atribucion=origen_p, interlocutores_activos=tuple(self.ctx.dialogo_nlp.interlocutores_activos))
         elementos.append(elem_narr)
         self.ctx.ultimo_elemento_narrativo = elem_narr
         estado.total_parrafos_emitidos += 1

@@ -11,8 +11,10 @@ from core.ia_gemini_config import (
     MAX_VINETAS_DEFECTO,
     PREAMBULO_EDITORIAL_DEFECTO,
     PROMPT_SCHEMA_VERSION,
-    REGLA_ENTIDADES_UNIFICADAS,
-    REGLAS_MARCADORES_TRADUCCION,
+    REGLA_BLOQUE_1_CONTINUACION,
+    REGLA_BLOQUE_2_VOCES,
+    REGLA_BLOQUE_3_DIRECCION,
+    REGLA_ENTIDAD_TEXTO,
     construir_payload_traduccion,
 )
 
@@ -28,7 +30,7 @@ _RE_LINEA_LEGACY_DUPLICADA = re.compile(
     r'^\s*(?:\d+\.\s*)?(?:DI[ÁA]LOGOS\s+Y\s+ATRIBUCI[ÓO]N\b|NOTAS\s+DEL\s+EDITOR\b|FIDELIDAD\s+ESTRUCTURAL\b)[^\n]*$',
     re.IGNORECASE,
 )
-_RE_REGLAS_CABECERA = re.compile(r'^\s*REGLAS\s+OBLIGATORIAS\s+DE\s+SALIDA\s*:\s*$', re.IGNORECASE)
+_RE_REGLAS_CABECERA = re.compile(r'^\s*(?:REGLAS\s+OBLIGATORIAS\s+DE\s+SALIDA|BLOQUE\s+1\s*—\s*FIDELIDAD\s+Y\s+ESTRUCTURA)\s*:\s*$', re.IGNORECASE)
 
 
 def _limpiar_texto_breve(texto: Any, max_chars: int = 60) -> str:
@@ -112,34 +114,61 @@ def construir_system_instruction_traduccion(
     incluir_entidades_unificadas: bool = False,
     max_vinetas_svg: Optional[int] = None,
 ) -> str:
-    """Consolida instrucciones editoriales, reglas dinámicas de viñetas/notas y catálogo FX compacto."""
+    """Consolida instrucciones editoriales en 3 bloques numerados sin duplicidad ni saltos."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
     base = sanitizar_template_prompt_traduccion(tpl) or PREAMBULO_EDITORIAL_DEFECTO
-    reglas = REGLAS_MARCADORES_TRADUCCION
+    base = re.sub(
+        r'(?im)^\s*REGLAS\s+OBLIGATORIAS\s+DE\s+SALIDA\s*:',
+        'BLOQUE 1 — FIDELIDAD Y ESTRUCTURA:',
+        base,
+        count=1,
+    )
+    if "BLOQUE 1 — FIDELIDAD Y ESTRUCTURA:" not in base:
+        base = f"{base}\nBLOQUE 1 — FIDELIDAD Y ESTRUCTURA:"
+    num_base = len(re.findall(r'(?m)^\s*\d+\.\s+', base))
+    n = num_base
+
+    bloque1 = list(REGLA_BLOQUE_1_CONTINUACION)
     if max_vinetas_svg is not None and int(max_vinetas_svg) > 0:
         limite_v = max(1, int(max_vinetas_svg))
-        regla_6 = (
-            f'6. FIDELIDAD ESTRUCTURAL Y VIÑETAS SVG CONTEXTUALES (ACTIVAS): Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. '
+        bloque1[-1] = (
+            f'FIDELIDAD ESTRUCTURAL Y VIÑETAS SVG CONTEXTUALES (ACTIVAS): Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. '
             f'Si la escena ofrece un momento visual icónico o atmósfera clave, incluye activamente de 1 a {limite_v} viñeta(s) vectorial(es) limpia(s) solo-imagen en su propia línea con '
             f'`⟦VINETA_SVG: <svg viewBox="0 0 320 180">...</svg>⟧` (SOLO geometría y gradientes `path`/`circle`/`ellipse`/`rect`/`line`/`polygon`/`defs`/`linearGradient`/`radialGradient`; PROHIBIDO `<text>`, `<script>`, `<style>`, `on*`, títulos o `<figcaption>`).'
         )
-        reglas = re.sub(r'(?m)^6\. FIDELIDAD ESTRUCTURAL.*$', regla_6, reglas, count=1)
+
+    bloque2 = list(REGLA_BLOQUE_2_VOCES)
+    if incluir_entidades_unificadas:
+        bloque2.append(REGLA_ENTIDAD_TEXTO)
+
+    bloque3 = list(REGLA_BLOQUE_3_DIRECCION)
     if max_notas_editor is not None:
         limite = max(0, int(max_notas_editor))
         if limite == 0:
-            regla_8 = '8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
+            bloque3[-1] = 'NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
         else:
-            regla_8 = (
-                f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) (incluye activamente de 1 a {limite}) de comentario editorial cómplice o irónico '
-                '(`<div class="editor-note">...</div>`), abriendo con emojis variados (ej. 🍿, 💀, 🕵️‍♂️) y tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
+            bloque3[-1] = (
+                f'NOTAS DE EDITOR: Máximo {limite} nota(s) (incluye activamente de 1 a {limite}) de comentario editorial cómplice o irónico '
+                'con formato `<div class="editor-note"><strong>[🍿] Nota del Editor:</strong> ...</div>`, variando el emoji de apertura (ej. 🍿, 💀, 🕵️‍♂️) y tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
             )
-        reglas = re.sub(r'(?m)^8\. NOTAS DE EDITOR:.*$', regla_8, reglas, count=1)
-    if incluir_entidades_unificadas:
-        reglas = f"{reglas.rstrip()}\n{REGLA_ENTIDADES_UNIFICADAS}"
-    instruccion = f"{base}\n\n{reglas}".strip() if base else reglas.strip()
+
+    lineas_reglas: List[str] = []
+    for r in bloque1:
+        n += 1
+        lineas_reglas.append(f"{n}. {r}")
+    lineas_reglas.append("BLOQUE 2 — VOCES Y PERSONAJES:")
+    for r in bloque2:
+        n += 1
+        lineas_reglas.append(f"{n}. {r}")
+    lineas_reglas.append("BLOQUE 3 — DIRECCIÓN EDITORIAL VIVA:")
+    for r in bloque3:
+        n += 1
+        lineas_reglas.append(f"{n}. {r}")
+
+    instruccion = f"{base.rstrip()}\n" + "\n".join(lineas_reglas)
     if catalogo_fx_texto and catalogo_fx_texto.strip():
         instruccion = f"{instruccion}\n\n[FX ACTIVOS]:\n{catalogo_fx_texto.strip()}"
-    return instruccion
+    return instruccion.strip()
 
 
 def proteger_separadores_escena(texto: str) -> str:

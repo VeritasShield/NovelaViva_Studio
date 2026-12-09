@@ -242,9 +242,9 @@ class TestGeminiLoggingAndEpicRevelation(unittest.TestCase):
         self.assertIn(".fx-locura", css_content)
         self.assertIn("@keyframes onda-expansiva", css_content)
 
-        # Escudo de diálogo: asegura que .escala-grito dentro de p.linea-dialogo se mantenga inline y sin margen
+        # Escudo de diálogo: asegura que .escala-grito dentro de p.linea-dialogo se mantenga inline-block y sin margen vertical
         shield_regex = re.compile(
-            r'p\.linea-dialogo\s+\.escala-grito[^{]*\{\s*display:\s*inline\s*!important;\s*margin:\s*0\s*!important;',
+            r'p\.linea-dialogo\s+\.escala-grito[^{]*\{\s*display:\s*inline-block;\s*max-width:\s*100%;\s*margin:\s*0\s*!important;',
             re.MULTILINE
         )
         self.assertTrue(bool(shield_regex.search(css_content)), "El escudo de regresión para diálogos debe estar en estilos_base.css")

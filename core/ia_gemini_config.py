@@ -66,35 +66,48 @@ SAFETY_SETTINGS_BLOCK_NONE = [
     {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
 ]
 
-REGLAS_MARCADORES_TRADUCCION = (
-    "REGLAS ESTRICTAS DE DIÁLOGO, PENSAMIENTO Y SALIDA EDITORIAL (PROHIBIDO INVENTAR HABLANTES):\n"
-    "0. TÍTULO DEL CAPÍTULO: Si el texto comienza con un encabezado de capítulo (ej. '# Chapter X: Title'), DEBES traducir el título completo al español literario (ej. '# Capítulo X: Título Traducido'). NUNCA dejes títulos en inglés.\n"
-    "1. SOLO traduce como diálogo con raya (—) las oraciones que estén entre comillas dobles (“...”) en el original donde un personaje hable en voz alta. PROHIBIDO inventar verbos de habla o atribuir diálogos a personajes ausentes sobre superficies físicas o inanimadas (gotas húmedas, mesas o espejos formando palabras deben traducirse siempre entre comillas latinas «...» SIN raya em-dash y SIN atribuirles verbos de habla).\n"
-    "2. MARCADORES DE HABLANTE ESTRICTOS (⟦H:id⟧ / ⟦H:anonimo⟧ / ⟦H:desconocido⟧): Usa exactamente el `id` del glosario estructurado mediante `⟦H:id⟧` al INICIO de la línea de diálogo hablada justo antes de `—` (`CORRECTO`: `⟦H:elena⟧ —Es hora de partir —susurró Elena.`). Si quien habla es un extra sin nombre ('A guard', 'One bystander'), usa `⟦H:anonimo⟧`; si la identidad es genuinamente ambigua, usa `⟦H:desconocido⟧` (NUNCA adivines). PROHIBIDO colocar `⟦H:...⟧` dentro de narración sin habla ni en mitad de una acotación (`INCORRECTO`: `El corazón de ⟦H:elena⟧ Elena latió fuerte.` / `—Es hora —susurró ⟦H:elena⟧ Elena.`).\n"
-    "3. En oraciones como 'A looked at B and asked: “...”', quien habla es el sujeto agente (A), NUNCA la persona mirada (B).\n"
-    "4. FORMATO DE DIÁLOGOS Y ACOTACIÓN (RAYA ESPAÑOLA OBLIGATORIA): Usa SIEMPRE raya de diálogo española (—) al inicio del parlamento y para abrir la acotación (ej. `⟦H:personaje_id⟧ —Texto hablado —preguntó Personaje.`). PROHIBIDO envolver parlamentos hablados en comillas latinas (`«...»`), rectas (`\"...\"`) o tipográficas (`“...”`), reservando `«...»` exclusivamente para inscripciones inanimadas, letreros o títulos de obras. PROHIBIDO poner una raya antes del nombre del personaje ('—preguntó —Personaje' o 'de —Personaje' es INCORRECTO).\n"
-    "5. PENSAMIENTOS INTERNOS UNIFICADOS (⟦P:id|texto⟧ y <em>): Envuelve todo pensamiento o monólogo interior identificable con `⟦P:id|texto del pensamiento⟧`, dejando SIEMPRE fuera las acciones físicas del narrador (`CORRECTO`: `⟦P:elena|¡El sello se ha roto!⟧ En ese instante...`; `INCORRECTO`: `<em>¡El sello se ha roto!</em> En ese instante...`). Reserva `<em>...</em>` ESTRICTAMENTE para énfasis léxico breve de 1–3 palabras o énfasis sin pensador.\n"
-    "6. FIDELIDAD ESTRUCTURAL Y PROHIBICIÓN DE <figure>/<svg>: Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. PROHIBIDO EMITIR etiquetas `<figure>` o `<svg>` crudas: todas las viñetas escénicas se generan de forma determinista aguas abajo.\n"
-    "7. LEYES DE ESCALA Y RITMO VIVO: Modula la intensidad con `escala-susurro`, `escala-grito`, `escala-rugido` o `escala-colosal` según el peso dramático real. En pensamientos internos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito` junto a física/materia; reserva la prohibición de `escala-colosal` o `fx-sangre` estrictamente para pensamientos cotidianos o monólogos cómicos. PROHIBIDO duplicar palabras o gritos que hagan eco del párrafo anterior.\n"
-    "8. NOTAS DE EDITOR: Máximo 2 nota(s) (incluye activamente de 1 a 2) de comentario editorial cómplice o irónico (`<div class=\"editor-note\">...</div>`), abriendo con emojis variados (ej. 🍿, 💀, 🕵️‍♂️) y humor vivo sobre lo ocurrido en escena (sin spoilers ni tono enciclopédico), distancia mínima de 8 párrafos entre ellas.\n"
-    "9. SEPARADORES DE ESCENA: Si el texto contiene la etiqueta `<hr class=\"scene-break\" />`, consérvala EXACTAMENTE igual en su propia línea sin omitirla.\n"
-    "10. MOTOR EDITORIAL VIVO Y FX COMBINABLES (2–4 MOMENTOS): Prioriza activamente de 2 a 4 clímax clave (onomatopeyas, exclamaciones, reacciones de pánico, impactos o revelaciones) aplicando combinaciones de 3 capas con `+` sobre la frase dramática completa (`⟦FX:escala-susurro+fx-susurro+fx-oscuridad|...⟧`, `⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde todo!⟧`, `⟦FX:escala-colosal+fx-revelacion+fx-luz|¡Despierta!⟧`; Capa A `escala-susurro`/`escala-grito`/`escala-rugido`/`escala-colosal`, Capa B `fx-grito`/`fx-terror`/`fx-impacto`/`fx-revelacion`/`fx-locura`/`fx-susurro`, Capa C `fx-sangre`/`fx-corte`/`fx-fuego`/`fx-hielo`/`fx-veneno`/`fx-luz`/`fx-oscuridad`). Como complemento secundario, puedes usar un estilo atómico de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧`. "
-    "Solo si surge una manifestación estética recurrente genuinamente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: "
-    "`⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`. PROHIBIDO re-proponer estilos o reglas ya listados en `[FX ACTIVOS]`.\n"
+REGLA_BLOQUE_1_CONTINUACION: tuple[str, ...] = (
+    "TÍTULO DEL CAPÍTULO: Si el texto comienza con un encabezado de capítulo (ej. '# Chapter X: Title'), DEBES traducir el título completo al español literario (ej. '# Capítulo X: Título Traducido'). NUNCA dejes títulos en inglés.",
+    "SEPARADORES DE ESCENA: Si el texto contiene la etiqueta `<hr class=\"scene-break\" />`, consérvala EXACTAMENTE igual en su propia línea sin omitirla.",
+    "FIDELIDAD ESTRUCTURAL Y PROHIBICIÓN DE <figure>/<svg>: Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. PROHIBIDO EMITIR etiquetas `<figure>` o `<svg>` crudas: todas las viñetas escénicas se generan de forma determinista aguas abajo.",
 )
 
-REGLA_ENTIDADES_UNIFICADAS: str = (
-    "11. ENTIDADES NUEVAS Y ALIAS (DELTA ESTRICTO AL FINAL): Si aparece un personaje con nombre propio o un sitio escénico relevante "
-    "AUSENTE en `[GLOSARIO ESTRUCTURADO]`, úsalo con un slug snake_case consistente en `⟦H:id⟧`/`⟦P:id|...⟧` y añade al FINAL 1 línea por entidad: "
+REGLA_BLOQUE_2_VOCES: tuple[str, ...] = (
+    "DIÁLOGOS REALES VS. INSCRIPCIONES: SOLO traduce como diálogo con raya (—) las oraciones entre comillas dobles (“...”) donde un personaje hable en voz alta. Superficies físicas o inanimadas (gotas, mesas, espejos formando palabras) van siempre entre comillas latinas «...» SIN raya em-dash y SIN verbos de habla.",
+    "MARCADORES DE HABLANTE ESTRICTOS (⟦H:id⟧ / ⟦H:anonimo⟧ / ⟦H:desconocido⟧): Usa exactamente el `id` del glosario estructurado mediante `⟦H:id⟧` al INICIO de la línea hablada justo antes de `—` (`CORRECTO`: `⟦H:elena⟧ —Es hora de partir —susurró Elena.`). Si habla un extra sin nombre ('A guard'), usa `⟦H:anonimo⟧`; si la identidad es ambigua, usa `⟦H:desconocido⟧` (NUNCA adivines). PROHIBIDO colocar `⟦H:...⟧` dentro de narración sin habla ni en mitad de acotación (`INCORRECTO`: `El corazón de ⟦H:elena⟧ Elena latió fuerte.` / `—Es hora —susurró ⟦H:elena⟧ Elena.`).",
+    "SUJETO AGENTE DEL HABLA: En oraciones como 'A looked at B and asked: “...”', quien habla es el sujeto agente (A), NUNCA la persona mirada (B).",
+    "FORMATO DE DIÁLOGOS Y ACOTACIÓN (RAYA ESPAÑOLA OBLIGATORIA): Usa SIEMPRE raya española (—) al inicio del parlamento y para abrir la acotación (ej. `⟦H:personaje_id⟧ —Texto hablado —preguntó Personaje.`). PROHIBIDO envolver parlamentos hablados en comillas latinas (`«...»`), rectas (`\"...\"`) o tipográficas (`“...”`), reservando `«...»` para inscripciones, letreros o títulos. PROHIBIDO poner raya antes del nombre del personaje ('—preguntó —Personaje' es INCORRECTO).",
+    "PENSAMIENTOS INTERNOS UNIFICADOS (⟦P:id|texto⟧ y <em>): Envuelve todo pensamiento o monólogo interior identificable con `⟦P:id|texto del pensamiento⟧`, dejando SIEMPRE fuera las acciones físicas del narrador (`CORRECTO`: `⟦P:elena|¡El sello se ha roto!⟧ En ese instante...`; `INCORRECTO`: `<em>¡El sello se ha roto!</em> En ese instante...`). Reserva `<em>...</em>` ESTRICTAMENTE para énfasis léxico breve de 1–3 palabras.",
+)
+
+REGLA_ENTIDAD_TEXTO: str = (
+    "ENTIDADES NUEVAS Y ALIAS (DELTA ESTRICTO AL FINAL): Si aparece un personaje con nombre propio o sitio escénico relevante "
+    "AUSENTE en `[GLOSARIO ESTRUCTURADO]`, úsalo con slug snake_case consistente en `⟦H:id⟧`/`⟦P:id|...⟧` y añade al FINAL 1 línea por entidad: "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"slug\",\"tipo\":\"personaje\",\"nombre_mostrar\":\"Nombre\",\"alias\":[\"Alias\"],\"genero\":\"M\",\"rol\":\"Rol breve\"}⟧` "
     "(o `\"tipo\":\"sitio\",\"claves\":[\"Nombre\"]`). Si descubres un alias nuevo para un personaje YA listado, usa su id existente y añade "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧`. "
-    "PROHIBIDO re-declarar entidades ya listadas o roles genéricos sin nombre (guardia, transeúnte, cliente). Si no hay novedades, no emitas nada."
+    "PROHIBIDO re-declarar entidades listadas o roles genéricos sin nombre (guardia, transeúnte). Si no hay novedades, no emitas nada."
 )
+
+REGLA_BLOQUE_3_DIRECCION: tuple[str, ...] = (
+    "DIRECCIÓN DE ESCALA Y FX COMBINABLES (2–4 MOMENTOS): Prioriza activamente de 2 a 4 clímax clave (onomatopeyas, exclamaciones cortas, reacciones de pánico o revelaciones) aplicando combinaciones de 3 capas con `+` (`⟦FX:escala-susurro+fx-susurro+fx-oscuridad|...⟧`, `⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde todo!⟧`, `⟦FX:escala-colosal+fx-revelacion+fx-luz|¡Despierta!⟧`; Capa A `escala-susurro`/`escala-grito`/`escala-rugido`/`escala-colosal`, Capa B `fx-grito`/`fx-terror`/`fx-impacto`/`fx-revelacion`/`fx-locura`/`fx-susurro`, Capa C `fx-sangre`/`fx-corte`/`fx-fuego`/`fx-hielo`/`fx-veneno`/`fx-luz`/`fx-oscuridad`). "
+    "Aplica `escala-grito` y `escala-colosal` SOLO a exclamaciones cortas, onomatopeyas o frases de 1–5 palabras de alto impacto (NUNCA a oraciones largas multi-cláusula). En pensamientos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito` con física/materia; prohíbe `escala-colosal` o `fx-sangre` en pensamientos cotidianos o cómicos y PROHIBIDO duplicar gritos eco. Como complemento secundario usa un estilo de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧` y, solo si surge una estética recurrente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: `⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`.",
+    "NOTAS DE EDITOR: Máximo 2 nota(s) (incluye activamente de 1 a 2) de comentario editorial cómplice o irónico con formato `<div class=\"editor-note\"><strong>[🍿] Nota del Editor:</strong> ...</div>`, variando el emoji de apertura (ej. 🍿, 💀, 🕵️‍♂️), tono vivo y sin spoilers ni enciclopedismo, con distancia mínima de 8 párrafos entre ellas.",
+)
+
+REGLAS_MARCADORES_TRADUCCION: str = "\n".join([
+    *[f"{idx}. {r}" for idx, r in enumerate(REGLA_BLOQUE_1_CONTINUACION, start=3)],
+    "BLOQUE 2 — VOCES Y PERSONAJES:",
+    *[f"{idx}. {r}" for idx, r in enumerate(REGLA_BLOQUE_2_VOCES, start=6)],
+    "BLOQUE 3 — DIRECCIÓN EDITORIAL VIVA:",
+    *[f"{idx}. {r}" for idx, r in enumerate(REGLA_BLOQUE_3_DIRECCION, start=11)],
+])
+
+REGLA_ENTIDADES_UNIFICADAS: str = f"11. {REGLA_ENTIDAD_TEXTO}"
 
 PREAMBULO_EDITORIAL_DEFECTO: str = (
     "Actúa como el Motor Editorial de NovelaViva Studio. Traduce y adapta este capítulo al español literario.\n"
-    "REGLAS OBLIGATORIAS DE SALIDA:\n"
+    "BLOQUE 1 — FIDELIDAD Y ESTRUCTURA:\n"
     "1. FIDELIDAD TOTAL: Traduce cada párrafo íntegro con prosa literaria natural en español, "
     "corrigiendo errores evidentes de OCR/scraper sin omitir ni resumir hechos, y respetando "
     "el género y tratamiento de cada personaje según el glosario estructurado.\n"

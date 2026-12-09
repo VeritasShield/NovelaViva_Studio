@@ -147,7 +147,8 @@ def test_03_system_instruction_clean_no_segun_dot_no_dups_and_schema_2_1() -> No
     assert sys_txt.count("NOTAS DE EDITOR:") == 1
     assert "1. FIDELIDAD TOTAL:" in sys_txt
     assert "2. CAJAS DE SISTEMA (.special-box):" in sys_txt
-    assert "3." not in sys_txt.split("REGLAS ESTRICTAS DE DIÁLOGO")[0]
+    assert sys_txt.count("\n1. ") == 1 and sys_txt.count("\n2. ") == 1
+    assert "3." not in sys_txt.split("3. TÍTULO DEL CAPÍTULO:")[0]
     assert "`CORRECTO`: `⟦H:elena⟧ —Es hora de partir —susurró Elena.`" in sys_txt
     assert "`INCORRECTO`: `El corazón de ⟦H:elena⟧ Elena latió fuerte." in sys_txt
     assert "`CORRECTO`: `⟦P:elena|¡El sello se ha roto!⟧" in sys_txt

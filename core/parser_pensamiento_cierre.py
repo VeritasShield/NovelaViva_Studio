@@ -171,3 +171,38 @@ def procesar_cierre_penso_dual(
     else:
         estado.ultimo_parrafo_narrativo = linea
     return idx + 1
+
+
+def normalizar_comillas_texto_p(texto_p: str) -> str:
+    """Convierte comillas rectas/tipográficas a «...» solo en prosa fuera de etiquetas HTML (<...>)."""
+    if not texto_p or ('"' not in texto_p and '“' not in texto_p and '”' not in texto_p):
+        return texto_p
+    partes = re.split(r'(<[^>]+>)', texto_p)
+    for i in range(0, len(partes), 2):
+        if partes[i]:
+            partes[i] = re.sub(r'["“]([^"”]+)["”]', r'«\1»', partes[i])
+    return "".join(partes)
+
+
+def es_enfasis_lexico_breve(parrafo_em: str, p_tag_raw: Optional[str] = None) -> bool:
+    """Detecta énfasis léxico breve (1–3 palabras) incrustado en prosa narrativa para evitar falsos soliloquio_pov."""
+    if p_tag_raw or "thought-badge" in parrafo_em or "<em>" not in parrafo_em:
+        return False
+    if parrafo_em.strip().startswith("<em>"):
+        return False
+    fuera = re.sub(r'<[^>]+>', ' ', re.sub(r'<em>[\s\S]*?</em>', '', parrafo_em)).strip()
+    if len(re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', fuera)) < 4:
+        return False
+    spans_em = re.findall(r'<em>([\s\S]*?)</em>', parrafo_em)
+    if not spans_em:
+        return False
+    for raw_em in spans_em:
+        s_limp = re.sub(r'<[^>]+>', '', raw_em).strip()
+        palabras = re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', s_limp)
+        if not (1 <= len(palabras) <= 3):
+            return False
+        if s_limp.startswith(('«', '"', '“', '¡', '¿')) or any(c in s_limp for c in ('?', '!', '¿', '¡')):
+            return False
+        if not (s_limp[0].islower() or not s_limp.endswith(('.', '…'))):
+            return False
+    return True

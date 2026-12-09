@@ -3,7 +3,8 @@
    ========================================================================== */
 
 .fx-grito {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   position: relative;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
@@ -30,7 +31,8 @@
 }
 
 .fx-terror {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   position: relative;
   vertical-align: baseline;
   -webkit-box-decoration-break: clone;
