@@ -5,7 +5,9 @@ Previene ataques de Path Traversal, creación espuria de directorios y lecturas 
 
 from pathlib import Path
 import re
+import time
 from typing import Dict, FrozenSet, Optional
+import unicodedata
 
 EXTENSIONES_IMAGEN_PERMITIDAS: FrozenSet[str] = frozenset({".webp", ".png", ".jpg", ".jpeg"})
 
@@ -36,6 +38,20 @@ def sanitizar_slug(slug: str) -> str:
     if not _PATRON_SLUG.match(limpio):
         raise RutaInseguraError(f"Formato de slug de novela inválido: '{slug}'")
     return limpio
+
+
+def generar_slug_novela(titulo: str) -> str:
+    """Genera un slug ASCII seguro transliterando diacríticos (ñ->n, ó->o) dentro de _PATRON_SLUG."""
+    normalizado = unicodedata.normalize("NFKD", (titulo or "").strip().lower())
+    solo_ascii = normalizado.encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[\s-]+", "_", solo_ascii)
+    slug = re.sub(r"[^a-z0-9_]", "", slug)
+    slug = re.sub(r"_+", "_", slug).strip("_")
+    if len(slug) > 80:
+        slug = slug[:80].rstrip("_")
+    if not slug or not _PATRON_SLUG.match(slug):
+        return f"novela_{int(time.time())}"
+    return slug
 
 
 def sanitizar_identificador_entidad(entity_id: str) -> str:

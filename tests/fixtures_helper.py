@@ -12,6 +12,8 @@ from typing import Any, Dict, Optional, Tuple
 
 import pytest
 
+from core.ia_gemini_config import asegurar_prompts_defecto_config
+
 
 def crear_novela_sintetica_hunter(biblioteca_path: Path) -> Path:
     """Crea una novela sintética determinista compatible con tests históricos de sss_class_suicide_hunter."""
@@ -192,7 +194,9 @@ def crear_entorno_aislado(
         cfg_data = {"paths": {"global_db": "global_db", "biblioteca_novelas": "biblioteca_novelas"}, "ia": {"provider": "offline"}}
     if forzar_offline:
         cfg_data.setdefault("ia", {})["provider"] = "offline"
+    cfg_data.setdefault("ia", {})["modo_descubrimiento_entidades"] = "offline"
     cfg_data.setdefault("ia", {})["descubrimiento_entidades_solo_offline"] = True
+    asegurar_prompts_defecto_config(cfg_data)
     compilador_cfg = cfg_data.setdefault("compilador", {})
     compilador_cfg["permitir_vinetas_decorativas_genericas"] = False
     compilador_cfg["max_vinetas_por_capitulo"] = 4

@@ -20,6 +20,23 @@ _CONECTORES_EPITETO = frozenset({
 })
 _RE_VERBO_INQUIT_INICIO = re.compile(rf'^(?:{_VERBOS_INQUIT_EN})\b', re.IGNORECASE)
 _RE_NOMBRE_PROPIO_POST = re.compile(r'^([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b(.*)$')
+_VERBOS_HABLA_INLINE_PRE = (
+    rf'(?:{_VERBOS_INQUIT_EN}|called|cried|uttered|chanted|barked|hissed|snapped|'
+    r'blurted|stammered|breathed|gasped|repeated|read|wrote|typed|hollered|shrieked|retorted)'
+)
+_PARTICULAS_HABLA_EN = r'(?:out|back|up|off|in|down|away|aloud|loudly|softly|quietly)'
+_RE_VERBO_INQUIT_PRE_FIN = re.compile(
+    rf'\b{_VERBOS_HABLA_INLINE_PRE}(?:\s+{_PARTICULAS_HABLA_EN})?$',
+    re.IGNORECASE,
+)
+_RE_VERBO_HABLA_POST = re.compile(
+    rf'^{_VERBOS_HABLA_INLINE_PRE}(?:\s+{_PARTICULAS_HABLA_EN})?\b',
+    re.IGNORECASE,
+)
+_RE_PRONOMBRE_INQUIT_POST = re.compile(
+    rf'^(?:he|she|they|i|we|it)\s+{_VERBOS_HABLA_INLINE_PRE}(?:\s+{_PARTICULAS_HABLA_EN})?\b',
+    re.IGNORECASE,
+)
 
 
 def _es_epiteto_citado(contenido_cita: str, linea: str, ini: int, fin: int) -> bool:
@@ -50,6 +67,33 @@ def _es_epiteto_citado(contenido_cita: str, linea: str, ini: int, fin: int) -> b
             or any(post_seg.lower().startswith(w) for w in ('sigil', 'badge', 'emblem', 'was', 'is'))
         )
     return bool(m_post)
+
+
+def _es_termino_entrecomillado_inline(contenido_cita: str, linea: str, ini: int, fin: int) -> bool:
+    """Descarta términos en minúscula entrecomillados en medio de oración sin verbo de habla."""
+    if re.search(r'[.?!,;:]', contenido_cita):
+        return False
+    palabras = contenido_cita.split()
+    if not (1 <= len(palabras) <= 4):
+        return False
+    if not re.match(r"^[a-z][a-z'’-]*$", palabras[0]):
+        return False
+    if not all(re.match(r"^[a-zA-Z][a-zA-Z'’-]*$", tok) for tok in palabras):
+        return False
+
+    pre_txt = linea[:ini].rstrip()
+    if not pre_txt or not re.search(r'[A-Za-z0-9\-]$', pre_txt):
+        return False
+    if _RE_VERBO_INQUIT_PRE_FIN.search(pre_txt):
+        return False
+
+    post_seg = linea[fin:fin + 50].lstrip()
+    if _RE_VERBO_HABLA_POST.match(post_seg) or _RE_PRONOMBRE_INQUIT_POST.match(post_seg):
+        return False
+    m_post = _RE_NOMBRE_PROPIO_POST.match(post_seg)
+    if m_post and _RE_VERBO_HABLA_POST.match(m_post.group(2).lstrip()):
+        return False
+    return True
 
 
 @dataclass
@@ -91,7 +135,7 @@ def extraer_blueprint_origen(
             contenido_cita = m.group(1).strip()
             if not contenido_cita:
                 continue
-            if _es_epiteto_citado(contenido_cita, l, m.start(), m.end()):
+            if _es_epiteto_citado(contenido_cita, l, m.start(), m.end()) or _es_termino_entrecomillado_inline(contenido_cita, l, m.start(), m.end()):
                 continue
             if contenido_cita in ('...', '…') and i == 0 and len(matches_citas) > 1:
                 continue

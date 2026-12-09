@@ -171,6 +171,10 @@
 
 .novela-genre-badge {
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
   font-size: 0.72rem;
@@ -180,6 +184,13 @@
   backdrop-filter: blur(6px);
   color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.form-hint {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  line-height: 1.35;
 }
 
 .novela-card-body {

@@ -9,6 +9,7 @@ export class SettingsModalController {
   constructor({ telemetry = null } = {}) {
     this.telemetry = telemetry;
     this.configIA = null;
+    this._prevProvider = "offline";
     this.modalConfigIA = document.getElementById("modal-config-ia");
     this.initEventListeners();
   }
@@ -23,7 +24,13 @@ export class SettingsModalController {
     document.getElementById("btn-probar-fallback")?.addEventListener("click", () => this.probarFallback());
 
     document.getElementById("select-ia-provider")?.addEventListener("change", (e) => {
-      this._actualizarVisibilidadGemini(e.target.value === "gemini");
+      const nextProv = e.target.value;
+      this._actualizarVisibilidadGemini(nextProv === "gemini");
+      const selModoDesc = document.getElementById("select-modo-descubrimiento");
+      if (this._prevProvider === "offline" && nextProv === "gemini" && selModoDesc?.value === "offline") {
+        selModoDesc.value = "unificado";
+      }
+      this._prevProvider = nextProv;
     });
   }
 
@@ -72,13 +79,14 @@ export class SettingsModalController {
       const keyStatus = document.getElementById("ia-key-status");
 
       if (selProv) selProv.value = data.provider || "gemini";
+      this._prevProvider = selProv ? selProv.value : (data.provider || "offline");
       this._sincronizarSelectModelos(selMod, data.available_models, data.model || "gemini-3.8-flash");
       if (inputFallback) {
         inputFallback.value = Array.isArray(data.fallback_models) ? data.fallback_models.join(", ") : "";
       }
       const selModoDesc = document.getElementById("select-modo-descubrimiento");
       if (selModoDesc) {
-        const modoAct = data.modo_descubrimiento_entidades || (data.descubrimiento_entidades_solo_offline !== false ? "offline" : "unificado");
+        const modoAct = data.modo_descubrimiento_entidades || (data.descubrimiento_entidades_solo_offline === true ? "offline" : "unificado");
         selModoDesc.value = modoAct;
       }
 

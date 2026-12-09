@@ -46,6 +46,8 @@
 .audit-modal-box {
   max-width: 1120px;
   width: 96vw;
+  min-height: min(640px, 85vh);
+  height: 90vh;
   max-height: 90vh;
 }
 
@@ -77,6 +79,7 @@
 
 .audit-banner-slot {
   padding: 0.6rem 1.5rem 0;
+  flex-shrink: 0;
 }
 
 .audit-banner {
@@ -110,10 +113,13 @@
 
 .audit-tabs {
   display: flex;
+  align-items: flex-end;
   gap: 0.35rem;
   padding: 0.65rem 1.5rem 0;
   border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
 }
 
 .audit-tab {
@@ -127,6 +133,7 @@
   font-size: var(--text-sm);
   font-family: var(--font-body);
   white-space: nowrap;
+  flex-shrink: 0;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
@@ -145,6 +152,11 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  min-height: 0;
+}
+
+.audit-body > * {
+  flex-shrink: 0;
 }
 
 .audit-meta-strip {
@@ -204,14 +216,28 @@
   padding: 0.75rem 0.9rem;
 }
 
+.audit-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
 .audit-details summary { cursor: pointer; font-size: var(--text-xs); color: var(--accent-light); font-family: var(--font-mono); }
 
 .audit-table-wrap {
   max-height: 46vh;
   overflow: auto;
+  flex-shrink: 0;
+  width: 100%;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-panel-dark);
+}
+
+.audit-table-wrap-flow {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
 }
 
 .audit-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
@@ -242,6 +268,7 @@
   padding: 0.85rem;
   max-height: 50vh;
   overflow: auto;
+  flex-shrink: 0;
   background: var(--bg-panel-dark);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -256,3 +283,19 @@
 .audit-footer-meta { font-size: var(--text-xs); color: var(--text-muted); font-family: var(--font-mono); }
 .audit-state-box { text-align: center; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.65rem; color: var(--text-muted); }
 .audit-list-plain { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--text-sm); color: var(--accent-amber-light); }
+
+@media (max-width: 768px) {
+  .audit-modal-box {
+    min-height: 0;
+    height: 94vh;
+    max-height: 94vh;
+  }
+  .audit-run-select {
+    min-width: 0;
+    flex: 1 1 180px;
+    max-width: 100%;
+  }
+  .audit-tabs {
+    padding: 0.5rem 1rem 0;
+  }
+}

@@ -16,6 +16,8 @@ from core.ia_gemini_config import (
     CATALOGO_MODELOS_GEMINI,
     MODELO_GEMINI_DEFECTO,
     MODOS_DESCUBRIMIENTO_VALIDOS,
+    asegurar_prompts_defecto_config,
+    construir_config_defecto,
     es_modelo_gemini_valido,
     extraer_claves_api,
     resolver_modo_descubrimiento_entidades,
@@ -162,6 +164,7 @@ def actualizar_configuracion_ia(
         def _mutar_cfg(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
             cfg = dict(raw) if isinstance(raw, dict) else dict(engine.config)
             ia = cfg.setdefault("ia", {})
+            prev_provider = str(ia.get("provider") or "offline").strip().lower()
             ia["provider"] = provider_normalizado
             gem = ia.setdefault("gemini", {"api_key_env": "GEMINI_API_KEY", "model": MODELO_GEMINI_DEFECTO})
             if modelo_solicitado:
@@ -178,9 +181,13 @@ def actualizar_configuracion_ia(
             elif datos.descubrimiento_entidades_solo_offline is not None:
                 ia["descubrimiento_entidades_solo_offline"] = datos.descubrimiento_entidades_solo_offline
                 ia["modo_descubrimiento_entidades"] = "offline" if datos.descubrimiento_entidades_solo_offline else "dos_llamadas"
+            elif prev_provider == "offline" and provider_normalizado == "gemini":
+                ia["modo_descubrimiento_entidades"] = "unificado"
+                ia["descubrimiento_entidades_solo_offline"] = False
+            asegurar_prompts_defecto_config(cfg)
             return cfg, True, cfg
 
-        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_cfg, default_factory=lambda: dict(engine.config))
+        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_cfg, default_factory=construir_config_defecto)
 
         engine.recargar_configuracion(config_data)
         cb = getattr(engine.gestor_ia, "circuit_breaker", None)
@@ -311,9 +318,10 @@ def actualizar_configuracion_compilador(
             comp["permitir_vinetas_decorativas_genericas"] = datos.permitir_vinetas_decorativas_genericas
             comp["max_vinetas_por_capitulo"] = datos.max_vinetas_por_capitulo
             comp["max_notas_editor_por_capitulo"] = datos.max_notas_editor_por_capitulo
+            asegurar_prompts_defecto_config(cfg)
             return cfg, True, cfg
 
-        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_comp, default_factory=lambda: dict(engine.config))
+        config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_comp, default_factory=construir_config_defecto)
         engine.recargar_configuracion(config_data)
 
         logger.info(

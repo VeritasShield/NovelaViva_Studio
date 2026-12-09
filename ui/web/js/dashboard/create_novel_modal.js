@@ -4,6 +4,23 @@
 
 import { mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
 
+const MAX_GENERO_LENGTH = 200;
+
+function normalizarGenerosCsv(valor) {
+  const vistos = new Set();
+  const limpios = [];
+  for (const parte of String(valor || "").split(",")) {
+    const limpio = parte.trim().replace(/\s+/g, " ");
+    if (!limpio) continue;
+    const clave = limpio.toLowerCase();
+    if (!vistos.has(clave)) {
+      vistos.add(clave);
+      limpios.push(limpio);
+    }
+  }
+  return limpios.length > 0 ? limpios.join(", ") : "Fantasía";
+}
+
 export class CreateNovelModal {
   constructor({ onCreated = null } = {}) {
     this.onCreated = onCreated;
@@ -44,12 +61,17 @@ export class CreateNovelModal {
 
   async crearNovela() {
     const titulo = document.getElementById("input-nueva-titulo")?.value.trim();
-    const genero = document.getElementById("input-nueva-genero")?.value.trim() || "Fantasía";
+    const generoRaw = document.getElementById("input-nueva-genero")?.value || "";
+    const genero = normalizarGenerosCsv(generoRaw);
     const autor = document.getElementById("input-nueva-autor")?.value.trim() || "Autor Desconocido";
     const estilo = document.getElementById("select-nueva-estilo")?.value || "holografico_oscuro";
 
     if (!titulo) {
       mostrarToast("El título de la novela es obligatorio.", "error");
+      return;
+    }
+    if (genero.length > MAX_GENERO_LENGTH) {
+      mostrarToast(`El campo Género Literario admite como máximo ${MAX_GENERO_LENGTH} caracteres.`, "error");
       return;
     }
 

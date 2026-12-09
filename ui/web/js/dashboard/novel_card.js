@@ -59,7 +59,7 @@ export function crearTarjetaNovela(nov, handlers = {}) {
     <div class="novela-card-banner">
       <img src="${portadaUrl}" data-fallback-src="${escapeHtml(fallbackSvgUrl)}" alt="Portada ${escapeHtml(nov.titulo)}" class="novela-cover-img">
       <div class="novela-banner-overlay">
-        <span class="novela-genre-badge">${escapeHtml(nov.genero)}</span>
+        <span class="novela-genre-badge" title="${escapeHtml(nov.genero)}">${escapeHtml(nov.genero)}</span>
       </div>
     </div>
     <div class="novela-card-body">

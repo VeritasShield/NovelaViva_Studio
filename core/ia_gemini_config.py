@@ -91,6 +91,63 @@ REGLA_ENTIDADES_UNIFICADAS: str = (
     "PROHIBIDO re-declarar entidades ya listadas o roles genéricos sin nombre (guardia, transeúnte, cliente). Si no hay novedades, no emitas nada."
 )
 
+PREAMBULO_EDITORIAL_DEFECTO: str = (
+    "Actúa como el Motor Editorial de NovelaViva Studio. Traduce y adapta este capítulo al español literario.\n"
+    "REGLAS OBLIGATORIAS DE SALIDA:\n"
+    "1. FIDELIDAD TOTAL: Traduce cada párrafo íntegro con prosa literaria natural en español, "
+    "corrigiendo errores evidentes de OCR/scraper sin omitir ni resumir hechos, y respetando "
+    "el género y tratamiento de cada personaje según el glosario estructurado.\n"
+    "2. CAJAS DE SISTEMA (.special-box): Solo usa `<div class=\"special-box\">...</div>` cuando el texto "
+    "original contenga fichas, notificaciones de sistema, inscripciones destacadas o diarios literales."
+)
+
+PROMPT_DESCUBRIR_ENTIDADES_DEFECTO: str = (
+    "Extrae únicamente personajes y sitios nuevos relevantes que no estén en {conocidos_json} dentro de:\n{texto}"
+)
+
+
+def asegurar_prompts_defecto_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Garantiza prompts base completos sin sobrescribir plantillas personalizadas."""
+    prompts = cfg.setdefault("prompts", {})
+    if not isinstance(prompts, dict):
+        prompts = {}
+        cfg["prompts"] = prompts
+    if not str(prompts.get("traduccion_literaria") or "").strip():
+        prompts["traduccion_literaria"] = PREAMBULO_EDITORIAL_DEFECTO
+    if not str(prompts.get("descubrir_entidades") or "").strip():
+        prompts["descubrir_entidades"] = PROMPT_DESCUBRIR_ENTIDADES_DEFECTO
+    return cfg
+
+
+def construir_config_defecto() -> Dict[str, Any]:
+    """SSOT de configuración limpia para clones sin config.json."""
+    tiene_clave_env = bool(extraer_claves_api())
+    return {
+        "paths": {"global_db": "global_db", "biblioteca_novelas": "biblioteca_novelas"},
+        "ia": {
+            "provider": "gemini" if tiene_clave_env else "offline",
+            "fallback_to_offline": True,
+            "modo_descubrimiento_entidades": "unificado",
+            "descubrimiento_entidades_solo_offline": False,
+            "gemini": {
+                "api_key_env": "GEMINI_API_KEY",
+                "model": MODELO_GEMINI_DEFECTO,
+                "fallback_models": ["gemini-3.6-flash", "gemini-flash-lite-latest"],
+                "api_key": "",
+            },
+        },
+        "compilador": {
+            "permitir_vinetas_decorativas_genericas": False,
+            "max_vinetas_por_capitulo": 4,
+            "max_notas_editor_por_capitulo": 2,
+        },
+        "prompts": {
+            "descubrir_entidades": PROMPT_DESCUBRIR_ENTIDADES_DEFECTO,
+            "traduccion_literaria": PREAMBULO_EDITORIAL_DEFECTO,
+        },
+        "pdf": {"margin": "1.5cm"},
+    }
+
 
 def _parsear_pool_claves(raw: Any) -> List[str]:
     """Descompone una cadena delimitada o secuencia en claves únicas preservando el orden."""

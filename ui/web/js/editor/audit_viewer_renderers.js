@@ -164,7 +164,7 @@ export function renderPipelineTab(container, trace) {
       crearNodo("td", { text: `${et.duracion_ms ?? 0} ms` }),
       crearNodo("td", { text: Object.entries(et.delta_stats || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "—" }),
     ]));
-    container.appendChild(crearNodo("div", { className: "audit-table-wrap" }, [
+    container.appendChild(crearNodo("div", { className: "audit-table-wrap audit-table-wrap-flow" }, [
       crearNodo("table", { className: "audit-table" }, [
         crearNodo("thead", {}, [crearNodo("tr", {}, ["Etapa", "Inicio", "Duración", "Delta"].map((h) => crearNodo("th", { text: h })))]),
         crearNodo("tbody", {}, rows),

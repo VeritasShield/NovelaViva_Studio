@@ -3,6 +3,29 @@
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, AliasChoices, ConfigDict, model_validator
 
+MAX_GENERO_NOVELA_LENGTH: int = 200
+
+
+def normalizar_genero_novela(valor: Any, defecto: str = "Fantasía") -> str:
+    """Normaliza géneros literarios separados por coma preservando orden y sin duplicados."""
+    if valor is None:
+        return defecto
+    if isinstance(valor, (list, tuple)):
+        bruto = ",".join(str(item) for item in valor if item is not None)
+    else:
+        bruto = str(valor)
+    tokens: List[str] = []
+    vistos: set[str] = set()
+    for parte in bruto.split(","):
+        limpio = " ".join(parte.split())
+        if not limpio:
+            continue
+        clave = limpio.lower()
+        if clave not in vistos:
+            vistos.add(clave)
+            tokens.append(limpio)
+    return ", ".join(tokens) if tokens else defecto
+
 
 class NovelaCrearRequest(BaseModel):
     """Schema para solicitud de creación de una nueva novela con soporte bilingüe y normalización."""
@@ -17,8 +40,8 @@ class NovelaCrearRequest(BaseModel):
     genero: str = Field(
         "Fantasía",
         validation_alias=AliasChoices("genero", "genre"),
-        max_length=60,
-        description="Género literario"
+        max_length=MAX_GENERO_NOVELA_LENGTH,
+        description="Género literario (uno o varios separados por coma)"
     )
     autor: str = Field(
         "Autor Desconocido",
@@ -38,8 +61,8 @@ class NovelaCrearRequest(BaseModel):
         if isinstance(data, dict):
             # Normalizar campos ausentes, vacíos o nulos a sus valores por defecto
             for key in ["genero", "genre"]:
-                if key in data and (data[key] is None or (isinstance(data[key], str) and not data[key].strip())):
-                    data[key] = "Fantasía"
+                if key in data:
+                    data[key] = normalizar_genero_novela(data[key])
             for key in ["autor", "author"]:
                 if key in data and (data[key] is None or (isinstance(data[key], str) and not data[key].strip())):
                     data[key] = "Autor Desconocido"
@@ -53,7 +76,7 @@ class NovelaCrearRequest(BaseModel):
         if not self.titulo or not self.titulo.strip():
             raise ValueError("El título de la novela es obligatorio y no puede estar vacío.")
         self.titulo = self.titulo.strip()
-        self.genero = self.genero.strip()
+        self.genero = normalizar_genero_novela(self.genero)
         self.autor = self.autor.strip()
         self.estilo = self.estilo.strip()
         return self

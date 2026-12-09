@@ -16,12 +16,12 @@ from core.compilacion_resultado import ResultadoCompilacion
 from core.compilador_capitulo import ejecutar_compilacion_capitulo, exportar_imagenes_capitulo_engine
 from core.generador_html import GeneradorHTML
 from core.gestor_ia import GestorIA, NuevaEntidad
-from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
+from core.ia_gemini_config import construir_config_defecto, resolver_modo_descubrimiento_entidades
 from core.migraciones import migrar_db_personajes
 from core.navegacion_capitulos import obtener_vecinos_capitulo
 from core.repositorio_global import repositorio_global
 from core.repositorio_novela import RepositorioNovela
-from core.seguridad_rutas import RutaInseguraError, resolver_directorio_novela, sanitizar_slug
+from core.seguridad_rutas import RutaInseguraError, generar_slug_novela, resolver_directorio_novela, sanitizar_slug
 
 
 class StudioEngine:
@@ -97,11 +97,7 @@ class StudioEngine:
             with open(self.config_path, "r", encoding="utf-8") as f:
                 self.config = json.load(f)
         else:
-            self.config = {
-                "paths": {"global_db": "global_db", "biblioteca_novelas": "biblioteca_novelas"},
-                "ia": {"provider": "offline", "fallback_to_offline": True},
-                "pdf": {"margin": "1.5cm"},
-            }
+            self.config = construir_config_defecto()
 
     def _cargar_global_db(self) -> None:
         """Carga las bases de datos globales en memoria una sola vez vía RepositorioGlobal."""
@@ -131,8 +127,7 @@ class StudioEngine:
         estilo: str = "holografico_oscuro",
     ) -> str:
         """Paso 1: Crea la estructura y base de datos para una nueva novela con slug sanitizado."""
-        slug_candidato = re.sub(r'[\s-]+', '_', titulo.lower().strip())
-        slug = re.sub(r'[^a-zA-Z0-9_]', '', slug_candidato).strip('_') or f"novela_{int(time.time())}"
+        slug = generar_slug_novela(titulo)
         try:
             novel_dir = resolver_directorio_novela(self.biblioteca_path, slug, debe_existir=False, crear=True)
         except RutaInseguraError as err:

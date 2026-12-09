@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from core.ia_gemini_config import (
+    PREAMBULO_EDITORIAL_DEFECTO,
     PROMPT_SCHEMA_VERSION,
     REGLA_ENTIDADES_UNIFICADAS,
     REGLAS_MARCADORES_TRADUCCION,
@@ -94,7 +95,7 @@ def construir_system_instruction_traduccion(
 ) -> str:
     """Consolida instrucciones editoriales, regla dinámica de notas y catálogo FX compacto."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
-    base = sanitizar_template_prompt_traduccion(tpl)
+    base = sanitizar_template_prompt_traduccion(tpl) or PREAMBULO_EDITORIAL_DEFECTO
     reglas = REGLAS_MARCADORES_TRADUCCION
     if max_notas_editor is not None:
         limite = max(0, int(max_notas_editor))

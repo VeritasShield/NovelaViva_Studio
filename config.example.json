@@ -33,7 +33,7 @@
   },
   "prompts": {
     "descubrir_entidades": "Extrae únicamente personajes y sitios nuevos relevantes que no estén en {conocidos_json} dentro de:\n{texto}",
-    "traduccion_literaria": "Traduce al español literario conservando el glosario {glosario}, fidelidad 1:1 y formato editorial:\n{texto}"
+    "traduccion_literaria": "Actúa como el Motor Editorial de NovelaViva Studio. Traduce y adapta este capítulo al español literario.\nREGLAS OBLIGATORIAS DE SALIDA:\n1. FIDELIDAD TOTAL: Traduce cada párrafo íntegro con prosa literaria natural en español, corrigiendo errores evidentes de OCR/scraper sin omitir ni resumir hechos, y respetando el género y tratamiento de cada personaje según el glosario estructurado.\n2. CAJAS DE SISTEMA (.special-box): Solo usa `<div class=\"special-box\">...</div>` cuando el texto original contenga fichas, notificaciones de sistema, inscripciones destacadas o diarios literales."
   },
   "pdf": {
     "page_size": "A4",

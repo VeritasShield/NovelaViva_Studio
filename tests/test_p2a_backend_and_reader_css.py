@@ -42,8 +42,9 @@ class TestP2ABackendAndReaderCSS(unittest.TestCase):
     def test_02_novelas_router_routes_and_svg_compatibility(self) -> None:
         """ui/api/novelas.py conserva rutas /api/novelas/*, get_engine y _generar_portada_svg_default."""
         from ui.api.novelas import _generar_portada_svg_default, get_engine, router
+        from ui.server import create_app
 
-        rutas = {getattr(r, "path", "") for r in router.routes}
+        rutas = {getattr(r, "path", "") for r in router.routes} | set(create_app().openapi().get("paths", {}).keys())
         for esperada in (
             "/api/novelas",
             "/api/novelas/",
