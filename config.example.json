@@ -24,11 +24,11 @@
       "model": "llama3.2"
     },
     "max_notas_editor_por_capitulo": 2,
-    "max_vinetas_por_capitulo": 4
+    "max_vinetas_por_capitulo": 0
   },
   "compilador": {
     "permitir_vinetas_decorativas_genericas": false,
-    "max_vinetas_por_capitulo": 4,
+    "max_vinetas_por_capitulo": 0,
     "max_notas_editor_por_capitulo": 2
   },
   "prompts": {

@@ -14,7 +14,7 @@ from core.compilacion_resultado import (
     construir_diagnostico_motor,
 )
 from core.gestor_ia_orquestador import resetear_estado_traduccion_hilo
-from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
+from core.ia_gemini_config import MAX_VINETAS_DEFECTO, resolver_modo_descubrimiento_entidades
 from core.motor_efectos import MotorEfectos
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_texto import ParserTexto
@@ -245,7 +245,7 @@ def ejecutar_compilacion_capitulo(
     if tiene_vinetas_est:
         vinetas = []
     else:
-        max_v = cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", 3))
+        max_v = cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO))
         vinetas = motor_fx.seleccionar_vinetas_automaticas(
             elementos_atribuidos, max_vinetas=max_v, permitir_fallback_generico=permitir_fallback,
         )

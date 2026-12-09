@@ -10,39 +10,22 @@ Módulo responsable de:
 """
 
 import asyncio
-import json
 import logging
-import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import aiohttp
 
 from core.auditoria_hooks import contar_tags_inline
+from core import ia_gemini_diagnostico as _diag
 from core.ia_gemini_config import (
     MODELOS_CASCADA_DEFECTO,
     MODELOS_CON_THINKING_ZERO,
     PROMPT_SCHEMA_VERSION,
-    REGLAS_MARCADORES_TRADUCCION,
-    SAFETY_SETTINGS_BLOCK_NONE,
     construir_payload_descubrimiento_json,
-    construir_payload_traduccion,
     extraer_claves_api,
     obtener_modelo_gemini_valido,
     resolver_cascada_modelos_gemini,
-)
-from core.ia_gemini_diagnostico import (
-    TIMEOUT_FAST_SCAN_DEFECTO,
-    TIMEOUT_TRADUCCION_DEFECTO,
-    construir_nuevas_entidades_gemini,
-    construir_timeout_gemini,
-    estado_cb_gemini,
-    extraer_json_respuesta_gemini,
-    extraer_y_validar_candidato_gemini,
-    formatear_excepcion_segura,
-    payload_sin_thinking_config,
-    registrar_auditoria_traduccion_gemini,
-    sanitizar_cuerpo_http,
 )
 from core.ia_gemini_prompt import (
     construir_payload_traduccion_nativo,
@@ -52,15 +35,7 @@ from core.ia_gemini_prompt import (
 )
 
 logger = logging.getLogger("NovelaViva.ClienteGemini")
-
-
-def extraer_texto_partes_candidato(candidato: Dict[str, Any]) -> str:
-    """Extrae y concatena íntegramente todos los fragmentos de texto descartando pensamientos internos."""
-    parts = candidato.get("content", {}).get("parts", [])
-    if not parts:
-        return ""
-    textos = [p.get("text", "") for p in parts if not p.get("thought") and "text" in p]
-    return "".join(textos).strip()
+extraer_texto_partes_candidato = _diag.extraer_texto_partes_candidato
 
 
 async def esperar_pacing_clave(clave: str, pacing_dict: Dict[str, float], segundos: float = 2.0) -> None:
@@ -85,43 +60,56 @@ async def async_consultar_gemini(
     if not circuit_breaker.can_execute() or not claves:
         return None
 
-    timeout = construir_timeout_gemini(timeout_seg or TIMEOUT_FAST_SCAN_DEFECTO)
+    timeout = _diag.construir_timeout_gemini(timeout_seg or _diag.TIMEOUT_FAST_SCAN_DEFECTO)
     modelos_a_probar = resolver_cascada_modelos_gemini(model, fallback_models=fallback_models)
+    claves_invalidas: set[int] = set()
+    num_claves = len(claves)
 
     async with aiohttp.ClientSession(timeout=timeout) as session:
         for m_act in modelos_a_probar:
+            if len(claves_invalidas) >= num_claves:
+                break
             payload = construir_payload_descubrimiento_json(prompt, modelo=m_act)
             for idx_k, clave in enumerate(claves):
+                if idx_k in claves_invalidas:
+                    continue
                 await esperar_pacing_clave(clave, pacing_dict)
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_act}:generateContent?key={clave}"
                 t_intento = time.perf_counter()
                 try:
                     async with session.post(url, json=payload) as response:
                         if response.status == 200:
-                            datos_json = extraer_json_respuesta_gemini(await response.json(), extraer_texto_partes_candidato)
+                            datos_json = _diag.extraer_json_respuesta_gemini(await response.json(), extraer_texto_partes_candidato)
                             if datos_json is None:
                                 continue
                             circuit_breaker.record_success()
                             return datos_json
-                        err_txt = sanitizar_cuerpo_http(await response.text())
-                        if response.status == 400 and m_act in MODELOS_CON_THINKING_ZERO:
+                        err_status = response.status
+                        err_txt = _diag.sanitizar_cuerpo_http(await response.text())
+                        if err_status == 400 and m_act in MODELOS_CON_THINKING_ZERO:
                             logger.warning(f"[Gemini-Desc-400-Retry] Reintentando {m_act} sin thinkingConfig: {err_txt}")
-                            async with session.post(url, json=payload_sin_thinking_config(payload)) as resp_st:
+                            async with session.post(url, json=_diag.payload_sin_thinking_config(payload)) as resp_st:
                                 if resp_st.status == 200:
-                                    datos_st = extraer_json_respuesta_gemini(await resp_st.json(), extraer_texto_partes_candidato)
+                                    datos_st = _diag.extraer_json_respuesta_gemini(await resp_st.json(), extraer_texto_partes_candidato)
                                     if datos_st is not None:
                                         circuit_breaker.record_success()
                                         return datos_st
-                                err_txt = sanitizar_cuerpo_http(await resp_st.text())
-                        logger.warning(f"[Gemini-Desc] HTTP {response.status} con {m_act} (clave {idx_k + 1}): {err_txt}")
-                        if response.status in (503, 404):
+                                err_status = resp_st.status
+                                err_txt = _diag.sanitizar_cuerpo_http(await resp_st.text())
+                        if _diag.es_error_auth_clave_invalida(err_status, err_txt):
+                            if _diag.registrar_clave_invalida_gemini(idx_k, num_claves, m_act, err_status, claves_invalidas, logger, "Gemini-Desc"):
+                                circuit_breaker.record_failure(_diag.construir_error_claves_invalidas())
+                                return None
+                            continue
+                        logger.warning(f"[Gemini-Desc] HTTP {err_status} con {m_act} (clave {idx_k + 1}): {err_txt}")
+                        if err_status in (503, 404):
                             break
                 except asyncio.TimeoutError as err:
-                    msg_err = formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
+                    msg_err = _diag.formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
                     logger.warning(f"[Gemini-Desc] Timeout con {m_act} (clave {idx_k + 1}): {msg_err}. Rotando al siguiente modelo.")
                     break
                 except Exception as err:
-                    msg_err = formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
+                    msg_err = _diag.formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
                     logger.warning(f"[Gemini-Desc] Error con {m_act} (clave {idx_k + 1}): {msg_err}")
                     continue
 
@@ -151,7 +139,7 @@ async def async_traducir_lote_literario(
 ) -> Tuple[Optional[str], int, Optional[str]]:
     """Traduce un fragmento literario con Gemini usando `systemInstruction` nativa y cascada anti-503."""
     aud_on = bool(audit and getattr(audit, "habilitado", False))
-    cb_antes = estado_cb_gemini(circuit_breaker)
+    cb_antes = _diag.estado_cb_gemini(circuit_breaker)
     sys_instr = construir_system_instruction_traduccion(
         prompts, max_notas_editor=max_notas_editor, catalogo_fx_texto=catalogo_fx_texto,
         incluir_entidades_unificadas=incluir_entidades_unificadas,
@@ -165,7 +153,7 @@ async def async_traducir_lote_literario(
             audit.registrar_llamada_ia(
                 "traduccion_lote", lote_index=lote_index, lotes_total=lotes_total, proveedor="gemini",
                 modelo_solicitado=model, modelo_efectivo=model, cb_estado_antes=cb_antes,
-                cb_estado_despues=estado_cb_gemini(circuit_breaker), es_fallback=True, motivo_fallback=msg_cb,
+                cb_estado_despues=_diag.estado_cb_gemini(circuit_breaker), es_fallback=True, motivo_fallback=msg_cb,
                 prompt_schema_version=PROMPT_SCHEMA_VERSION, cache_schema_stale=False,
                 system_instruction=sys_instr, prompt_usuario=prompt, micro_glosario_inyectado=micro_glosario or {},
             )
@@ -177,13 +165,14 @@ async def async_traducir_lote_literario(
 
     modelos_cascada = resolver_cascada_modelos_gemini(model, fallback_models=fallback_models)
     modelos_descartados: set[str] = set()
+    claves_invalidas: set[int] = set()
     fallos_previos: List[str] = []
     ultimo_error: Optional[str] = None
     reintentos = 0
-    timeout = construir_timeout_gemini(timeout_seg or TIMEOUT_TRADUCCION_DEFECTO)
+    timeout = _diag.construir_timeout_gemini(timeout_seg or _diag.TIMEOUT_TRADUCCION_DEFECTO)
 
     def _registrar_exito(mod_cand: str, key_slot: int, r_data: Dict[str, Any], cand: Dict[str, Any], txt_res: str, t_inicio_intento: float) -> None:
-        registrar_auditoria_traduccion_gemini(
+        _diag.registrar_auditoria_traduccion_gemini(
             audit, lote_index=lote_index, lotes_total=lotes_total, model=model, mod_cand=mod_cand,
             cb_antes=cb_antes, circuit_breaker=circuit_breaker, sys_instr=sys_instr, prompt=prompt,
             micro_glosario=micro_glosario, prompt_schema_version=PROMPT_SCHEMA_VERSION,
@@ -201,21 +190,25 @@ async def async_traducir_lote_literario(
         logger.warning(f"[Gemini-Trad] {ultimo_error} (clave {idx_k + 1}). Rotando al siguiente modelo.")
 
     for intento_rotacion in range(2):
+        if len(claves_invalidas) >= num_claves:
+            break
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for mod_candidato in modelos_cascada:
-                if mod_candidato in modelos_descartados:
+                if mod_candidato in modelos_descartados or len(claves_invalidas) >= num_claves:
                     continue
                 payload = construir_payload_traduccion_nativo(prompt, mod_candidato, sys_instr, thinking_budget=thinking_budget)
                 for idx_k, clave in enumerate(claves_ordenadas):
+                    slot_real = (start_idx + idx_k) % num_claves
+                    if slot_real in claves_invalidas:
+                        continue
                     await esperar_pacing_clave(clave, pacing_dict)
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod_candidato}:generateContent?key={clave}"
-                    slot_real = (start_idx + idx_k) % num_claves
                     t_intento = time.perf_counter()
                     try:
                         async with session.post(url, json=payload) as response:
                             if response.status == 200:
                                 res_data = await response.json()
-                                cand_ok, txt_ok, razon = extraer_y_validar_candidato_gemini(res_data, texto, extraer_texto_partes_candidato)
+                                cand_ok, txt_ok, razon = _diag.extraer_y_validar_candidato_gemini(res_data, texto, extraer_texto_partes_candidato)
                                 if cand_ok is not None and txt_ok is not None:
                                     sig_idx = (start_idx + idx_k + 1) % num_claves
                                     circuit_breaker.record_success()
@@ -224,15 +217,15 @@ async def async_traducir_lote_literario(
                                 _registrar_rechazo_200(mod_candidato, idx_k, t_intento, razon)
                                 break
                             err_status = response.status
-                            err_text = sanitizar_cuerpo_http(await response.text())
+                            err_text = _diag.sanitizar_cuerpo_http(await response.text())
                             if err_status == 400 and mod_candidato in MODELOS_CON_THINKING_ZERO:
                                 reintentos += 1
                                 logger.warning(f"[Gemini-400-Retry] Reintentando {mod_candidato} sin thinkingConfig: {err_text}")
                                 t_retry = time.perf_counter()
-                                async with session.post(url, json=payload_sin_thinking_config(payload)) as resp_st:
+                                async with session.post(url, json=_diag.payload_sin_thinking_config(payload)) as resp_st:
                                     if resp_st.status == 200:
                                         r_st_data = await resp_st.json()
-                                        cand_st, txt_st, razon_st = extraer_y_validar_candidato_gemini(r_st_data, texto, extraer_texto_partes_candidato)
+                                        cand_st, txt_st, razon_st = _diag.extraer_y_validar_candidato_gemini(r_st_data, texto, extraer_texto_partes_candidato)
                                         if cand_st is not None and txt_st is not None:
                                             sig_idx = (start_idx + idx_k + 1) % num_claves
                                             circuit_breaker.record_success()
@@ -241,10 +234,15 @@ async def async_traducir_lote_literario(
                                         _registrar_rechazo_200(mod_candidato, idx_k, t_retry, razon_st)
                                         break
                                     err_status = resp_st.status
-                                    err_text = sanitizar_cuerpo_http(await resp_st.text())
+                                    err_text = _diag.sanitizar_cuerpo_http(await resp_st.text())
                             ultimo_error = f"HTTP {err_status} ({mod_candidato}): {err_text}"
                             fallos_previos.append(ultimo_error)
                             reintentos += 1
+                            if _diag.es_error_auth_clave_invalida(err_status, err_text):
+                                if _diag.registrar_clave_invalida_gemini(slot_real, num_claves, mod_candidato, err_status, claves_invalidas, logger, "Gemini-Trad"):
+                                    ultimo_error = _diag.construir_error_claves_invalidas(fallos_previos)
+                                    break
+                                continue
                             if err_status == 429:
                                 logger.info(f"[Rate-Limit 429] Clave {idx_k + 1}/{num_claves} limitada en {mod_candidato}. Rotando clave.")
                                 continue
@@ -255,7 +253,7 @@ async def async_traducir_lote_literario(
                                 break
                             logger.warning(f"[Gemini-Trad] HTTP {err_status} con {mod_candidato} (clave {idx_k + 1}): {err_text}")
                     except asyncio.TimeoutError as err:
-                        msg_err = formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
+                        msg_err = _diag.formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
                         modelos_descartados.add(mod_candidato)
                         ultimo_error = f"{mod_candidato}: {msg_err}"
                         fallos_previos.append(ultimo_error)
@@ -263,18 +261,18 @@ async def async_traducir_lote_literario(
                         logger.warning(f"[Gemini-Trad] Timeout con {mod_candidato} (clave {idx_k + 1}): {msg_err}. Rotando al siguiente modelo.")
                         break
                     except Exception as err:
-                        msg_err = formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
+                        msg_err = _diag.formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
                         ultimo_error = f"{mod_candidato}: {msg_err}"
                         fallos_previos.append(ultimo_error)
                         reintentos += 1
                         logger.warning(f"[Gemini-Trad] Excepción con {mod_candidato} (clave {idx_k + 1}): {msg_err}")
                         continue
-        if intento_rotacion == 0 and any(m not in modelos_descartados for m in modelos_cascada):
+        if intento_rotacion == 0 and len(claves_invalidas) < num_claves and any(m not in modelos_descartados for m in modelos_cascada):
             await asyncio.sleep(2.5)
 
-    resumen_fallo = sanitizar_cuerpo_http(ultimo_error or "Todos los modelos de la cascada fallaron", max_chars=300)
+    resumen_fallo = _diag.sanitizar_cuerpo_http(ultimo_error or "Todos los modelos de la cascada fallaron", max_chars=300)
     circuit_breaker.record_failure(resumen_fallo)
-    registrar_auditoria_traduccion_gemini(
+    _diag.registrar_auditoria_traduccion_gemini(
         audit, lote_index=lote_index, lotes_total=lotes_total, model=model, mod_cand=model,
         cb_antes=cb_antes, circuit_breaker=circuit_breaker, sys_instr=sys_instr, prompt=prompt,
         micro_glosario=micro_glosario, prompt_schema_version=PROMPT_SCHEMA_VERSION,
@@ -303,7 +301,7 @@ async def async_descubrir_entidades_gemini(
             fallback_models=fallback_models, timeout_seg=timeout_seg,
         )
         if datos_json is not None and isinstance(datos_json, list):
-            return construir_nuevas_entidades_gemini(datos_json, db_personajes)
+            return _diag.construir_nuevas_entidades_gemini(datos_json, db_personajes)
     except Exception as err:
-        logger.warning(f"Fallo en descubrimiento Gemini ({formatear_excepcion_segura(err)}).")
+        logger.warning(f"Fallo en descubrimiento Gemini ({_diag.formatear_excepcion_segura(err)}).")
     return None

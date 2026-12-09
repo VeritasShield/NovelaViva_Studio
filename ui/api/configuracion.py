@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.ia_gemini_config import (
     CATALOGO_MODELOS_GEMINI,
+    MAX_VINETAS_DEFECTO,
     MODELO_GEMINI_DEFECTO,
     MODOS_DESCUBRIMIENTO_VALIDOS,
     asegurar_prompts_defecto_config,
@@ -35,7 +36,6 @@ from ui.schemas.configuracion_schema import (
 logger = logging.getLogger("NovelaViva.ConfigAPI")
 
 router = APIRouter(prefix="/api/config", tags=["configuracion"])
-
 
 
 def get_engine() -> StudioEngine:
@@ -287,7 +287,7 @@ def obtener_configuracion_compilador(
     )
     max_vinetas = cfg_comp.get(
         "max_vinetas_por_capitulo",
-        cfg_ia.get("max_vinetas_por_capitulo", 3)
+        cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO)
     )
     max_notas = cfg_comp.get(
         "max_notas_editor_por_capitulo",

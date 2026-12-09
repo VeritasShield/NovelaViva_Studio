@@ -164,10 +164,9 @@ def seleccionar_vinetas_automaticas(
         if sitio_encontrado:
             continue
 
-        # Clímax de sangre o grito colosal
+        # Clímax visceral de sangre
         clases_c = elem.metadata.get("clases_c", [])
-        clases_ab = elem.metadata.get("clases_ab", [])
-        if "fx-sangre" in clases_c or "escala-colosal" in clases_ab:
+        if "fx-sangre" in clases_c:
             candidatos.append(
                 (idx, "ecos_caceria", "CONTRATO DE SANGRE", "La sangre dictó la sentencia en la penumbra", "v-sangre")
             )
@@ -192,18 +191,19 @@ def seleccionar_vinetas_automaticas(
         texto_cap = " ".join(e.contenido_raw for e in elementos).lower()
         tiene_espadas = any(w in texto_cap for w in ["espada", "espadas", "filo", "acero", "tajo", "duelo", "mandoble", "esgrima"])
         arqs: List[Tuple[int, Tuple[str, str, str, str]]] = [
-            (sum(texto_cap.count(w) for w in ["libro", "libros", "páginas", "caracteres", "lectura", "tomo"]), ("tomo_prohibido", "SABIDURÍA ARCANA", "Las palabras susurraron verdades olvidadas", "")),
-            (sum(texto_cap.count(w) for w in ["taza", "té", "te", "brindis", "beber", "mostrador", "librería", "sorbo"]), ("taza_destino", "LA TAZA DEL DESTINO", "Un cálido refugio contra la fría noche", "")),
-            (sum(texto_cap.count(w) for w in ["lluvia", "paraguas", "tormenta", "noche", "calle", "aguacero", "viento"]), ("presagio_tormenta", "PRESAGIO EN LA TORMENTA", "Bajo el velo incesante del aguacero", "")),
-            (sum(texto_cap.count(w) for w in ["sangre", "mutación", "bestia", "herida", "venas", "cadáver", "garras"]), ("ecos_caceria", "ECOS DE LA CACERÍA", "El despertar de la naturaleza salvaje", "v-sangre")),
+            (sum(len(re.findall(rf'\b{re.escape(w)}\b', texto_cap)) for w in ["libro", "libros", "páginas", "caracteres", "lectura", "tomo"]), ("tomo_prohibido", "SABIDURÍA ARCANA", "Las palabras susurraron verdades olvidadas", "")),
+            (sum(len(re.findall(rf'\b{re.escape(w)}\b', texto_cap)) for w in ["taza", "té", "brindis", "beber", "mostrador", "librería", "sorbo"]), ("taza_destino", "LA TAZA DEL DESTINO", "Un cálido refugio contra la fría noche", "")),
+            (sum(len(re.findall(rf'\b{re.escape(w)}\b', texto_cap)) for w in ["lluvia", "paraguas", "tormenta", "noche", "calle", "aguacero", "viento"]), ("presagio_tormenta", "PRESAGIO EN LA TORMENTA", "Bajo el velo incesante del aguacero", "")),
+            (sum(len(re.findall(rf'\b{re.escape(w)}\b', texto_cap)) for w in ["sangre", "mutación", "bestia", "herida", "venas", "cadáver", "garras"]), ("ecos_caceria", "ECOS DE LA CACERÍA", "El despertar de la naturaleza salvaje", "v-sangre")),
         ]
         if tiene_espadas:
-            arqs.append((sum(texto_cap.count(w) for w in ["espada", "filo", "acero", "tajo", "duelo"]), ("espadas_cruzadas", "DESTINO DE ACERO", "El choque de voluntades en la penumbra", "")))
+            arqs.append((sum(len(re.findall(rf'\b{re.escape(w)}\b', texto_cap)) for w in ["espada", "espadas", "filo", "acero", "tajo", "duelo"]), ("espadas_cruzadas", "DESTINO DE ACERO", "El choque de voluntades en la penumbra", "")))
         arqs.sort(key=lambda x: x[0], reverse=True)
-        s_id, tit, cit, ext = arqs[0][1]
-        html_fb = generar_vineta_escena(banco_vinetas, s_id, tit, cit, ext)
-        if html_fb:
-            candidatos_filtrados.append((total // 2, html_fb))
+        if arqs and arqs[0][0] > 0:
+            s_id, tit, cit, ext = arqs[0][1]
+            html_fb = generar_vineta_escena(banco_vinetas, s_id, tit, cit, ext)
+            if html_fb:
+                candidatos_filtrados.append((total // 2, html_fb))
 
     return candidatos_filtrados
 

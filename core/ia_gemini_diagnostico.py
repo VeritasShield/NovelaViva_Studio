@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import aiohttp
 
@@ -16,6 +16,10 @@ logger_cfg = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
 TIMEOUT_TRADUCCION_DEFECTO: float = 150.0
 TIMEOUT_FAST_SCAN_DEFECTO: float = 35.0
+_RE_AUTH_403_CREDENCIAL = re.compile(
+    r'API_KEY_INVALID|ACCESS_TOKEN_TYPE_UNSUPPORTED|UNAUTHENTICATED|API\s+key\s+not\s+valid|INVALID_API_KEY',
+    re.IGNORECASE,
+)
 _RE_PROPUESTA_LINEA = re.compile(r'^\s*⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
 _RE_COLA_PROPUESTA_INLINE = re.compile(r'\s+⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
 _RE_TAG_ABIERTO_FINAL = re.compile(r'⟦[^⟧]*$')
@@ -50,6 +54,51 @@ def formatear_excepcion_segura(err: BaseException, elapsed_ms: Optional[float] =
             return f"{cls_name}: timeout de socket/solicitud agotado{sufijo_tiempo}"
         return f"{cls_name}: sin detalle{sufijo_tiempo}"
     return f"{cls_name}: {raw_msg}{sufijo_tiempo}"
+
+
+def extraer_texto_partes_candidato(candidato: Dict[str, Any]) -> str:
+    """Extrae y concatena íntegramente todos los fragmentos de texto descartando pensamientos internos."""
+    parts = candidato.get("content", {}).get("parts", [])
+    if not parts:
+        return ""
+    textos = [p.get("text", "") for p in parts if not p.get("thought") and "text" in p]
+    return "".join(textos).strip()
+
+
+def es_error_auth_clave_invalida(status: int, err_text: Optional[str] = "") -> bool:
+    """Identifica rechazos de autenticación/credencial Gemini (HTTP 401 o 403 de clave inválida)."""
+    if status == 401:
+        return True
+    return status == 403 and bool(_RE_AUTH_403_CREDENCIAL.search(err_text or ""))
+
+
+def construir_error_claves_invalidas(fallos_previos: Optional[List[str]] = None) -> str:
+    """Genera un diagnóstico accionable y redactado cuando todas las claves fallan por auth."""
+    base = (
+        "Todas las claves Gemini configuradas fueron rechazadas por autenticación (HTTP 401/403). "
+        "Verifica tu API Key en Configuración del Sistema."
+    )
+    ultimo = sanitizar_cuerpo_http((fallos_previos or [""])[-1], max_chars=120) if fallos_previos else ""
+    return f"{base} Detalle: {ultimo}" if ultimo else base
+
+
+def registrar_clave_invalida_gemini(
+    slot_real: int,
+    num_claves: int,
+    mod_cand: str,
+    err_status: int,
+    claves_invalidas: Set[int],
+    logger_cli: Any,
+    prefijo: str,
+) -> bool:
+    """Marca un slot de clave como inválido y retorna True si ya se agotaron todas las claves."""
+    claves_invalidas.add(slot_real)
+    todas_agotadas = len(claves_invalidas) >= max(1, num_claves)
+    logger_cli.warning(
+        f"[{prefijo}-Auth {err_status}] Clave slot {slot_real + 1}/{num_claves} rechazada en {mod_cand}. "
+        + ("Todas las claves rechazadas; abortando cascada." if todas_agotadas else "Descartada para el resto de la cascada.")
+    )
+    return todas_agotadas
 
 
 def construir_timeout_gemini(total_seg: float, connect_seg: float = 15.0) -> aiohttp.ClientTimeout:

@@ -223,7 +223,7 @@ export class SettingsModalController {
       const inputMaxNotas = document.getElementById("input-max-notas");
 
       if (checkGenericas) checkGenericas.checked = !!data.permitir_vinetas_decorativas_genericas;
-      if (inputMaxVinetas) inputMaxVinetas.value = data.max_vinetas_por_capitulo ?? 3;
+      if (inputMaxVinetas) inputMaxVinetas.value = data.max_vinetas_por_capitulo ?? 0;
       if (inputMaxNotas) inputMaxNotas.value = data.max_notas_editor_por_capitulo ?? 2;
     } catch (e) {
       console.warn("No se pudo cargar configuración del compilador:", e);
@@ -270,12 +270,12 @@ export class SettingsModalController {
     const checkGenericas = document.getElementById("check-permitir-vinetas-genericas");
     const inputMaxVinetas = document.getElementById("input-max-vinetas");
     const inputMaxNotas = document.getElementById("input-max-notas");
-    const rawVinetas = parseInt(inputMaxVinetas?.value ?? "3", 10);
+    const rawVinetas = parseInt(inputMaxVinetas?.value ?? "0", 10);
     const rawNotas = parseInt(inputMaxNotas?.value ?? "2", 10);
 
     const payload = {
       permitir_vinetas_decorativas_genericas: !!checkGenericas?.checked,
-      max_vinetas_por_capitulo: Math.min(10, Math.max(0, Number.isNaN(rawVinetas) ? 3 : rawVinetas)),
+      max_vinetas_por_capitulo: Math.min(10, Math.max(0, Number.isNaN(rawVinetas) ? 0 : rawVinetas)),
       max_notas_editor_por_capitulo: Math.min(5, Math.max(0, Number.isNaN(rawNotas) ? 2 : rawNotas)),
     };
 

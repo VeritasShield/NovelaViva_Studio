@@ -20,6 +20,10 @@ from core.ia_entidades_dedup import (
     registrar_entidad_rechazada,
     remover_entidad_rechazada,
 )
+from core.ia_entidades_rescate import (
+    rescatar_cold_start_offline,
+    rescatar_entidades_desde_tags_inline,
+)
 from core.ia_purga_entidades import (
     es_nombre_valido,
     get_falsos_amigos,
@@ -139,10 +143,13 @@ def _procesar_delta_sitio(
 def procesar_deltas_entidades(
     deltas: List[Dict[str, Any]], texto_limpio: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
     *, slug: Optional[str] = None, repositorio: Optional[Any] = None, novel_dir: Optional[Path] = None,
-    rechazados: Optional[Iterable[str]] = None,
+    rechazados: Optional[Iterable[str]] = None, slugs_evaluados: Optional[Set[str]] = None,
 ) -> Tuple[Dict[str, str], Dict[str, int]]:
     """Valida, deduplica y persiste deltas de personajes y sitios retornando mapa de remapeo y telemetría."""
-    stats = {"auto_registradas": 0, "alias_fusionados": 0, "propuestas": 0, "descartadas": 0, "slugs_remapeados": 0, "malformadas": 0}
+    stats = {
+        "auto_registradas": 0, "alias_fusionados": 0, "propuestas": 0, "descartadas": 0,
+        "slugs_remapeados": 0, "malformadas": 0, "rescatadas_inline": 0, "rescatadas_cold_start": 0,
+    }
     mapa_remap: Dict[str, str] = {}
     if not deltas:
         return mapa_remap, stats
@@ -167,6 +174,11 @@ def procesar_deltas_entidades(
             continue
 
         nombre = str(item.get("nombre_mostrar") or item.get("nombre") or raw_id).strip()
+        if slugs_evaluados is not None:
+            slugs_evaluados.add(ent_id)
+            nom_slug = normalizar_slug_entidad(nombre)
+            if nom_slug:
+                slugs_evaluados.add(nom_slug)
         aliases = limpiar_lista_cadenas(item.get("alias"))
         accion = str(item.get("accion") or "").strip().lower()
         if ent_id in rech_norm or normalizar_slug_entidad(nombre) in rech_norm:
@@ -275,11 +287,21 @@ def aplicar_deltas_entidades_lote(
     texto: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
     *, slug: Optional[str] = None, repositorio: Optional[Any] = None, biblioteca_path: Optional[Path] = None,
 ) -> Tuple[str, Dict[str, int]]:
-    """Extrae deltas, deduplica/persiste contra roster vivo y remapea/degrada slugs en un lote."""
+    """Extrae deltas, deduplica/persiste, aplica rescate cold-start y remapea/degrada slugs en un lote."""
     limpio, deltas, malformadas = extraer_y_limpiar_deltas_entidades(texto)
     novel_dir = (Path(biblioteca_path) / slug) if (biblioteca_path and slug) else None
+    slugs_evaluados: Set[str] = set()
     mapa_remap, stats = procesar_deltas_entidades(
-        deltas, limpio, db_personajes, db_sitios, slug=slug, repositorio=repositorio, novel_dir=novel_dir,
+        deltas, limpio, db_personajes, db_sitios, slug=slug, repositorio=repositorio,
+        novel_dir=novel_dir, slugs_evaluados=slugs_evaluados,
+    )
+    stats["rescatadas_inline"] = rescatar_entidades_desde_tags_inline(
+        limpio, mapa_remap, db_personajes, slugs_evaluados=slugs_evaluados,
+        slug=slug, repositorio=repositorio, novel_dir=novel_dir,
+    )
+    stats["rescatadas_cold_start"] = (
+        rescatar_cold_start_offline(limpio, db_personajes, slug=slug, repositorio=repositorio, novel_dir=novel_dir)
+        if not db_personajes else 0
     )
     out, remaps = remapear_slugs_entidades_en_texto(limpio, mapa_remap, db_personajes)
     stats["malformadas"] = malformadas

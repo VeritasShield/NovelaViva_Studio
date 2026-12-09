@@ -13,6 +13,7 @@ logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
 PROMPT_SCHEMA_VERSION: str = "2.3"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
+MAX_VINETAS_DEFECTO: int = 0
 MODOS_DESCUBRIMIENTO_VALIDOS = ("unificado", "dos_llamadas", "offline")
 
 
@@ -138,7 +139,7 @@ def construir_config_defecto() -> Dict[str, Any]:
         },
         "compilador": {
             "permitir_vinetas_decorativas_genericas": False,
-            "max_vinetas_por_capitulo": 4,
+            "max_vinetas_por_capitulo": MAX_VINETAS_DEFECTO,
             "max_notas_editor_por_capitulo": 2,
         },
         "prompts": {

@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from core.ia_gemini_config import MODELO_GEMINI_DEFECTO
+from core.ia_gemini_config import MAX_VINETAS_DEFECTO, MODELO_GEMINI_DEFECTO
 
 
 class IAConfigRequest(BaseModel):
@@ -54,7 +54,7 @@ class CompiladorConfigRequest(BaseModel):
         default=False,
         description="Si es False, solo incluye viñetas contextuales específicas de la novela; omite fallbacks genéricos como La Taza del Destino."
     )
-    max_vinetas_por_capitulo: int = Field(default=3, ge=0, le=10)
+    max_vinetas_por_capitulo: int = Field(default=MAX_VINETAS_DEFECTO, ge=0, le=10)
     max_notas_editor_por_capitulo: int = Field(default=2, ge=0, le=5)
 
 
