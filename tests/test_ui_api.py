@@ -263,14 +263,14 @@ class TestNovelaVivaUI(unittest.TestCase):
         try:
             payload = {
                 "provider": "gemini",
-                "model": "gemini-2.5-flash",
+                "model": "gemini-3.6-flash",
                 "api_key": mock_key
             }
             res_put = self.client.put("/api/config/ia", json=payload)
             self.assertEqual(res_put.status_code, 200)
             data_put = res_put.json()
             self.assertEqual(data_put["provider"], "gemini")
-            self.assertEqual(data_put["model"], "gemini-2.5-flash")
+            self.assertEqual(data_put["model"], "gemini-3.6-flash")
             self.assertTrue(data_put["has_api_key"])
             self.assertTrue(data_put["api_key_masked"].startswith("AIzaSy"))
             self.assertNotIn(mock_key, data_put["api_key_masked"])
@@ -279,7 +279,7 @@ class TestNovelaVivaUI(unittest.TestCase):
             # Verificar que el motor fue recargado en memoria
             from ui.server import app_state
             engine = app_state.engine
-            self.assertEqual(engine.config.get("ia", {}).get("gemini", {}).get("model"), "gemini-2.5-flash")
+            self.assertEqual(engine.config.get("ia", {}).get("gemini", {}).get("model"), "gemini-3.6-flash")
         finally:
             if prev_env_key is None:
                 os.environ.pop("GEMINI_API_KEY", None)
@@ -287,7 +287,7 @@ class TestNovelaVivaUI(unittest.TestCase):
                 os.environ["GEMINI_API_KEY"] = prev_env_key
             self.client.put("/api/config/ia", json={
                 "provider": "offline",
-                "model": data_get.get("model", "gemini-2.5-flash"),
+                "model": data_get.get("model", "gemini-3.6-flash"),
                 "api_key": "",
             })
 

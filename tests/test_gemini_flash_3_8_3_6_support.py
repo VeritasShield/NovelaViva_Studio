@@ -186,7 +186,12 @@ def test_04_api_config_ia_and_web_modal_support_3_8_and_3_6() -> None:
         html = client.get("/").text
         assert 'value="gemini-3.8-flash"' in html
         assert 'value="gemini-3.6-flash"' in html
-        assert 'id="input-gemini-fallback-models"' in html
+        assert 'id="fallback-models-list"' in html
+        assert 'id="select-add-fallback-model"' in html
+        assert 'id="btn-add-fallback-model"' in html
+        assert 'id="btn-reset-fallback-models"' in html
+        assert 'id="input-gemini-fallback-models"' not in html
+        assert 'value="gemini-2.5-flash"' not in html
         assert "gemini-3.5-flash-lite" not in html
     finally:
         client.put(

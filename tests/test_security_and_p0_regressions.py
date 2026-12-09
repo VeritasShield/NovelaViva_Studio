@@ -274,8 +274,8 @@ class TestSecurityAndP0Regressions(unittest.TestCase):
         self.assertEqual(con_hid, "⟦H:lin_jie⟧ —¡Alto!\n\nLin Jie se calmó con lentitud.")
 
         # C7: Nested config keys ia.gemini.model and ia.fallback_to_offline
-        g = GestorIA({"ia": {"provider": "gemini", "fallback_to_offline": False, "gemini": {"model": "gemini-2.5-flash"}}})
-        self.assertEqual(g.modelo_gemini, "gemini-2.5-flash")
+        g = GestorIA({"ia": {"provider": "gemini", "fallback_to_offline": False, "gemini": {"model": "gemini-3.6-flash"}}})
+        self.assertEqual(g.modelo_gemini, "gemini-3.6-flash")
         self.assertFalse(g.fallback_offline)
 
     def test_05_crashes_c8_to_c14(self) -> None:

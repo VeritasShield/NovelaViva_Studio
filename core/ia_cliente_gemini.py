@@ -30,7 +30,6 @@ from core.ia_gemini_config import (
     extraer_claves_api,
     obtener_modelo_gemini_valido,
     resolver_cascada_modelos_gemini,
-    validar_completitud_lote,
 )
 from core.ia_gemini_diagnostico import (
     TIMEOUT_FAST_SCAN_DEFECTO,
@@ -39,6 +38,7 @@ from core.ia_gemini_diagnostico import (
     construir_timeout_gemini,
     estado_cb_gemini,
     extraer_json_respuesta_gemini,
+    extraer_y_validar_candidato_gemini,
     formatear_excepcion_segura,
     payload_sin_thinking_config,
     registrar_auditoria_traduccion_gemini,
@@ -176,7 +176,7 @@ async def async_traducir_lote_literario(
     claves_ordenadas = [claves[(start_idx + i) % num_claves] for i in range(num_claves)]
 
     modelos_cascada = resolver_cascada_modelos_gemini(model, fallback_models=fallback_models)
-    modelos_agotados_timeout: set[str] = set()
+    modelos_descartados: set[str] = set()
     fallos_previos: List[str] = []
     ultimo_error: Optional[str] = None
     reintentos = 0
@@ -192,19 +192,18 @@ async def async_traducir_lote_literario(
             tags_raw=contar_tags_inline(txt_res), fallos_previos=fallos_previos,
         )
 
-    def _extraer_texto_valido(res_data: Dict[str, Any]) -> Optional[Tuple[Dict[str, Any], str]]:
-        cands = res_data.get("candidates", [])
-        if not cands:
-            return None
-        txt = extraer_texto_partes_candidato(cands[0])
-        if not txt or not validar_completitud_lote(txt, texto):
-            return None
-        return cands[0], re.sub(r'<hr\b[^>]*scene-break[^>]*>', '——', txt, flags=re.IGNORECASE)
+    def _registrar_rechazo_200(mod_cand: str, idx_k: int, t_inicio_intento: float, razon: Optional[str]) -> None:
+        nonlocal ultimo_error, reintentos
+        dur_ms = (time.perf_counter() - t_inicio_intento) * 1000.0
+        ultimo_error = f"HTTP 200 rechazado ({mod_cand}, {dur_ms:.0f}ms): {razon or 'respuesta_invalida'}"
+        fallos_previos.append(ultimo_error)
+        reintentos += 1
+        logger.warning(f"[Gemini-Trad] {ultimo_error} (clave {idx_k + 1}). Rotando al siguiente modelo.")
 
     for intento_rotacion in range(2):
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for mod_candidato in modelos_cascada:
-                if mod_candidato in modelos_agotados_timeout:
+                if mod_candidato in modelos_descartados:
                     continue
                 payload = construir_payload_traduccion_nativo(prompt, mod_candidato, sys_instr, thinking_budget=thinking_budget)
                 for idx_k, clave in enumerate(claves_ordenadas):
@@ -216,14 +215,14 @@ async def async_traducir_lote_literario(
                         async with session.post(url, json=payload) as response:
                             if response.status == 200:
                                 res_data = await response.json()
-                                ok_res = _extraer_texto_valido(res_data)
-                                if ok_res:
+                                cand_ok, txt_ok, razon = extraer_y_validar_candidato_gemini(res_data, texto, extraer_texto_partes_candidato)
+                                if cand_ok is not None and txt_ok is not None:
                                     sig_idx = (start_idx + idx_k + 1) % num_claves
                                     circuit_breaker.record_success()
-                                    _registrar_exito(mod_candidato, slot_real, res_data, ok_res[0], ok_res[1], t_intento)
-                                    return ok_res[1], sig_idx, None
-                                reintentos += 1
-                                continue
+                                    _registrar_exito(mod_candidato, slot_real, res_data, cand_ok, txt_ok, t_intento)
+                                    return txt_ok, sig_idx, None
+                                _registrar_rechazo_200(mod_candidato, idx_k, t_intento, razon)
+                                break
                             err_status = response.status
                             err_text = sanitizar_cuerpo_http(await response.text())
                             if err_status == 400 and mod_candidato in MODELOS_CON_THINKING_ZERO:
@@ -233,12 +232,14 @@ async def async_traducir_lote_literario(
                                 async with session.post(url, json=payload_sin_thinking_config(payload)) as resp_st:
                                     if resp_st.status == 200:
                                         r_st_data = await resp_st.json()
-                                        ok_st = _extraer_texto_valido(r_st_data)
-                                        if ok_st:
+                                        cand_st, txt_st, razon_st = extraer_y_validar_candidato_gemini(r_st_data, texto, extraer_texto_partes_candidato)
+                                        if cand_st is not None and txt_st is not None:
                                             sig_idx = (start_idx + idx_k + 1) % num_claves
                                             circuit_breaker.record_success()
-                                            _registrar_exito(mod_candidato, slot_real, r_st_data, ok_st[0], ok_st[1], t_retry)
-                                            return ok_st[1], sig_idx, None
+                                            _registrar_exito(mod_candidato, slot_real, r_st_data, cand_st, txt_st, t_retry)
+                                            return txt_st, sig_idx, None
+                                        _registrar_rechazo_200(mod_candidato, idx_k, t_retry, razon_st)
+                                        break
                                     err_status = resp_st.status
                                     err_text = sanitizar_cuerpo_http(await resp_st.text())
                             ultimo_error = f"HTTP {err_status} ({mod_candidato}): {err_text}"
@@ -248,12 +249,14 @@ async def async_traducir_lote_literario(
                                 logger.info(f"[Rate-Limit 429] Clave {idx_k + 1}/{num_claves} limitada en {mod_candidato}. Rotando clave.")
                                 continue
                             if err_status in (503, 404):
+                                if err_status == 404:
+                                    modelos_descartados.add(mod_candidato)
                                 logger.info(f"[Anti-503 Cascade] Modelo {mod_candidato} devolvió {err_status}. Rotando al siguiente modelo.")
                                 break
                             logger.warning(f"[Gemini-Trad] HTTP {err_status} con {mod_candidato} (clave {idx_k + 1}): {err_text}")
                     except asyncio.TimeoutError as err:
                         msg_err = formatear_excepcion_segura(err, (time.perf_counter() - t_intento) * 1000.0)
-                        modelos_agotados_timeout.add(mod_candidato)
+                        modelos_descartados.add(mod_candidato)
                         ultimo_error = f"{mod_candidato}: {msg_err}"
                         fallos_previos.append(ultimo_error)
                         reintentos += 1
@@ -266,7 +269,7 @@ async def async_traducir_lote_literario(
                         reintentos += 1
                         logger.warning(f"[Gemini-Trad] Excepción con {mod_candidato} (clave {idx_k + 1}): {msg_err}")
                         continue
-        if intento_rotacion == 0 and any(m not in modelos_agotados_timeout for m in modelos_cascada):
+        if intento_rotacion == 0 and any(m not in modelos_descartados for m in modelos_cascada):
             await asyncio.sleep(2.5)
 
     resumen_fallo = sanitizar_cuerpo_http(ultimo_error or "Todos los modelos de la cascada fallaron", max_chars=300)

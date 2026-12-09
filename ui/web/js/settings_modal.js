@@ -3,6 +3,7 @@
  */
 
 import { mostrarToast, parseJsonErrorSeguro } from "./dom_utils.js";
+import { FallbackModelsSelector } from "./settings_fallback_selector.js";
 import { actualizarIndicadorCB } from "./telemetry.js";
 
 export class SettingsModalController {
@@ -11,6 +12,7 @@ export class SettingsModalController {
     this.configIA = null;
     this._prevProvider = "offline";
     this.modalConfigIA = document.getElementById("modal-config-ia");
+    this.fallbackSelector = new FallbackModelsSelector();
     this.initEventListeners();
   }
 
@@ -22,6 +24,10 @@ export class SettingsModalController {
     document.getElementById("btn-cancelar-config-ia")?.addEventListener("click", () => this.cerrarModalConfigIA());
     document.getElementById("btn-guardar-config-ia")?.addEventListener("click", () => this.guardarConfiguracionTotal());
     document.getElementById("btn-probar-fallback")?.addEventListener("click", () => this.probarFallback());
+
+    document.getElementById("select-gemini-model")?.addEventListener("change", (e) => {
+      this.fallbackSelector.setPrimaryModel(e.target.value);
+    });
 
     document.getElementById("select-ia-provider")?.addEventListener("change", (e) => {
       const nextProv = e.target.value;
@@ -75,15 +81,14 @@ export class SettingsModalController {
 
       const selProv = document.getElementById("select-ia-provider");
       const selMod = document.getElementById("select-gemini-model");
-      const inputFallback = document.getElementById("input-gemini-fallback-models");
       const keyStatus = document.getElementById("ia-key-status");
 
       if (selProv) selProv.value = data.provider || "gemini";
       this._prevProvider = selProv ? selProv.value : (data.provider || "offline");
       this._sincronizarSelectModelos(selMod, data.available_models, data.model || "gemini-3.8-flash");
-      if (inputFallback) {
-        inputFallback.value = Array.isArray(data.fallback_models) ? data.fallback_models.join(", ") : "";
-      }
+      this.fallbackSelector.setCatalog(data.available_models || []);
+      this.fallbackSelector.setPrimaryModel(data.model || "gemini-3.8-flash");
+      this.fallbackSelector.setSelected(Array.isArray(data.fallback_models) ? data.fallback_models : []);
       const selModoDesc = document.getElementById("select-modo-descubrimiento");
       if (selModoDesc) {
         const modoAct = data.modo_descubrimiento_entidades || (data.descubrimiento_entidades_solo_offline === true ? "offline" : "unificado");
@@ -228,14 +233,11 @@ export class SettingsModalController {
   async guardarConfigIA() {
     const selProv = document.getElementById("select-ia-provider");
     const selMod = document.getElementById("select-gemini-model");
-    const inputFallback = document.getElementById("input-gemini-fallback-models");
     const inputKey = document.getElementById("input-gemini-api-key");
     const selModoDesc = document.getElementById("select-modo-descubrimiento");
     const modoDesc = selModoDesc ? selModoDesc.value : "unificado";
 
-    const fallbackModels = inputFallback
-      ? inputFallback.value.split(",").map((s) => s.trim()).filter(Boolean)
-      : null;
+    const fallbackModels = this.fallbackSelector.getSelected();
 
     const payload = {
       provider: selProv ? selProv.value : "gemini",

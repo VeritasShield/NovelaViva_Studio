@@ -7,6 +7,8 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Sequence, Union
 
+from core.ia_gemini_diagnostico import diagnosticar_completitud_lote
+
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
 PROMPT_SCHEMA_VERSION: str = "2.3"
@@ -35,7 +37,6 @@ CATALOGO_MODELOS_GEMINI: List[Dict[str, str]] = [
     {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (Recomendado - Free Tier)", "tier": "flash"},
     {"id": "gemini-3.6-flash", "label": "Gemini 3.6 Flash (Fallback - Free Tier)", "tier": "flash"},
     {"id": "gemini-3-flash-preview", "label": "Gemini 3 Flash Preview", "tier": "flash"},
-    {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "tier": "flash"},
     {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite", "tier": "lite"},
     {"id": "gemini-flash-lite-latest", "label": "Gemini Flash-Lite Latest (Lite)", "tier": "lite"},
     {"id": "gemini-2.0-flash", "label": "Gemini 2.0 Flash", "tier": "flash"},
@@ -48,7 +49,6 @@ MODELOS_CON_THINKING_ZERO = {
     "gemini-3.6-flash",
     "gemini-3-flash-preview",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash",
 }
 
 MODELOS_GEMINI_LEGACY_PERMITIDOS = {
@@ -261,16 +261,7 @@ def resolver_cascada_modelos_gemini(
 
 def validar_completitud_lote(texto_trad: str, texto_orig: str) -> bool:
     """Verifica que la traducción no haya sufrido truncamiento silencioso."""
-    if not texto_trad or not texto_trad.strip():
-        return False
-    t_trad, t_orig = texto_trad.strip(), texto_orig.strip()
-    if len(t_orig) >= 300 and len(t_trad) < int(len(t_orig) * 0.45):
-        logger.warning(f"[Completitud] Lote rechazado por longitud insuficiente: {len(t_trad)} vs {len(t_orig)} chars.")
-        return False
-    if len(t_orig) >= 300 and not re.search(r'(?:[:.!?»”"’\'…\-_#*\]\)\>]|⟦/[A-Z]+⟧)$', t_trad):
-        logger.warning(f"[Completitud] Lote rechazado por terminar cortado sin puntuación terminal: '{t_trad[-35:]}'.")
-        return False
-    return True
+    return diagnosticar_completitud_lote(texto_trad, texto_orig) is None
 
 
 def construir_payload_traduccion(

@@ -30,17 +30,15 @@ class TestGeminiModeStrict(unittest.TestCase):
         gestor.modelo_gemini = "gemini-flash-lite-latest"
         self.assertEqual(gestor._obtener_modelo_gemini_valido(), "gemini-flash-lite-latest")
 
-        # Modelos flash válidos (incluyendo 3.8 / 3.6 / 2.5)
-        for modelo_valido in ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"):
+        # Modelos flash válidos (incluyendo 3.8 / 3.6 / 3-preview)
+        for modelo_valido in ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash-preview"):
             gestor.modelo_gemini = modelo_valido
             self.assertEqual(gestor._obtener_modelo_gemini_valido(), modelo_valido)
 
         # Modelos inexistentes/retirados deben reasignarse a gemini-flash-lite-latest
-        gestor.modelo_gemini = "gemini-3.5-flash-lite"
-        self.assertEqual(gestor._obtener_modelo_gemini_valido(), "gemini-flash-lite-latest")
-
-        gestor.modelo_gemini = "modelo-inexistente-xyz"
-        self.assertEqual(gestor._obtener_modelo_gemini_valido(), "gemini-flash-lite-latest")
+        for modelo_retirado in ("gemini-2.5-flash", "gemini-3.5-flash-lite", "modelo-inexistente-xyz"):
+            gestor.modelo_gemini = modelo_retirado
+            self.assertEqual(gestor._obtener_modelo_gemini_valido(), "gemini-flash-lite-latest")
 
         # Reset
         gestor.modelo_gemini = None

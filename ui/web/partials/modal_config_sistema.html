@@ -27,16 +27,22 @@
             <option value="gemini-3.8-flash">Gemini 3.8 Flash (Recomendado - Free Tier)</option>
             <option value="gemini-3.6-flash">Gemini 3.6 Flash (Fallback - Free Tier)</option>
             <option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option>
-            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
             <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
             <option value="gemini-flash-lite-latest">Gemini Flash-Lite Latest (Lite)</option>
             <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
           </select>
         </div>
         <div class="form-group" id="group-gemini-fallback">
-          <label class="form-label" for="input-gemini-fallback-models">Modelos Fallback (orden separados por coma)</label>
-          <input type="text" id="input-gemini-fallback-models" class="input-custom" autocomplete="off" placeholder="gemini-3.6-flash, gemini-flash-lite-latest (vacío = cascada automática)">
-          <small class="editor-controls-label" style="display: block; margin-top: 0.3rem;">Opcional: deja vacío para usar la cascada automática del motor.</small>
+          <label class="form-label" for="select-add-fallback-model">Modelos Fallback (orden de respaldo)</label>
+          <div class="fallback-picker">
+            <div id="fallback-models-list" class="fallback-list" role="list" aria-label="Orden de modelos fallback"></div>
+            <div class="fallback-adder-row">
+              <select id="select-add-fallback-model" class="select-custom" aria-label="Seleccionar modelo fallback"></select>
+              <button type="button" id="btn-add-fallback-model" class="btn btn-secondary editor-btn-compact">+ Añadir</button>
+              <button type="button" id="btn-reset-fallback-models" class="btn btn-secondary editor-btn-compact">↺ Automática</button>
+            </div>
+            <small id="fallback-models-help" class="fallback-help-text">Sin lista personalizada, el motor usa la cascada automática del catálogo.</small>
+          </div>
         </div>
         <div class="form-group" id="group-gemini-key">
           <label class="form-label" for="input-gemini-api-key">Gemini API Key</label>

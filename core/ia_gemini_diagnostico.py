@@ -1,9 +1,10 @@
 """
-core/ia_gemini_diagnostico.py - Utilidades de timeouts, redacción de secretos y diagnóstico seguro para Gemini (<= 140 LOC).
+core/ia_gemini_diagnostico.py - Utilidades de timeouts, redacción de secretos, completitud y diagnóstico seguro para Gemini (<= 350 LOC).
 """
 
 import asyncio
 import json
+import logging
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -11,8 +12,17 @@ import aiohttp
 
 from core.auditoria_redaccion import redactar_texto
 
+logger_cfg = logging.getLogger("NovelaViva.ClienteGeminiConfig")
+
 TIMEOUT_TRADUCCION_DEFECTO: float = 150.0
 TIMEOUT_FAST_SCAN_DEFECTO: float = 35.0
+_RE_PROPUESTA_LINEA = re.compile(r'^\s*⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
+_RE_COLA_PROPUESTA_INLINE = re.compile(r'\s+⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
+_RE_TAG_ABIERTO_FINAL = re.compile(r'⟦[^⟧]*$')
+_RE_PUNTUACION_TERMINAL = re.compile(
+    r'(?:[:.!?»”"’\'…\-_#*\]\)\>]|⟦/[A-Z]+⟧|⟦(?:P|FX):[^\n⟧]+⟧)$'
+)
+_RE_HR_SCENE_BREAK = re.compile(r'<hr\b[^>]*scene-break[^>]*>', re.IGNORECASE)
 
 
 def sanitizar_secretos_texto(texto: Optional[str]) -> str:
@@ -127,6 +137,60 @@ def extraer_json_respuesta_gemini(
     limpio = re.sub(r'^```(?:json)?\s*', '', txt, flags=re.MULTILINE)
     limpio = re.sub(r'```$', '', limpio, flags=re.MULTILINE).strip()
     return json.loads(limpio)
+
+
+def diagnosticar_completitud_lote(texto_trad: str, texto_orig: str) -> Optional[str]:
+    """Verifica completitud sobre la prosa limpia tras retirar propuestas finales; None si es válido."""
+    if not texto_trad or not texto_trad.strip():
+        return "respuesta_vacia"
+    lineas = texto_trad.strip().splitlines()
+    while lineas:
+        ultima = lineas[-1].strip()
+        if not ultima or _RE_PROPUESTA_LINEA.match(ultima):
+            lineas.pop()
+            continue
+        m_inline = _RE_COLA_PROPUESTA_INLINE.search(lineas[-1])
+        if m_inline:
+            lineas[-1] = lineas[-1][: m_inline.start()].rstrip()
+            continue
+        break
+    cuerpo_prosa = "\n".join(lineas).strip()
+    if not cuerpo_prosa:
+        logger_cfg.warning("[Completitud] Lote rechazado: solo contiene propuestas finales sin prosa traducida.")
+        return "solo_propuestas_sin_prosa"
+    if _RE_TAG_ABIERTO_FINAL.search(cuerpo_prosa):
+        logger_cfg.warning(f"[Completitud] Lote rechazado por marcador sin cerrar: '{cuerpo_prosa[-35:]}'.")
+        return f"tag_sin_cerrar ('{cuerpo_prosa[-35:]}')"
+    t_orig = texto_orig.strip()
+    if len(t_orig) >= 300 and len(cuerpo_prosa) < int(len(t_orig) * 0.45):
+        logger_cfg.warning(
+            f"[Completitud] Lote rechazado por longitud insuficiente: {len(cuerpo_prosa)} vs {len(t_orig)} chars."
+        )
+        return f"longitud_insuficiente ({len(cuerpo_prosa)}/{len(t_orig)} chars)"
+    if len(t_orig) >= 300 and not _RE_PUNTUACION_TERMINAL.search(cuerpo_prosa):
+        logger_cfg.warning(
+            f"[Completitud] Lote rechazado por terminar cortado sin puntuación terminal: '{cuerpo_prosa[-35:]}'."
+        )
+        return f"sin_puntuacion_terminal ('{cuerpo_prosa[-35:]}')"
+    return None
+
+
+def extraer_y_validar_candidato_gemini(
+    res_data: Dict[str, Any],
+    texto_orig: str,
+    extraer_partes_fn: Callable[[Dict[str, Any]], str],
+) -> Tuple[Optional[Dict[str, Any]], Optional[str], Optional[str]]:
+    """Extrae el primer candidato Gemini, valida su completitud y retorna (candidato, texto, razon_rechazo)."""
+    cands = res_data.get("candidates", [])
+    if not cands:
+        return None, None, "sin_candidatos"
+    txt = extraer_partes_fn(cands[0])
+    if not txt:
+        return None, None, "texto_vacio"
+    razon = diagnosticar_completitud_lote(txt, texto_orig)
+    if razon:
+        return None, None, f"completitud:{razon}"
+    return cands[0], _RE_HR_SCENE_BREAK.sub("——", txt), None
 
 
 def registrar_auditoria_traduccion_gemini(
