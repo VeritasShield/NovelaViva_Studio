@@ -50,7 +50,9 @@ def construir_diagnostico_motor(
 ) -> Dict[str, Any]:
     """Construye el diccionario diagnóstico aislado de la compilación actual."""
     prov_usado = str(reporte_trad.get("proveedor_usado", "desconocido"))
-    if not es_ingles:
+    if "web_bridge" in prov_usado.lower():
+        origen_traduccion = "web_bridge"
+    elif not es_ingles:
         origen_traduccion = "nativo_espanol"
     elif "cache" in prov_usado.lower():
         origen_traduccion = "cache_gemini" if "gemini" in prov_usado.lower() else "cache_fallback"
@@ -128,6 +130,7 @@ def resolver_notas_y_vinetas_capitulo(
     cfg_snap: Dict[str, Any],
     gestor_ia: Any,
     motor_fx: Any,
+    max_vinetas_override: Optional[int] = None,
 ) -> Tuple[List[Any], List[Any], List[Any], bool]:
     """Resuelve notas de editor y viñetas escénicas preservando SVG solo-imagen sin duplicación."""
     cfg_comp, cfg_ia = cfg_snap.get("compilador", {}), cfg_snap.get("ia", {})
@@ -156,7 +159,11 @@ def resolver_notas_y_vinetas_capitulo(
     if tiene_vinetas_est:
         vinetas: List[Any] = []
     else:
-        max_v = cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO))
+        max_v = (
+            max(0, min(2, int(max_vinetas_override)))
+            if max_vinetas_override is not None
+            else cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO))
+        )
         vinetas = motor_fx.seleccionar_vinetas_automaticas(
             elementos_filtrados, max_vinetas=max_v, permitir_fallback_generico=permitir_fallback,
         )

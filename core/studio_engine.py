@@ -221,12 +221,13 @@ class StudioEngine:
         opciones_ui: Optional[Dict[str, Any]] = None,
         forzar_re_traduccion: bool = False,
         generar_auditoria: Optional[bool] = None,
+        traduccion_externa: Optional[Dict[str, Any]] = None,
     ) -> ResultadoCompilacion:
         return ejecutar_compilacion_capitulo(
             self, slug, nombre_capitulo, texto_crudo=texto_crudo, exportar_pdf=exportar_pdf,
             exportar_imagenes=exportar_imagenes, callback_progreso=callback_progreso,
             opciones_ui=opciones_ui, forzar_re_traduccion=forzar_re_traduccion,
-            generar_auditoria=generar_auditoria,
+            generar_auditoria=generar_auditoria, traduccion_externa=traduccion_externa,
         )
 
     def exportar_imagenes_capitulo(

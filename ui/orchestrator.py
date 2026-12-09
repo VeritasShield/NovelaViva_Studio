@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional, Set, Tuple
 
 from core.compilacion_resultado import ResultadoCompilacion
 from core.ia_circuit_breaker import GeminiTraduccionError
+from core.web_bridge import WebBridgeIncompletoError
 from main import StudioEngine
 from ui.api.telemetry import TelemetryManager
 
@@ -26,7 +27,8 @@ async def ejecutar_pipeline_con_telemetria(
     ws_manager: TelemetryManager,
     texto_crudo: Optional[str] = None,
     exportar_pdf: bool = False,
-    opciones_ui: Optional[Dict[str, Any]] = None
+    opciones_ui: Optional[Dict[str, Any]] = None,
+    traduccion_externa: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Path, Optional[Path], str, Dict[str, Any]]:
     """Ejecuta el pipeline editorial aislando diagnósticos y drenando futuros de telemetría."""
     def _obtener_info_circuit_breaker() -> Dict[str, Any]:
@@ -41,6 +43,8 @@ async def ejecutar_pipeline_con_telemetria(
         return {"estado": estado_str, "fallos": getattr(cb, "failure_count", 0)}
 
     def _obtener_info_traduccion() -> Dict[str, Any]:
+        if traduccion_externa is not None:
+            return {"proveedor": "web_bridge", "es_fallback": False}
         gestor = getattr(engine, "gestor_ia", None)
         if gestor is None:
             return {"proveedor": "free_httpx", "es_fallback": True}
@@ -109,6 +113,7 @@ async def ejecutar_pipeline_con_telemetria(
             callback_progreso=callback_progreso_sync,
             opciones_ui=opciones_ui,
             forzar_re_traduccion=forzar,
+            traduccion_externa=traduccion_externa,
         )
         await _drenar_telemetria()
 
@@ -151,6 +156,8 @@ async def ejecutar_pipeline_con_telemetria(
         return ruta_html, ruta_pdf, md_block, reporte_calidad
     except Exception as err:
         await _drenar_telemetria()
+        if isinstance(err, WebBridgeIncompletoError):
+            raise
         logger.error(f"Error en ejecución de pipeline ({job_id}): {err}", exc_info=True)
         info_trad = _obtener_info_traduccion()
         detalle = getattr(err, "detalle_api", None)

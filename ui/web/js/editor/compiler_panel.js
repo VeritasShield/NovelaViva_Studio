@@ -113,20 +113,7 @@ export class CompilerPanel {
       }
 
       const data = await res.json();
-      this.currentSlug = slug;
-      this.currentCapitulo = nombre;
-      this.lastAuditTraceId = data.audit_trace_id || null;
-      this.lastAuditSummary = data.audit_summary || null;
-
-      if (data.job_id) {
-        this.telemetry?.subscribe(data.job_id);
-      }
-
-      if (data.diagnostico_motor) {
-        this.renderizarBarraDiagnostico(data.diagnostico_motor);
-      }
-      this.actualizarBadgeCalidad(data);
-      this.renderizarBotonAuditoria();
+      this.aplicarResultadoCompilacion(slug, nombre, data);
 
       const toastTipo = (data.advertencias && data.advertencias.length > 0) ? "warning" : "success";
       const toastMsg = data.es_fallback
@@ -141,6 +128,23 @@ export class CompilerPanel {
       if (btn) btn.disabled = false;
       this.onRefreshIA?.();
     }
+  }
+
+  aplicarResultadoCompilacion(slug, nombre, data) {
+    if (!data) return;
+    this.currentSlug = slug;
+    this.currentCapitulo = nombre;
+    this.lastAuditTraceId = data.audit_trace_id || null;
+    this.lastAuditSummary = data.audit_summary || null;
+
+    if (data.job_id) {
+      this.telemetry?.subscribe(data.job_id);
+    }
+    if (data.diagnostico_motor) {
+      this.renderizarBarraDiagnostico(data.diagnostico_motor);
+    }
+    this.actualizarBadgeCalidad(data);
+    this.renderizarBotonAuditoria();
   }
 
   actualizarBadgeCalidad(data) {
@@ -182,6 +186,7 @@ export class CompilerPanel {
     const origen = diag.origen_traduccion || "desconocido";
     const badgeOrigen = {
       cache_gemini: `<span class="xray-pill pill-gemini-cache" title="Traducción recuperada de caché SHA-256 sin coste de API">💎 Caché Gemini ($0 COP)</span>`,
+      web_bridge: `<span class="xray-pill pill-gemini-cache" title="Traducción importada vía Puente Web Manual ($0 COP, 0 llamadas API)">🌐 Puente Web ($0 COP)</span>`,
       cache_fallback: `<span class="xray-pill pill-fallback-cache" title="Traducción recuperada de caché local a $0 COP">🛡️ Caché Offline ($0 COP)</span>`,
       api_gemini: `<span class="xray-pill pill-api-live" title="Capítulo traducido en vivo con Gemini API">✨ Gemini API Live</span>`,
       api_fallback: `<span class="xray-pill pill-fallback-cache" title="Capítulo traducido en vivo por lotes con motor gratuito">🛡️ Motor Offline Live</span>`,

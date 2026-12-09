@@ -1,0 +1,65 @@
+<!-- Modal Puente Web Manual ($0 COP, 0 llamadas API, 100% Offline, DOM Seguro) -->
+<div id="modal-web-bridge" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wb-modal-title">
+  <div class="modal-box wb-modal-box">
+    <div class="modal-header">
+      <div class="wb-header-title-group">
+        <h3 id="wb-modal-title" class="modal-title">🌐 Puente Web Manual ($0 COP)</h3>
+        <span id="wb-modal-chapter" class="modal-header-tag"></span>
+      </div>
+      <button id="btn-cerrar-modal-web-bridge" class="btn btn-secondary modal-close-compact" type="button" aria-label="Cerrar Puente Web">&times;</button>
+    </div>
+
+    <div class="modal-body-scroll wb-body">
+      <section class="wb-step-card">
+        <div class="wb-step-header">
+          <span class="wb-step-badge">Paso 1</span>
+          <strong>Copia el paquete Schema v2.4 para tu chat externo</strong>
+        </div>
+
+        <div class="wb-controls-row">
+          <label for="wb-select-vinetas" class="wb-control-label">
+            Viñetas SVG contextuales:
+            <select id="wb-select-vinetas" class="select-custom wb-select-compact">
+              <option value="0" selected>0 — Desactivadas (solo prosa/FX)</option>
+              <option value="1">1 — Hasta 1 viñeta solo-imagen</option>
+              <option value="2">2 — Hasta 2 viñetas solo-imagen</option>
+            </select>
+          </label>
+          <button id="btn-wb-regenerar-prompt" class="btn btn-secondary btn-sm" type="button">↻ Actualizar Prompt</button>
+          <button id="btn-wb-copiar-prompt" class="btn btn-primary btn-sm" type="button">📋 Copiar Prompt</button>
+        </div>
+
+        <div id="wb-prompt-stats" class="wb-stats-row"></div>
+        <div id="wb-length-warning" class="wb-alert-box wb-alert-warning hidden" role="status"></div>
+        <div id="wb-copy-status" class="wb-copy-status hidden" role="status" aria-live="polite"></div>
+
+        <textarea id="wb-prompt-output" class="wb-textarea wb-prompt-textarea" readonly placeholder="Generando paquete de prompt Schema v2.4..."></textarea>
+      </section>
+
+      <section class="wb-step-card">
+        <div class="wb-step-header">
+          <span class="wb-step-badge">Paso 2</span>
+          <strong>Pega la respuesta completa del chat y compila ($0 COP)</strong>
+        </div>
+
+        <textarea id="wb-response-input" class="wb-textarea wb-response-textarea" placeholder="Pega aquí la respuesta generada por Gemini Web u otro chat externo (con ⟦H:...⟧, ⟦P:...⟧, ⟦FX:...⟧ y propuestas al final)..."></textarea>
+
+        <div class="wb-response-meta-row">
+          <span id="wb-response-chars" class="wb-chars-counter">0 caracteres pegados</span>
+        </div>
+
+        <div id="wb-incomplete-alert" class="wb-alert-box wb-alert-error hidden" role="alert"></div>
+
+        <label id="wb-force-row" class="wb-force-row hidden">
+          <input type="checkbox" id="wb-chk-forzar-incompleto">
+          <span>Forzar compilación de todos modos</span>
+        </label>
+      </section>
+    </div>
+
+    <div class="modal-footer modal-footer-split">
+      <button id="btn-wb-cancelar" class="btn btn-secondary btn-sm" type="button">Cerrar</button>
+      <button id="btn-wb-compilar" class="btn btn-compile" type="button">⚡ Compilar con Respuesta ($0 COP)</button>
+    </div>
+  </div>
+</div>

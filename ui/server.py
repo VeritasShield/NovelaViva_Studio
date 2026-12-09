@@ -25,6 +25,7 @@ from ui.api.efectos import router as efectos_router
 from ui.api.entidades_propuestas import router as entidades_propuestas_router
 from ui.api.scraper_api import router as scraper_router
 from ui.api.auditoria import router as auditoria_router
+from ui.api.web_bridge import router as web_bridge_router
 from ui.web_composer import ensamblar_index_html, leer_css_studio_texto
 from core.logger_config import setup_logging
 
@@ -102,6 +103,7 @@ def create_app() -> FastAPI:
     app.include_router(efectos_router)
     app.include_router(scraper_router)
     app.include_router(auditoria_router)
+    app.include_router(web_bridge_router)
 
     @app.get("/.well-known/appspecific/com.chrome.devtools.json", status_code=204)
     async def devtools_probe() -> Response:

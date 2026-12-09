@@ -23,6 +23,7 @@ from core.repositorio_global import repositorio_global
 from core.sanitizador_literario import SanitizadorLiterario
 from core.seguridad_rutas import resolver_directorio_novela, resolver_ruta_segura, sanitizar_nombre_capitulo, sanitizar_slug
 from core.validador_doble_check import ValidadorDobleCheck
+from core.web_bridge import ejecutar_ingesta_web_bridge
 
 
 def _descubrir_y_recargar_entidades(
@@ -59,6 +60,7 @@ def ejecutar_compilacion_capitulo(
     opciones_ui: Optional[Dict[str, Any]] = None,
     forzar_re_traduccion: bool = False,
     generar_auditoria: Optional[bool] = None,
+    traduccion_externa: Optional[Dict[str, Any]] = None,
 ) -> ResultadoCompilacion:
     """Pipeline editorial de compilación HTML5, efectos 3 capas, viñetas SVG, PDF y WEBP."""
     forzar_trad = forzar_re_traduccion or bool(opciones_ui and opciones_ui.get("forzar_re_traduccion"))
@@ -82,90 +84,96 @@ def ejecutar_compilacion_capitulo(
 
     t_s1 = audit.elapsed_ms() if aud_on else 0.0
     es_ingles = MotorTraduccionLiteraria.detectar_idioma(texto_crudo) == "en"
-    resetear_estado_traduccion_hilo(engine.gestor_ia, es_ingles=es_ingles)
+    resetear_estado_traduccion_hilo(engine.gestor_ia, es_ingles=es_ingles or traduccion_externa is not None)
     audit.establecer_contexto("en" if es_ingles else "es", "bilingue" if es_ingles else "monolingue")
     es_cache_hit = False
     cache_key = ""
     texto_segmentado = ""
 
-    if es_ingles:
-        if callback_progreso:
-            callback_progreso("TRADUCCION", 20, "Sanitización literaria y verificación de caché SHA-256...")
-        texto_limpio = SanitizadorLiterario.limpiar_ruido_scraper(texto_crudo)
-        texto_segmentado = SanitizadorLiterario.segmentar_bloques_narrativos(texto_limpio)
-        if aud_on:
-            audit.registrar_etapa("entrada_y_presanitizacion", t_s1, audit.elapsed_ms() - t_s1, resumen_texto(texto_crudo), resumen_texto(texto_segmentado), {"es_ingles": True, "bypass_traduccion_es": False})
-        t_s2 = audit.elapsed_ms() if aud_on else 0.0
-        if not forzar_trad:
-            cache_key = engine.gestor_ia.calcular_hash_traduccion(texto_segmentado, db_personajes, db_sitios)
-            tier_cache = "gemini" if engine.gestor_ia.proveedor_activo_traduccion == "gemini" else None
-            cached_trad = engine.gestor_ia._obtener_traduccion_cache(
-                cache_key, slug=slug, biblioteca_path=engine.biblioteca_path,
-                tier=tier_cache, nombre_capitulo=nombre_capitulo, texto_referencia=texto_segmentado,
-            )
-            es_cache_hit = cached_trad is not None
-    else:
-        if aud_on:
-            audit.registrar_etapa("entrada_y_presanitizacion", t_s1, audit.elapsed_ms() - t_s1, resumen_texto(texto_crudo), resumen_texto(texto_crudo), {"es_ingles": False, "bypass_traduccion_es": True})
-        t_s2 = audit.elapsed_ms() if aud_on else 0.0
-
-    if callback_progreso:
-        callback_progreso("LEXICO", 35, "Descubriendo entidades, sitios y micro-glosarios...")
-
-    p_pre, s_pre = len(db_personajes), len(db_sitios.get("sitios", {}))
-    modo_desc = resolver_modo_descubrimiento_entidades(config=cfg_aud)
-    es_gem_act = es_ingles and engine.gestor_ia.proveedor_activo_traduccion == "gemini"
-    texto_scan = texto_segmentado if (es_ingles and texto_segmentado) else texto_crudo
-    if not es_cache_hit:
-        if es_gem_act and modo_desc == "unificado":
-            _, nuevas_cajas = engine.gestor_ia.descubrir_sitios_y_sistemas_offline(texto_scan, db_sitios)
-            for cid, cdata in nuevas_cajas.items():
-                engine.gestor_ia.persistir_caja_especial(slug, cid, cdata)
-            if nuevas_cajas:
-                metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
-        else:
-            metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
-                engine, slug, texto_scan, metadata, db_personajes, db_sitios,
-                solo_offline=(modo_desc == "offline"), forzar_recarga_si_vacio=True,
-            )
-    if aud_on:
-        cache_schema_ver = getattr(engine.gestor_ia, "ultimo_cache_schema_version", None) if es_cache_hit else None
-        cache_stale = bool(getattr(engine.gestor_ia, "ultimo_cache_schema_stale", False)) if es_cache_hit else False
-        audit.registrar_etapa("cache_y_roster", t_s2, audit.elapsed_ms() - t_s2, delta_stats={"cache_hit": es_cache_hit, "cache_hash": cache_key or None, "cache_prompt_schema_version": cache_schema_ver, "cache_schema_stale": cache_stale, "personajes_antes": p_pre, "personajes_despues": len(db_personajes), "sitios_antes": s_pre, "sitios_despues": len(db_sitios.get("sitios", {}))})
-
-    t_s3 = audit.elapsed_ms() if aud_on else 0.0
-    if es_ingles:
-        if callback_progreso:
-            callback_progreso("TRADUCCION", 45, "Traduciendo narrativa con micro-glosario blindado...")
-        texto_traducido = MotorTraduccionLiteraria.traducir_capitulo(
-            texto_segmentado, gestor_ia=engine.gestor_ia, db_personajes=db_personajes,
-            db_sitios=db_sitios, slug=slug, biblioteca_path=engine.biblioteca_path,
-            forzar_re_traduccion=forzar_trad, nombre_capitulo=nombre_capitulo, audit=audit,
+    if traduccion_externa is not None:
+        texto_a_parsear, metadata, db_personajes, db_sitios = ejecutar_ingesta_web_bridge(
+            engine, slug, nombre_capitulo, texto_crudo, traduccion_externa,
+            metadata, db_personajes, db_sitios, audit, aud_on, t_s1, callback_progreso,
         )
-        rep_post = getattr(engine.gestor_ia, "ultimo_reporte_traduccion", None) or {}
-        if not (es_cache_hit or rep_post.get("cache_hit")):
-            if es_gem_act and rep_post.get("proveedor_usado") == "gemini":
-                metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
+    else:
+        if es_ingles:
+            if callback_progreso:
+                callback_progreso("TRADUCCION", 20, "Sanitización literaria y verificación de caché SHA-256...")
+            texto_limpio = SanitizadorLiterario.limpiar_ruido_scraper(texto_crudo)
+            texto_segmentado = SanitizadorLiterario.segmentar_bloques_narrativos(texto_limpio)
+            if aud_on:
+                audit.registrar_etapa("entrada_y_presanitizacion", t_s1, audit.elapsed_ms() - t_s1, resumen_texto(texto_crudo), resumen_texto(texto_segmentado), {"es_ingles": True, "bypass_traduccion_es": False})
+            t_s2 = audit.elapsed_ms() if aud_on else 0.0
+            if not forzar_trad:
+                cache_key = engine.gestor_ia.calcular_hash_traduccion(texto_segmentado, db_personajes, db_sitios)
+                tier_cache = "gemini" if engine.gestor_ia.proveedor_activo_traduccion == "gemini" else None
+                cached_trad = engine.gestor_ia._obtener_traduccion_cache(
+                    cache_key, slug=slug, biblioteca_path=engine.biblioteca_path,
+                    tier=tier_cache, nombre_capitulo=nombre_capitulo, texto_referencia=texto_segmentado,
+                )
+                es_cache_hit = cached_trad is not None
+        else:
+            if aud_on:
+                audit.registrar_etapa("entrada_y_presanitizacion", t_s1, audit.elapsed_ms() - t_s1, resumen_texto(texto_crudo), resumen_texto(texto_crudo), {"es_ingles": False, "bypass_traduccion_es": True})
+            t_s2 = audit.elapsed_ms() if aud_on else 0.0
+
+        if callback_progreso:
+            callback_progreso("LEXICO", 35, "Descubriendo entidades, sitios y micro-glosarios...")
+
+        p_pre, s_pre = len(db_personajes), len(db_sitios.get("sitios", {}))
+        modo_desc = resolver_modo_descubrimiento_entidades(config=cfg_aud)
+        es_gem_act = es_ingles and engine.gestor_ia.proveedor_activo_traduccion == "gemini"
+        texto_scan = texto_segmentado if (es_ingles and texto_segmentado) else texto_crudo
+        if not es_cache_hit:
+            if es_gem_act and modo_desc == "unificado":
+                _, nuevas_cajas = engine.gestor_ia.descubrir_sitios_y_sistemas_offline(texto_scan, db_sitios)
+                for cid, cdata in nuevas_cajas.items():
+                    engine.gestor_ia.persistir_caja_especial(slug, cid, cdata)
+                if nuevas_cajas:
+                    metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
             else:
                 metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
-                    engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=True,
+                    engine, slug, texto_scan, metadata, db_personajes, db_sitios,
+                    solo_offline=(modo_desc == "offline"), forzar_recarga_si_vacio=True,
                 )
-        engine.repositorio.consolidar_cache_traduccion(slug)
-        texto_a_parsear = texto_traducido
         if aud_on:
-            deltas_ent = dict(getattr(engine.gestor_ia, "ultimos_deltas_entidades", None) or {})
-            stats_t: Dict[str, Any] = {"bypass_ia": False, "personajes_post_trad": len(db_personajes), "modo_descubrimiento": modo_desc}
-            if deltas_ent:
-                stats_t["deltas_entidades"] = deltas_ent
-            audit.registrar_etapa("traduccion_ia", t_s3, audit.elapsed_ms() - t_s3, resumen_texto(texto_segmentado), resumen_texto(texto_traducido), stats_t)
-    else:
-        texto_a_parsear = texto_crudo
-        if aud_on:
-            audit.registrar_etapa("traduccion_ia", t_s3, 0.0, resumen_texto(texto_crudo), resumen_texto(texto_crudo), {"bypass_ia": True, "motivo": "nativo_espanol"})
+            cache_schema_ver = getattr(engine.gestor_ia, "ultimo_cache_schema_version", None) if es_cache_hit else None
+            cache_stale = bool(getattr(engine.gestor_ia, "ultimo_cache_schema_stale", False)) if es_cache_hit else False
+            audit.registrar_etapa("cache_y_roster", t_s2, audit.elapsed_ms() - t_s2, delta_stats={"cache_hit": es_cache_hit, "cache_hash": cache_key or None, "cache_prompt_schema_version": cache_schema_ver, "cache_schema_stale": cache_stale, "personajes_antes": p_pre, "personajes_despues": len(db_personajes), "sitios_antes": s_pre, "sitios_despues": len(db_sitios.get("sitios", {}))})
+
+        t_s3 = audit.elapsed_ms() if aud_on else 0.0
+        if es_ingles:
+            if callback_progreso:
+                callback_progreso("TRADUCCION", 45, "Traduciendo narrativa con micro-glosario blindado...")
+            texto_traducido = MotorTraduccionLiteraria.traducir_capitulo(
+                texto_segmentado, gestor_ia=engine.gestor_ia, db_personajes=db_personajes,
+                db_sitios=db_sitios, slug=slug, biblioteca_path=engine.biblioteca_path,
+                forzar_re_traduccion=forzar_trad, nombre_capitulo=nombre_capitulo, audit=audit,
+            )
+            rep_post = getattr(engine.gestor_ia, "ultimo_reporte_traduccion", None) or {}
+            if not (es_cache_hit or rep_post.get("cache_hit")):
+                if es_gem_act and rep_post.get("proveedor_usado") == "gemini":
+                    metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
+                else:
+                    metadata, db_personajes, db_sitios = _descubrir_y_recargar_entidades(
+                        engine, slug, texto_traducido, metadata, db_personajes, db_sitios, solo_offline=True,
+                    )
+            engine.repositorio.consolidar_cache_traduccion(slug)
+            texto_a_parsear = texto_traducido
+            if aud_on:
+                deltas_ent = dict(getattr(engine.gestor_ia, "ultimos_deltas_entidades", None) or {})
+                stats_t: Dict[str, Any] = {"bypass_ia": False, "personajes_post_trad": len(db_personajes), "modo_descubrimiento": modo_desc}
+                if deltas_ent:
+                    stats_t["deltas_entidades"] = deltas_ent
+                audit.registrar_etapa("traduccion_ia", t_s3, audit.elapsed_ms() - t_s3, resumen_texto(texto_segmentado), resumen_texto(texto_traducido), stats_t)
+        else:
+            texto_a_parsear = texto_crudo
+            if aud_on:
+                audit.registrar_etapa("traduccion_ia", t_s3, 0.0, resumen_texto(texto_crudo), resumen_texto(texto_crudo), {"bypass_ia": True, "motivo": "nativo_espanol"})
 
     texto_a_parsear = ValidadorDobleCheck.validar_capitulo(
         texto_crudo=texto_crudo,
-        texto_traducido=texto_a_parsear if es_ingles else None,
+        texto_traducido=texto_a_parsear if (es_ingles or traduccion_externa is not None) else None,
         es_ingles=es_ingles,
         db_personajes=db_personajes,
         audit=audit,
@@ -191,11 +199,11 @@ def ejecutar_compilacion_capitulo(
         audit=audit,
     )
     parser._preparar_alias_personajes()
-    es_gemini = es_ingles and cfg_snap.get("ia", {}).get("provider") == "gemini"
+    es_gemini = (traduccion_externa is not None) or (es_ingles and cfg_snap.get("ia", {}).get("provider") == "gemini")
     elementos = parser.parsear_capitulo(texto_a_parsear, es_tier_gemini=es_gemini)
     segunda_pasada = False
 
-    if not es_ingles:
+    if not es_ingles and traduccion_externa is None:
         texto_proc = " ".join(e.contenido_raw for e in elementos)
         meta_esp, db_p_esp, db_s_esp = _descubrir_y_recargar_entidades(
             engine, slug, texto_proc, metadata, db_personajes, db_sitios, solo_offline=False,
@@ -228,9 +236,8 @@ def ejecutar_compilacion_capitulo(
     elementos_con_fx = motor_fx.procesar_elementos_capitulo(elementos, audit=audit)
     elementos_atribuidos = engine.gestor_ia.atribuir_dialogos_huerfanos(elementos_con_fx, db_personajes, audit=audit)
 
-    elementos_atribuidos, notas_editor, vinetas, permitir_fallback = resolver_notas_y_vinetas_capitulo(
-        elementos_atribuidos, cfg_snap, engine.gestor_ia, motor_fx
-    )
+    max_v_ext = traduccion_externa.get("max_vinetas_svg") if traduccion_externa is not None else None
+    elementos_atribuidos, notas_editor, vinetas, permitir_fallback = resolver_notas_y_vinetas_capitulo(elementos_atribuidos, cfg_snap, engine.gestor_ia, motor_fx, max_vinetas_override=max_v_ext)
     if aud_on:
         audit.registrar_etapa("motor_efectos", t_s6, audit.elapsed_ms() - t_s6, delta_stats={"elementos": len(elementos_atribuidos), "notas_editor": len(notas_editor), "vinetas": len(vinetas)})
 

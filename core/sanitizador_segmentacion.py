@@ -217,7 +217,10 @@ def desempaquetar_dialogos_multiples(texto: str) -> str:
     return "\n\n".join(salida)
 
 
-_RE_VINETA_SVG_BLOCK = re.compile(r'⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧', re.IGNORECASE)
+_RE_VINETA_SVG_BLOCK = re.compile(
+    r'⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧|<figure\b[^>]*vineta-solo-imagen[^>]*>[\s\S]*?</figure>',
+    re.IGNORECASE,
+)
 
 
 def segmentar_bloques_narrativos(texto: str) -> str:
@@ -226,7 +229,7 @@ def segmentar_bloques_narrativos(texto: str) -> str:
         return ""
 
     svg_locks: List[str] = []
-    if "⟦VINETA_SVG:" in texto:
+    if "⟦VINETA_SVG:" in texto or "vineta-solo-imagen" in texto:
         def _lock_svg(m: re.Match) -> str:
             idx = len(svg_locks)
             svg_locks.append(m.group(0))

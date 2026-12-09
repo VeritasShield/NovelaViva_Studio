@@ -7,6 +7,7 @@ import { ejecutarAccionBoton, mostrarToast } from "./dom_utils.js";
 import { AuditViewerModal } from "./editor/audit_viewer.js";
 import { CompilerPanel } from "./editor/compiler_panel.js";
 import { LiveReaderController } from "./editor/live_reader.js";
+import { WebBridgeModal } from "./editor/web_bridge_modal.js";
 import { WebpViewerModal } from "./editor/webp_viewer_modal.js";
 
 export class EditorWorkbenchController {
@@ -31,6 +32,17 @@ export class EditorWorkbenchController {
       onOpenAudit: (ctx) => this.auditViewerModal.abrir(ctx),
     });
     this.webpModal = new WebpViewerModal();
+    this.webBridgeModal = new WebBridgeModal({
+      onCompiledResult: (data, capNombre) => {
+        this.compilerPanel.aplicarResultadoCompilacion(this.novelaActual, capNombre, data);
+        this.liveReaderCtrl.cargarLectorHtml(this.novelaActual, capNombre);
+        if (this.novelaData && !this.novelaData.capitulos_compilados.includes(capNombre)) {
+          this.novelaData.capitulos_compilados.push(capNombre);
+          this.poblarCapitulos(capNombre);
+        }
+        onRefreshIA?.();
+      },
+    });
 
     this.initElements();
     this.initEventListeners();
@@ -65,12 +77,14 @@ export class EditorWorkbenchController {
         this.rawTextarea.value = "";
         this.actualizarEstadisticas();
         this.auditViewerModal.cerrar();
+        this.webBridgeModal.cerrar();
         this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
       }
     });
 
     document.getElementById("btn-guardar-crudo")?.addEventListener("click", () => this.guardarCrudo());
     document.getElementById("btn-compilar")?.addEventListener("click", () => this.compilar());
+    document.getElementById("btn-puente-web")?.addEventListener("click", () => this.abrirPuenteWeb());
     document.getElementById("btn-siguiente-capitulo")?.addEventListener("click", () => this.avanzarSiguienteCapitulo());
 
     this.btnExportarImagenes?.addEventListener("click", () => {
@@ -88,6 +102,7 @@ export class EditorWorkbenchController {
     if (this.inputNombreCapitulo) this.inputNombreCapitulo.value = "";
     if (this.rawTextarea) this.rawTextarea.value = "";
     this.auditViewerModal.cerrar();
+    this.webBridgeModal.cerrar();
     this.liveReaderCtrl.resetear();
     this.compilerPanel.resetear();
     this.actualizarEstadisticas();
@@ -185,6 +200,7 @@ export class EditorWorkbenchController {
         this.actualizarEstadisticas();
         this.liveReaderCtrl.resetear();
         this.auditViewerModal.cerrar();
+        this.webBridgeModal.cerrar();
         this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
       }
     }
@@ -194,6 +210,7 @@ export class EditorWorkbenchController {
   async cargarCapitulo(nombre) {
     this.capituloActual = nombre;
     this.auditViewerModal.cerrar();
+    this.webBridgeModal.cerrar();
     this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, nombre);
     if (this.inputNombreCapitulo) this.inputNombreCapitulo.value = nombre;
 
@@ -272,6 +289,16 @@ export class EditorWorkbenchController {
           this.poblarCapitulos(capNombre);
         }
       },
+    });
+  }
+
+  async abrirPuenteWeb() {
+    const nombre = this.inputNombreCapitulo?.value.trim() || this.capituloActual || "capitulo_1";
+    await this.webBridgeModal.abrir({
+      slug: this.novelaActual,
+      nombre,
+      texto: this.rawTextarea?.value || "",
+      opcionesUI: this.liveReaderCtrl.obtenerOpcionesUI(),
     });
   }
 
