@@ -240,3 +240,193 @@ def test_04_frontend_zero_innerhtml_no_inline_handlers_canonical_tokens_and_8_cs
         cwd=str(base_dir), capture_output=True, text=True,
     )
     assert proc.returncode == 0, proc.stderr
+
+
+def test_05_served_html_and_real_click_opens_modal_and_fetches_prompt() -> None:
+    base_dir = Path(__file__).resolve().parent.parent
+    from ui.server import create_app
+
+    client = TestClient(create_app())
+    resp = client.get("/")
+    assert resp.status_code == 200
+    html = resp.text
+    assert "<!-- @include:" not in html
+    for elem_id in (
+        'id="btn-puente-web"',
+        'id="modal-web-bridge"',
+        'id="wb-select-vinetas"',
+        'id="btn-wb-copiar-prompt"',
+        'id="wb-prompt-output"',
+        'id="wb-response-input"',
+        'id="btn-wb-compilar"',
+    ):
+        assert elem_id in html
+
+    modals_css = (base_dir / "ui" / "web" / "css" / "parts" / "06_modals_entities.css").read_text(encoding="utf-8")
+    assert ".modal-overlay.active" in modals_css
+
+    node_harness = """
+import assert from 'node:assert/strict';
+
+const makeClassList = (initial = []) => {
+  const set = new Set(initial.filter(Boolean));
+  return {
+    add: (...c) => c.forEach((x) => set.add(x)),
+    remove: (...c) => c.forEach((x) => set.delete(x)),
+    contains: (x) => set.has(x),
+    toggle: (x, force) => (force === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (force ? (set.add(x), true) : (set.delete(x), false))),
+  };
+};
+
+const elementsById = new Map();
+const docListeners = new Map();
+
+const makeEl = (tag, id = null, initClasses = []) => {
+  const listeners = new Map();
+  const attrs = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    id: id || '',
+    value: '',
+    textContent: '',
+    innerHTML: '',
+    disabled: false,
+    checked: false,
+    children: [],
+    dataset: {},
+    style: {},
+    isConnected: true,
+    classList: makeClassList(initClasses),
+    get className() { return ''; },
+    set className(v) { el.classList = makeClassList(String(v).split(/\\s+/)); },
+    get firstChild() { return el.children[0] || null; },
+    get childElementCount() { return el.children.length; },
+    get firstElementChild() { return el.children[0] || null; },
+    appendChild: (c) => { el.children.push(c); return c; },
+    removeChild: (c) => { el.children = el.children.filter((x) => x !== c); },
+    replaceChildren: () => { el.children = []; },
+    remove: () => {},
+    focus: () => {},
+    select: () => {},
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    addEventListener: (evt, fn) => {
+      if (!listeners.has(evt)) listeners.set(evt, []);
+      listeners.get(evt).push(fn);
+    },
+    dispatchEvent: async (evt) => {
+      for (const fn of (listeners.get(evt.type) || [])) {
+        await fn(evt);
+      }
+    },
+    click: async () => { await el.dispatchEvent({ type: 'click', target: el }); },
+  };
+  if (id) elementsById.set(id, el);
+  return el;
+};
+
+[
+  ['div', 'toast-container', []],
+  ['button', 'btn-puente-web', ['btn']],
+  ['div', 'modal-web-bridge', ['modal-overlay', 'hidden']],
+  ['span', 'wb-modal-chapter', []],
+  ['select', 'wb-select-vinetas', []],
+  ['button', 'btn-wb-regenerar-prompt', []],
+  ['button', 'btn-wb-copiar-prompt', []],
+  ['div', 'wb-prompt-stats', []],
+  ['div', 'wb-length-warning', ['hidden']],
+  ['div', 'wb-copy-status', ['hidden']],
+  ['textarea', 'wb-prompt-output', []],
+  ['textarea', 'wb-response-input', []],
+  ['span', 'wb-response-chars', []],
+  ['div', 'wb-incomplete-alert', ['hidden']],
+  ['label', 'wb-force-row', ['hidden']],
+  ['input', 'wb-chk-forzar-incompleto', []],
+  ['button', 'btn-wb-compilar', []],
+  ['button', 'btn-cerrar-modal-web-bridge', []],
+  ['button', 'btn-wb-cancelar', []],
+  ['input', 'input-nombre-capitulo', []],
+  ['textarea', 'raw-textarea', []],
+].forEach(([tag, id, cls]) => makeEl(tag, id, cls));
+
+elementsById.get('wb-select-vinetas').value = '0';
+
+globalThis.setTimeout = () => 0;
+globalThis.clearTimeout = () => {};
+globalThis.window = { addEventListener: () => {} };
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+globalThis.document = {
+  activeElement: null,
+  getElementById: (id) => elementsById.get(id) || null,
+  createElement: (tag) => makeEl(tag),
+  createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
+  addEventListener: (evt, fn) => {
+    if (!docListeners.has(evt)) docListeners.set(evt, []);
+    docListeners.get(evt).push(fn);
+  },
+};
+
+const fetchCalls = [];
+globalThis.fetch = async (url, init) => {
+  fetchCalls.push({ url, body: JSON.parse(init.body) });
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      prompt_schema_version: '2.4',
+      prompt_completo: 'PROMPT_SCHEMA_2_4_OK',
+      caracteres_prompt: 21,
+      caracteres_fuente: 18,
+      personajes_en_glosario: 1,
+      sitios_en_glosario: 0,
+      advertencia_longitud: null,
+    }),
+  };
+};
+
+const { EditorWorkbenchController } = await import('./ui/web/js/editor.js');
+const editor = new EditorWorkbenchController();
+const modalEl = elementsById.get('modal-web-bridge');
+const btnPuente = elementsById.get('btn-puente-web');
+const toasts = elementsById.get('toast-container');
+
+// 1. Clic sin novela activa -> feedback visible sin abrir modal ni llamar API
+await btnPuente.click();
+assert.equal(modalEl.classList.contains('active'), false);
+assert.equal(modalEl.classList.contains('hidden'), true);
+assert.equal(fetchCalls.length, 0);
+assert.ok(toasts.children.length >= 1);
+
+// 2. Clic con novela/capítulo activos -> abre modal visible (.active sin .hidden) y consulta /api/web-bridge/prompt
+editor.novelaActual = 'cronica_demo';
+elementsById.get('input-nombre-capitulo').value = 'capitulo_1';
+elementsById.get('raw-textarea').value = 'The silver blade gleamed under the pale moon.';
+await btnPuente.click();
+
+assert.equal(modalEl.classList.contains('active'), true);
+assert.equal(modalEl.classList.contains('hidden'), false);
+assert.equal(modalEl.getAttribute('aria-hidden'), 'false');
+assert.equal(fetchCalls.length, 1);
+assert.equal(fetchCalls[0].url, '/api/web-bridge/prompt');
+assert.equal(fetchCalls[0].body.novela_slug, 'cronica_demo');
+assert.equal(fetchCalls[0].body.nombre_capitulo, 'capitulo_1');
+assert.equal(elementsById.get('wb-prompt-output').value, 'PROMPT_SCHEMA_2_4_OK');
+
+// 3. Cierre con botón X y con Escape
+await elementsById.get('btn-cerrar-modal-web-bridge').click();
+assert.equal(modalEl.classList.contains('active'), false);
+assert.equal(modalEl.classList.contains('hidden'), true);
+
+await btnPuente.click();
+assert.equal(modalEl.classList.contains('active'), true);
+for (const fn of (docListeners.get('keydown') || [])) {
+  await fn({ key: 'Escape' });
+}
+assert.equal(modalEl.classList.contains('active'), false);
+assert.equal(modalEl.classList.contains('hidden'), true);
+"""
+    proc_e2e = subprocess.run(
+        ["node", "--input-type=module", "-e", node_harness],
+        cwd=str(base_dir), capture_output=True, text=True,
+    )
+    assert proc_e2e.returncode == 0, f"Error en flujo click Puente Web:\n{proc_e2e.stderr}\n{proc_e2e.stdout}"

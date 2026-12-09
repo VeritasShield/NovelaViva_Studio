@@ -6,12 +6,15 @@
 import { crearNodo, limpiarNodo, mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
 
 export class WebBridgeModal {
-  constructor({ onCompiledResult = null } = {}) {
+  constructor({ onCompiledResult = null, fetchImpl = null, clipboardImpl = null } = {}) {
     this.onCompiledResult = onCompiledResult;
+    this._fetchImpl = fetchImpl;
+    this._clipboardImpl = clipboardImpl;
     this.currentSlug = null;
     this.currentNombre = null;
     this.currentTexto = "";
     this.currentOpcionesUI = {};
+    this._openerEl = null;
     this._bound = false;
 
     this.modal = document.getElementById("modal-web-bridge");
@@ -45,7 +48,7 @@ export class WebBridgeModal {
       if (e.target === this.modal) this.cerrar();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this.modal && !this.modal.classList.contains("hidden")) {
+      if (e.key === "Escape" && this.modal?.classList.contains("active")) {
         this.cerrar();
       }
     });
@@ -60,8 +63,18 @@ export class WebBridgeModal {
     this.btnCompilar?.addEventListener("click", () => this.compilarRespuesta());
   }
 
+  _fetch(url, init) {
+    const fn = this._fetchImpl || globalThis.fetch;
+    return fn(url, init);
+  }
+
   async abrir({ slug, nombre, texto = "", opcionesUI = {} } = {}) {
-    if (!this.modal || !slug || !nombre) {
+    if (!this.modal) {
+      console.error("Modal #modal-web-bridge no encontrado en el DOM.");
+      mostrarToast("No se encontró el modal del Puente Web en la interfaz.", "error");
+      return;
+    }
+    if (!slug || !nombre) {
       mostrarToast("Selecciona o nombra un capítulo antes de abrir el Puente Web.", "warning");
       return;
     }
@@ -69,6 +82,7 @@ export class WebBridgeModal {
     this.currentNombre = nombre;
     this.currentTexto = texto || "";
     this.currentOpcionesUI = opcionesUI || {};
+    this._openerEl = document.activeElement || null;
 
     if (this.chapterTag) {
       this.chapterTag.textContent = `${slug} / ${nombre}`;
@@ -78,12 +92,20 @@ export class WebBridgeModal {
     this._ocultarAlertaIncompleta();
     this._mostrarEstadoCopia("", false);
     this.modal.classList.remove("hidden");
+    this.modal.classList.add("active");
+    this.modal.setAttribute("aria-hidden", "false");
     await this.cargarPrompt();
   }
 
   cerrar() {
     if (!this.modal) return;
+    this.modal.classList.remove("active");
     this.modal.classList.add("hidden");
+    this.modal.setAttribute("aria-hidden", "true");
+    if (this._openerEl?.isConnected && typeof this._openerEl.focus === "function") {
+      this._openerEl.focus();
+    }
+    this._openerEl = null;
   }
 
   _actualizarContadorPegado() {
@@ -153,7 +175,7 @@ export class WebBridgeModal {
     if (this.btnRegenerar) this.btnRegenerar.disabled = true;
 
     try {
-      const res = await fetch("/api/web-bridge/prompt", {
+      const res = await this._fetch("/api/web-bridge/prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -189,8 +211,9 @@ export class WebBridgeModal {
       return;
     }
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(contenido);
+      const clip = this._clipboardImpl || globalThis.navigator?.clipboard;
+      if (clip && typeof clip.writeText === "function") {
+        await clip.writeText(contenido);
       } else {
         this.promptOutput.focus();
         this.promptOutput.select();
@@ -226,7 +249,7 @@ export class WebBridgeModal {
     if (this.btnCompilar) this.btnCompilar.disabled = true;
 
     try {
-      const res = await fetch("/api/web-bridge/compilar", {
+      const res = await this._fetch("/api/web-bridge/compilar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
