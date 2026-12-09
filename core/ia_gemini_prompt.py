@@ -119,9 +119,9 @@ def construir_system_instruction_traduccion(
     if max_vinetas_svg is not None and int(max_vinetas_svg) > 0:
         limite_v = max(1, int(max_vinetas_svg))
         regla_6 = (
-            f'6. FIDELIDAD ESTRUCTURAL Y VIÑETAS SVG CONTEXTUALES (OPCIONAL): Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. '
-            f'Si la escena contiene un objeto visual clave o momento climático único, puedes emitir hasta {limite_v} viñeta(s) vectorial(es) limpia(s) solo-imagen en su propia línea con '
-            f'`⟦VINETA_SVG: <svg viewBox="0 0 320 180">...</svg>⟧` (SOLO geometría y gradientes `path`/`circle`/`ellipse`/`rect`/`line`/`polygon`/`defs`/`linearGradient`; PROHIBIDO `<text>`, `<script>`, `<style>`, `on*`, títulos o `<figcaption>`).'
+            f'6. FIDELIDAD ESTRUCTURAL Y VIÑETAS SVG CONTEXTUALES (ACTIVAS): Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. '
+            f'Si la escena ofrece un momento visual icónico o atmósfera clave, incluye activamente de 1 a {limite_v} viñeta(s) vectorial(es) limpia(s) solo-imagen en su propia línea con '
+            f'`⟦VINETA_SVG: <svg viewBox="0 0 320 180">...</svg>⟧` (SOLO geometría y gradientes `path`/`circle`/`ellipse`/`rect`/`line`/`polygon`/`defs`/`linearGradient`/`radialGradient`; PROHIBIDO `<text>`, `<script>`, `<style>`, `on*`, títulos o `<figcaption>`).'
         )
         reglas = re.sub(r'(?m)^6\. FIDELIDAD ESTRUCTURAL.*$', regla_6, reglas, count=1)
     if max_notas_editor is not None:
@@ -130,8 +130,8 @@ def construir_system_instruction_traduccion(
             regla_8 = '8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
         else:
             regla_8 = (
-                f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) breves de comentario editorial cómplice o irónico '
-                '(`<div class="editor-note">...</div>`), con tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
+                f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) (incluye activamente de 1 a {limite}) de comentario editorial cómplice o irónico '
+                '(`<div class="editor-note">...</div>`), abriendo con emojis variados (ej. 🍿, 💀, 🕵️‍♂️) y tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
             )
         reglas = re.sub(r'(?m)^8\. NOTAS DE EDITOR:.*$', regla_8, reglas, count=1)
     if incluir_entidades_unificadas:

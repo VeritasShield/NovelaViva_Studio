@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.repositorio_global import repositorio_global
 from core.studio_engine import StudioEngine
-from core.web_bridge import MAX_CHARS_RECOMENDADOS_WEB_BRIDGE
+from core.web_bridge import MAX_CHARS_RECOMENDADOS_WEB_BRIDGE, limpiar_respuesta_pegada_web_bridge
 from ui.server import app, app_state
 
 
@@ -87,6 +87,8 @@ def test_01_prompt_endpoint_exports_schema_v24_glossary_fx_and_svg_gating(tmp_pa
         assert d0["prompt_schema_version"] == PROMPT_SCHEMA_VERSION == "2.4"
         assert d0["max_vinetas_svg"] == 0
         assert "VIÑETAS SVG" not in d0["prompt_completo"]
+        assert "```text" in d0["prompt_completo"]
+        assert "PROHIBIDO envolver la salida en bloques" not in d0["prompt_completo"]
         assert "arthur_hale" in d0["prompt_completo"]
         assert "[FX ACTIVOS]:" in d0["prompt_completo"]
         assert d0["caracteres_prompt"] == len(d0["prompt_completo"])
@@ -100,7 +102,8 @@ def test_01_prompt_endpoint_exports_schema_v24_glossary_fx_and_svg_gating(tmp_pa
         d2 = res2.json()
         assert d2["max_vinetas_svg"] == 2
         assert "⟦VINETA_SVG:" in d2["prompt_completo"]
-        assert "hasta 2 viñeta(s)" in d2["prompt_completo"]
+        assert "de 1 a 2 viñeta(s)" in d2["prompt_completo"]
+        assert "radialGradient" in d2["prompt_completo"]
 
         texto_largo = "Arthur Hale walked silently across the endless bridge under storm clouds. " * 290
         assert len(texto_largo) > MAX_CHARS_RECOMENDADOS_WEB_BRIDGE
@@ -120,19 +123,23 @@ def test_02_compilar_web_bridge_zero_api_calls_deltas_3layer_fx_svg_xss_cache_an
     app_state.engine = eng
     try:
         client = TestClient(app)
+        fenced_directo = "```text\n\n# Capítulo 1\n\n<div class=\"special-box\">Mensaje</div>\n\n```"
+        assert limpiar_respuesta_pegada_web_bridge(fenced_directo) == '# Capítulo 1\n\n<div class="special-box">Mensaje</div>'
+
         paste = (
-            "Claro, aquí tienes la traducción solicitada:\n"
-            "```markdown\n"
+            "```text\n\n"
             "# Capítulo 1: Patio de Obsidiana\n\n"
             "La lluvia helada golpeaba el patio de piedra mientras Arthur Hale empuñaba su espada plateada "
             "⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde en tinieblas!⟧.\n\n"
-            "⟦VINETA_SVG: <svg viewBox=\"0 0 220 120\" onload=\"alert(1)\"><script>alert(1)</script>"
-            "<circle cx=\"110\" cy=\"60\" r=\"28\" fill=\"#38bdf8\"/></svg>⟧\n\n"
+            "<div class=\"special-box\"><div class=\"box-header\">Sistema</div><div class=\"box-content\">Guardia activa.</div></div>\n\n"
+            "⟦VINETA_SVG: <svg viewBox=\"0 0 220 120\" onload=\"alert(1)\"><defs><radialGradient id=\"rgOrb\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#38bdf8\"/></radialGradient></defs><script>alert(1)</script>"
+            "<circle cx=\"110\" cy=\"60\" r=\"28\" fill=\"url(#rgOrb)\"/></svg>⟧\n\n"
             "⟦VINETA_SVG: <svg viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"80\"/></svg>⟧\n\n"
             "⟦H:lyra_vance⟧ —¡Resistid en la puerta hasta el amanecer! —gritó Lyra Vance sobre la plaza inundada.\n\n"
+            "<div class=\"editor-note\"><strong>[ 💀 Editor: ]</strong> Nadie trajo paraguas al apocalipsis.</div>\n\n"
             "Detrás del pilar roto, Marcus Hale asintió despacio y alzó su escudo ante la tormenta.\n\n"
             "⟦PROPUESTA_ENTIDAD: {\"id\":\"marcus_hale\",\"tipo\":\"personaje\",\"nombre\":\"Marcus Hale\",\"genero\":\"M\",\"rol\":\"Centinela\",\"accion\":\"auto\"}⟧\n"
-            "⟦PROPUESTA_FX: {\"id_efecto\":\"eco_cristal_wb\",\"clases_aplicar\":[\"fx-eco-cristal\"],\"contexto_previo_requerido\":[\"cristal\"],\"frases_o_palabras_dialogo\":[\"tintineo\"]}⟧\n"
+            "⟦PROPUESTA_FX: {\"id_efecto\":\"eco_cristal_wb\",\"clases_aplicar\":[\"fx-eco-cristal\"],\"contexto_previo_requerido\":[\"cristal\"],\"frases_o_palabras_dialogo\":[\"tintineo\"]}⟧\n\n"
             "```\n"
         )
         with patch("aiohttp.ClientSession", side_effect=AssertionError("0 llamadas API permitidas en Puente Web")):
@@ -156,6 +163,9 @@ def test_02_compilar_web_bridge_zero_api_calls_deltas_3layer_fx_svg_xss_cache_an
         html_final = html_path.read_text(encoding="utf-8")
         body = html_final.split("<body", 1)[1]
         assert body.count('class="vineta-escena vineta-solo-imagen"') == 1
+        assert "<radialGradient" in body
+        assert 'class="special-box"' in body
+        assert 'class="editor-note"' in body
         assert "<script" not in body and "onload=" not in body
         assert "<figcaption>" not in body and "vineta-titulo" not in body
         assert '<span class="fx-dinamico escala-grito fx-terror"><span class="fx-fuego">¡Arde en tinieblas!</span></span>' in body

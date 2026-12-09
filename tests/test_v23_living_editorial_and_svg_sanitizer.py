@@ -108,12 +108,18 @@ def test_03_dynamic_rule6_expressive_rules_and_svg_completitud() -> None:
     assert "VIÑETAS SVG" not in sys_cero
     assert "<svg viewBox=" not in sys_cero
     assert "8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
-    assert "MOTOR EDITORIAL VIVO Y FX COMBINABLES (1–3 MOMENTOS)" in sys_cero
+    assert "MOTOR EDITORIAL VIVO Y FX COMBINABLES (2–4 MOMENTOS)" in sys_cero
+    assert "pensamientos internos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito`" in sys_cero
+    assert sys_cero.index("escala-grito+fx-terror+fx-fuego") < sys_cero.index("complemento secundario")
 
     sys_vinetas = construir_system_instruction_traduccion({}, max_notas_editor=2, max_vinetas_svg=2)
-    assert "VIÑETAS SVG CONTEXTUALES" in sys_vinetas
-    assert "hasta 2 viñeta(s)" in sys_vinetas
+    assert "VIÑETAS SVG CONTEXTUALES (ACTIVAS)" in sys_vinetas
+    assert "(OPCIONAL)" not in sys_vinetas
+    assert "de 1 a 2 viñeta(s)" in sys_vinetas
+    assert "radialGradient" in sys_vinetas
+    assert "de 1 a 2" in sys_vinetas
     assert "comentario editorial cómplice o irónico" in sys_vinetas
+    assert "🍿" in sys_vinetas and "💀" in sys_vinetas
 
     orig = ("A brave explorer walked across the ancient obsidian bridge under twin pale moons. " * 6).strip()
     prosa = ("Un valiente explorador cruzó el antiguo puente de obsidiana bajo dos lunas pálidas. " * 5).strip()

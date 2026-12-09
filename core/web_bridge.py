@@ -29,21 +29,23 @@ from core.seguridad_rutas import resolver_directorio_novela, resolver_ruta_segur
 MAX_CHARS_RECOMENDADOS_WEB_BRIDGE: int = 18000
 
 _RE_BLOQUE_CERCADO_UNICO = re.compile(
-    r'^(?:[^\n]*?(?:traducci[óo]n|aqu[íi]\s+tienes|claro|por\s+supuesto|perfecto|resultado)[^\n]*:\s*\n+)?'
-    r'```[a-zA-Z0-9_-]*[ \t]*\r?\n([\s\S]*?)\r?\n```'
+    r'^(?:[^\n]*?(?:traducci[óo]n|aqu[íi]\s+tienes|claro|por\s+supuesto|perfecto|resultado|cap[íi]tulo)[^\n]*\n+)?'
+    r'```[a-zA-Z0-9_-]*[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```'
     r'(?:\s*\n+[^\n]{0,160})?\s*$',
     re.IGNORECASE,
 )
 _RE_FENCE_APERTURA = re.compile(r'^\s*```[a-zA-Z0-9_-]*[ \t]*\r?\n?')
-_RE_FENCE_CIERRE = re.compile(r'\r?\n?```\s*$')
+_RE_FENCE_CIERRE = re.compile(r'\r?\n?[ \t]*```\s*$')
 _RE_HR_SCENE_BREAK = re.compile(r'<hr\b[^>]*scene-break[^>]*>', re.IGNORECASE)
 
 _DIRECTIVA_CHAT_EXTERNO = (
     "INSTRUCCIONES PARA CHAT EXTERNO (MODO PUENTE WEB — SCHEMA v{schema}):\n"
-    "Devuelve ÚNICAMENTE el texto traducido completo aplicando al pie de la letra las reglas editoriales, "
-    "el glosario estructurado y el catálogo [FX ACTIVOS].\n"
-    "PROHIBIDO envolver la salida en bloques ```markdown / ```, añadir saludos, explicaciones o resúmenes, "
-    "y PROHIBIDO truncar el final del capítulo."
+    "OBLIGATORIO: Envuelve TODA tu respuesta íntegramente dentro de un ÚNICO bloque de código delimitado por "
+    "```text al inicio y ``` al final (así la interfaz web no ocultará ni eliminará etiquetas `<svg>`, "
+    "`<div class=\"special-box\">` ni `<div class=\"editor-note\">` al copiar).\n"
+    "Dentro de ese único bloque ```text, devuelve ÚNICAMENTE la traducción completa aplicando al pie de la letra "
+    "las reglas editoriales, el glosario estructurado y el catálogo [FX ACTIVOS]. "
+    "Sin saludos, explicaciones ni resúmenes fuera ni dentro del bloque, y PROHIBIDO truncar el final del capítulo."
 )
 
 
@@ -64,16 +66,16 @@ def _clamping_vinetas(valor: Any) -> int:
 
 
 def limpiar_respuesta_pegada_web_bridge(texto_pegado: str) -> str:
-    """Remueve cercos Markdown accidentales (```...```) y espacios sobrantes del pegado externo."""
+    """Remueve el cerco exterior (```text / ```) preservando íntegros <svg> y <div> internos."""
     bruto = (texto_pegado or "").strip()
     if not bruto:
         return ""
-    m_cercado = _RE_BLOQUE_CERCADO_UNICO.match(bruto)
-    if m_cercado:
-        return m_cercado.group(1).strip()
     if bruto.startswith("```") and bruto.endswith("```"):
         sin_apertura = _RE_FENCE_APERTURA.sub("", bruto, count=1)
         return _RE_FENCE_CIERRE.sub("", sin_apertura, count=1).strip()
+    m_cercado = _RE_BLOQUE_CERCADO_UNICO.match(bruto)
+    if m_cercado:
+        return m_cercado.group(1).strip()
     return bruto
 
 
