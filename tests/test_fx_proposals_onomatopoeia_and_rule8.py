@@ -45,7 +45,7 @@ def test_01_layer_boundary_zero_core_imports_ui() -> None:
 
 
 def test_02_single_call_prompt_fx_catalog_rule8_gating_and_schema_2_3() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.3"
+    assert PROMPT_SCHEMA_VERSION == "2.4"
     repositorio_global.inicializar(Path(__file__).resolve().parent.parent / "global_db")
     captured_payloads = []
 

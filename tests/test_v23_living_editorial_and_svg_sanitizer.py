@@ -1,0 +1,199 @@
+"""Pruebas herméticas ($0 COP) para Motor Editorial Vivo (v2.3-A) y Sanitizador XML SVG."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from core.compilador_capitulo import ejecutar_compilacion_capitulo
+from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
+from core.ia_gemini_diagnostico import diagnosticar_completitud_lote
+from core.ia_gemini_prompt import (
+    construir_system_instruction_traduccion,
+    resolver_max_vinetas_svg,
+)
+from core.parser_texto import ParserTexto
+from core.repositorio_global import repositorio_global
+from core.sanitizador_svg import MAX_SVG_BYTES, procesar_vinetas_svg_en_texto, sanitizar_svg_contextual
+from core.studio_engine import StudioEngine
+from core.validador_auditorias_dom import AuditoriasDOM
+
+
+def test_01_svg_sanitizer_blocks_xxe_xss_size_nodes_and_enforces_cap() -> None:
+    # 1. Bloqueos pre-parse: XXE, XML stylesheet, CDATA y >16 KB
+    assert sanitizar_svg_contextual('<!DOCTYPE svg><svg viewBox="0 0 10 10"><path d="M0 0"/></svg>') is None
+    assert sanitizar_svg_contextual('<!ENTITY x "1"><svg viewBox="0 0 10 10"><path d="M0 0"/></svg>') is None
+    assert sanitizar_svg_contextual('<?xml-stylesheet href="a.css"?><svg viewBox="0 0 10 10"><path d="M0 0"/></svg>') is None
+    assert sanitizar_svg_contextual('<svg viewBox="0 0 10 10"><![CDATA[x]]><path d="M0 0"/></svg>') is None
+    gigante = f'<svg viewBox="0 0 100 100"><path d="M0 0 {"L1 1 " * 3500}"/></svg>'
+    assert len(gigante.encode("utf-8")) > MAX_SVG_BYTES
+    assert sanitizar_svg_contextual(gigante) is None
+
+    # 2. Bloqueos estructurales: viewBox inválido, >120 nodos, solo <script>/<text>
+    assert sanitizar_svg_contextual('<svg><path d="M0 0"/></svg>') is None
+    assert sanitizar_svg_contextual('<svg viewBox="0 0 0 10"><path d="M0 0"/></svg>') is None
+    nodos_exceso = "".join('<circle cx="5" cy="5" r="1"/>' for _ in range(121))
+    assert sanitizar_svg_contextual(f'<svg viewBox="0 0 10 10">{nodos_exceso}</svg>') is None
+    assert sanitizar_svg_contextual('<svg viewBox="0 0 100 100"><script>alert(1)</script><text x="1" y="2">Hola</text></svg>') is None
+
+    # 3. Limpieza quirúrgica por lista blanca + scope de IDs en <defs>
+    peligroso = (
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 100" onload="alert(1)" style="position:fixed">'
+        '<defs><linearGradient id="gHero" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#1e293b"/>'
+        '</linearGradient></defs>'
+        '<script>fetch("https://evil.invalid")</script>'
+        '<foreignObject><body xmlns="http://www.w3.org/1999/xhtml"><img src="x"/></body></foreignObject>'
+        '<image href="https://evil.invalid/a.png" width="10" height="10"/>'
+        '<use xlink:href="#otro"/><a href="javascript:alert(1)"><circle cx="5" cy="5" r="2"/></a>'
+        '<text x="10" y="20">Titulo prohibido</text>'
+        '<path d="M10 80 L100 20 L190 80 Z" fill="url(#gHero)" onclick="evil()" transform="rotate(15) scale(1.1)"/>'
+        '<circle cx="100" cy="40" r="12" fill="url(#inexistente)" stroke="javascript:bad"/>'
+        '</svg>'
+    )
+    limpio = sanitizar_svg_contextual(peligroso, indice=0)
+    assert limpio is not None
+    for prohibido in ("<script", "foreignObject", "<image", "<use", "<a ", "<text", "onload", "onclick", "style=", "javascript:", "evil.invalid", "inexistente"):
+        assert prohibido not in limpio
+    assert "nv-svg-0-" in limpio
+    assert 'fill="url(#nv-svg-0-' in limpio
+    assert 'transform="rotate(15) scale(1.1)"' in limpio
+
+    # 4. Enforcement estricto del cupo max_vinetas_por_capitulo
+    texto_dos = (
+        'Párrafo uno.\n\n'
+        '⟦VINETA_SVG: <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="#38bdf8"/></svg>⟧\n\n'
+        'Párrafo dos.\n\n'
+        '⟦VINETA_SVG: <svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" fill="#f43f5e"/></svg>⟧'
+    )
+    out_cero, st_cero = procesar_vinetas_svg_en_texto(texto_dos, max_vinetas=0)
+    assert "<figure" not in out_cero
+    assert "<svg" not in out_cero
+    assert st_cero["aceptadas"] == 0 and st_cero["descartadas_limite"] == 2
+
+    out_uno, st_uno = procesar_vinetas_svg_en_texto(texto_dos, max_vinetas=1)
+    assert out_uno.count('class="vineta-escena vineta-solo-imagen"') == 1
+    assert 'data-vineta-contextual="1"' in out_uno
+    assert "vineta-titulo" not in out_uno and "<figcaption" not in out_uno
+    assert st_uno["aceptadas"] == 1 and st_uno["descartadas_limite"] == 1
+
+
+def test_02_combinable_3layer_fx_whitelist_and_nested_spans() -> None:
+    global_dir = Path(__file__).resolve().parent.parent / "global_db"
+    repositorio_global.inicializar(global_dir)
+    parser = ParserTexto({}, {}, repositorio_global.get_verbos_dialogo())
+
+    raw = (
+        "⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde en silencio!⟧\n\n"
+        "⟦FX:aura-oscura|Bruma etérea⟧\n\n"
+        "⟦FX:clase-invalida+fx-xss|Texto plano protegido⟧\n\n"
+        "⟦FX:escala-rugido+clase-no-autorizada+fx-sangre|¡Estruendo!⟧"
+    )
+    pre = parser._preprocesar_texto(raw)
+    assert '<span class="fx-dinamico escala-grito fx-terror"><span class="fx-fuego">¡Arde en silencio!</span></span>' in pre
+    assert "fx-escala-grito" not in pre
+    assert '<span class="fx-dinamico fx-aura-oscura">Bruma etérea</span>' in pre
+    assert "clase-invalida" not in pre and "fx-xss" not in pre
+    assert "Texto plano protegido" in pre
+    assert '<span class="fx-dinamico escala-rugido"><span class="fx-sangre">¡Estruendo!</span></span>' in pre
+
+
+def test_03_dynamic_rule6_expressive_rules_and_svg_completitud() -> None:
+    assert PROMPT_SCHEMA_VERSION == "2.4"
+    assert resolver_max_vinetas_svg({"compilador": {"max_vinetas_por_capitulo": 2}, "ia": {"max_vinetas_por_capitulo": 0}}) == 2
+
+    sys_cero = construir_system_instruction_traduccion({}, max_notas_editor=0, max_vinetas_svg=0)
+    assert "VIÑETAS SVG" not in sys_cero
+    assert "<svg viewBox=" not in sys_cero
+    assert "8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO" in sys_cero
+    assert "MOTOR EDITORIAL VIVO Y FX COMBINABLES (1–3 MOMENTOS)" in sys_cero
+
+    sys_vinetas = construir_system_instruction_traduccion({}, max_notas_editor=2, max_vinetas_svg=2)
+    assert "VIÑETAS SVG CONTEXTUALES" in sys_vinetas
+    assert "hasta 2 viñeta(s)" in sys_vinetas
+    assert "comentario editorial cómplice o irónico" in sys_vinetas
+
+    orig = ("A brave explorer walked across the ancient obsidian bridge under twin pale moons. " * 6).strip()
+    prosa = ("Un valiente explorador cruzó el antiguo puente de obsidiana bajo dos lunas pálidas. " * 5).strip()
+
+    valido_svg = prosa + '\n⟦VINETA_SVG: <svg viewBox="0 0 120 80"><path d="M10 70 Q60 10 110 70" stroke="#94a3b8" fill="none"/></svg>⟧'
+    assert diagnosticar_completitud_lote(valido_svg, orig) is None
+    assert diagnosticar_completitud_lote(
+        valido_svg + '\n⟦PROPUESTA_ENTIDAD: {"id":"expl","nombre":"Explorador","tipo":"personaje"}⟧',
+        orig,
+    ) is None
+
+    truncado_svg = prosa + '\n⟦VINETA_SVG: <svg viewBox="0 0 120 80"><path d="M10 70'
+    assert "tag_sin_cerrar" in (diagnosticar_completitud_lote(truncado_svg, orig) or "")
+
+    solo_svg = '⟦VINETA_SVG: <svg viewBox="0 0 120 80"><circle cx="60" cy="40" r="15"/></svg>⟧'
+    assert diagnosticar_completitud_lote(solo_svg, orig) == "solo_propuestas_sin_prosa"
+
+    prosa_corta_mas_svg_largo = (
+        "Frase corta final. "
+        f'⟦VINETA_SVG: <svg viewBox="0 0 120 80"><path d="{"M1 1 " * 180}"/></svg>⟧'
+    )
+    assert "longitud_insuficiente" in (diagnosticar_completitud_lote(prosa_corta_mas_svg_largo, orig) or "")
+
+
+def test_04_auditoria3_editor_note_dedup_and_end_to_end_compile(tmp_path: Path) -> None:
+    css_vinetas = (Path(__file__).resolve().parent.parent / "global_db" / "css" / "05_contenedores_vinetas.css").read_text(encoding="utf-8")
+    assert "figure.vineta-escena.vineta-solo-imagen" in css_vinetas
+
+    el = SimpleNamespace(contenido_html="")
+    html_res, _ = AuditoriasDOM._auditar_residuos_y_asteriscos(
+        '<p>Sonó ⟦FX:escala-grito+fx-impacto|¡CRAC!⟧ ⟦VINETA_SVG: <svg viewBox="0 0 10 10"><path d="M0 0"/></svg>⟧</p>',
+        el,
+        {},
+    )
+    assert "⟦FX:" not in html_res and "⟦VINETA_SVG:" not in html_res
+    assert '<span class="fx-dinamico escala-grito fx-impacto">¡CRAC!</span>' in html_res
+
+    base_dir = Path(__file__).resolve().parent.parent
+    bib_dir = tmp_path / "biblioteca_novelas"
+    cfg_path = tmp_path / "config.json"
+    cfg = {
+        "paths": {"global_db": "global_db", "biblioteca_novelas": str(bib_dir)},
+        "ia": {"provider": "offline", "modo_descubrimiento_entidades": "offline"},
+        "compilador": {"max_vinetas_por_capitulo": 1, "max_notas_editor_por_capitulo": 2, "permitir_vinetas_decorativas_genericas": False},
+    }
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+    eng = StudioEngine(base_dir=base_dir, biblioteca_path=bib_dir, config_path=cfg_path, ejecutar_migraciones=False)
+    slug = eng.crear_novela("Editorial V23 Demo", "Fantasía")
+    eng.repositorio.guardar_personajes(slug, {
+        "elena": {
+            "nombre_mostrar": "Elena",
+            "alias": ["Elena"],
+            "genero": "F",
+            "emoji": "🏮",
+            "css_alias": "elena",
+            "color_texto": "#38bdf8",
+            "color_fondo": "rgba(14, 116, 144, 0.35)",
+            "color_borde": "rgba(56, 189, 248, 0.45)",
+        }
+    })
+    (bib_dir / slug / "capitulos_crudos" / "capitulo_1.txt").write_text(
+        "The cold stone cavern trembled in the dark night as Elena raised her iron lantern and looked into the gloom.\n\n"
+        '"Hold steady right now!" Elena shouted while the shadows closed in around them.',
+        encoding="utf-8",
+    )
+    respuesta_mock = (
+        "# Capítulo 1\n\n"
+        "La caverna tembló cuando Elena alzó su linterna ⟦FX:escala-grito+fx-luz|¡Resplandece!⟧.\n\n"
+        '⟦VINETA_SVG: <svg viewBox="0 0 200 120"><rect x="20" y="20" width="160" height="80" fill="#1e293b"/><circle cx="100" cy="60" r="24" fill="#fbbf24"/></svg>⟧\n\n'
+        '<div class="editor-note"><strong>[ 🍿 Editor: ]</strong> Nota del Editor: Nadie trae baterías de repuesto a una caverna.</div>\n\n'
+        "⟦H:elena⟧ —¡Mantengan la calma! —gritó Elena."
+    )
+    with patch.object(eng.gestor_ia, "traducir_capitulo_literario", return_value=respuesta_mock):
+        res = ejecutar_compilacion_capitulo(eng, slug, "capitulo_1", generar_auditoria=False)
+
+    html_final = res.ruta_html.read_text(encoding="utf-8")
+    body_final = html_final.split("<body", 1)[1]
+    assert 'class="vineta-escena vineta-solo-imagen"' in body_final
+    assert 'data-vineta-contextual="1"' in body_final
+    assert "<figcaption>" not in body_final
+    assert "vineta-titulo" not in body_final
+    assert body_final.count("Nota del Editor:") == 1
+    assert '<span class="fx-dinamico escala-grito"><span class="fx-luz">¡Resplandece!</span></span>' in body_final

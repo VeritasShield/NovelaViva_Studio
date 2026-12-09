@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
+from core.ia_gemini_config import MAX_VINETAS_DEFECTO
 from core.repositorio_io import escribir_texto_atomico, leer_json_sin_lock
 from filelock import FileLock
 
@@ -120,3 +121,43 @@ def actualizar_navegacion_vecinos_atomico(
                 nav_bot, html_vecino, count=1, flags=re.DOTALL,
             )
             escribir_texto_atomico(vecino_html_path, html_vecino, lock_path=None)
+
+
+def resolver_notas_y_vinetas_capitulo(
+    elementos_atribuidos: List[Any],
+    cfg_snap: Dict[str, Any],
+    gestor_ia: Any,
+    motor_fx: Any,
+) -> Tuple[List[Any], List[Any], List[Any], bool]:
+    """Resuelve notas de editor y viñetas escénicas preservando SVG solo-imagen sin duplicación."""
+    cfg_comp, cfg_ia = cfg_snap.get("compilador", {}), cfg_snap.get("ia", {})
+    tiene_notas_ia = any("editor-note" in (elem.contenido_html or "") for elem in elementos_atribuidos)
+    if tiene_notas_ia:
+        notas_editor: List[Any] = []
+    else:
+        num_notas = cfg_comp.get("max_notas_editor_por_capitulo", cfg_ia.get("max_notas_editor_por_capitulo", 2))
+        permitir_notas = cfg_comp.get("permitir_notas_editor_genericas", cfg_ia.get("permitir_notas_editor_genericas", True))
+        notas_editor = gestor_ia.generar_notas_editor(elementos_atribuidos, num_notas=num_notas) if permitir_notas else []
+
+    elementos_filtrados = [
+        elem for elem in elementos_atribuidos
+        if not (
+            "vineta-escena" in (elem.contenido_html or "")
+            and "<figcaption>" not in (elem.contenido_html or "")
+            and "vineta-solo-imagen" not in (elem.contenido_html or "")
+        )
+    ]
+    permitir_fallback = cfg_comp.get("permitir_vinetas_decorativas_genericas", cfg_ia.get("permitir_vinetas_decorativas_genericas", False))
+    tiene_vinetas_est = any(
+        "vineta-solo-imagen" in (elem.contenido_html or "")
+        or ("vineta-escena" in (elem.contenido_html or "") and "<figcaption>" in (elem.contenido_html or ""))
+        for elem in elementos_filtrados
+    )
+    if tiene_vinetas_est:
+        vinetas: List[Any] = []
+    else:
+        max_v = cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO))
+        vinetas = motor_fx.seleccionar_vinetas_automaticas(
+            elementos_filtrados, max_vinetas=max_v, permitir_fallback_generico=permitir_fallback,
+        )
+    return elementos_filtrados, notas_editor, vinetas, bool(permitir_fallback)

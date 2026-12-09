@@ -287,7 +287,7 @@ def test_04_tombstones_overflow_y_cache_hit_idempotente(tmp_path: Path) -> None:
 
 
 def test_05_ssot_modo_descubrimiento_tri_estado_y_sync_legacy(tmp_path: Path) -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.3"
+    assert PROMPT_SCHEMA_VERSION == "2.4"
     assert resolver_modo_descubrimiento_entidades({"ia": {"provider": "gemini"}}) == "unificado"
     assert resolver_modo_descubrimiento_entidades({"ia": {"provider": "offline"}}) == "offline"
     assert resolver_modo_descubrimiento_entidades({"ia": {"provider": "gemini", "descubrimiento_entidades_solo_offline": True}}) == "offline"

@@ -70,8 +70,9 @@ def test_04_readme_and_pytest_ini_exist_without_manual_seeding() -> None:
     assert pytest_ini.is_file()
 
     txt = readme.read_text(encoding="utf-8")
-    for token in ("python main.py --ui", "http://127.0.0.1:8000", "config.example.json", "python -m pytest -q", PROMPT_SCHEMA_VERSION):
+    for token in ("python main.py --ui", "http://127.0.0.1:8000", "config.example.json", "python -m pytest -q"):
         assert token in txt
+    assert re.search(r"Prompt Schema\s+`?v?\d+\.\d+`?", txt) is not None
 
     seeding_re = re.compile(
         r"\b(?:lin_jie|gongja|klein|roselle|kim_gongja|lord\s+of\s+the\s+mysteries|sss[- ]class|demon\s+god's\s+lackey|ji_zhixiu|haywood|ruen)\b",

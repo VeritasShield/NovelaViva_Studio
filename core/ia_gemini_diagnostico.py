@@ -22,6 +22,8 @@ _RE_AUTH_403_CREDENCIAL = re.compile(
 )
 _RE_PROPUESTA_LINEA = re.compile(r'^\s*⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
 _RE_COLA_PROPUESTA_INLINE = re.compile(r'\s+⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
+_RE_VINETA_SVG_COMPLETA = re.compile(r'⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧', re.IGNORECASE)
+_RE_COLA_VINETA_SVG = re.compile(r'(?:\s|^)⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧\s*$', re.IGNORECASE)
 _RE_TAG_ABIERTO_FINAL = re.compile(r'⟦[^⟧]*$')
 _RE_PUNTUACION_TERMINAL = re.compile(
     r'(?:[:.!?»”"’\'…\-_#*\]\)\>]|⟦/[A-Z]+⟧|⟦(?:P|FX):[^\n⟧]+⟧)$'
@@ -189,33 +191,44 @@ def extraer_json_respuesta_gemini(
 
 
 def diagnosticar_completitud_lote(texto_trad: str, texto_orig: str) -> Optional[str]:
-    """Verifica completitud sobre la prosa limpia tras retirar propuestas finales; None si es válido."""
+    """Verifica completitud sobre la prosa limpia tras retirar propuestas y SVGs finales; None si es válido."""
     if not texto_trad or not texto_trad.strip():
         return "respuesta_vacia"
-    lineas = texto_trad.strip().splitlines()
-    while lineas:
-        ultima = lineas[-1].strip()
-        if not ultima or _RE_PROPUESTA_LINEA.match(ultima):
-            lineas.pop()
+    cuerpo = texto_trad.strip()
+    while True:
+        prev = cuerpo
+        m_svg = _RE_COLA_VINETA_SVG.search(cuerpo)
+        if m_svg:
+            cuerpo = cuerpo[: m_svg.start()].rstrip()
             continue
-        m_inline = _RE_COLA_PROPUESTA_INLINE.search(lineas[-1])
-        if m_inline:
-            lineas[-1] = lineas[-1][: m_inline.start()].rstrip()
-            continue
-        break
-    cuerpo_prosa = "\n".join(lineas).strip()
+        lineas = cuerpo.splitlines()
+        while lineas:
+            ultima = lineas[-1].strip()
+            if not ultima or _RE_PROPUESTA_LINEA.match(ultima):
+                lineas.pop()
+                continue
+            m_inline = _RE_COLA_PROPUESTA_INLINE.search(lineas[-1])
+            if m_inline:
+                lineas[-1] = lineas[-1][: m_inline.start()].rstrip()
+                continue
+            break
+        cuerpo = "\n".join(lineas).strip()
+        if cuerpo == prev:
+            break
+    cuerpo_prosa = cuerpo
     if not cuerpo_prosa:
-        logger_cfg.warning("[Completitud] Lote rechazado: solo contiene propuestas finales sin prosa traducida.")
+        logger_cfg.warning("[Completitud] Lote rechazado: solo contiene propuestas o viñetas sin prosa traducida.")
         return "solo_propuestas_sin_prosa"
     if _RE_TAG_ABIERTO_FINAL.search(cuerpo_prosa):
         logger_cfg.warning(f"[Completitud] Lote rechazado por marcador sin cerrar: '{cuerpo_prosa[-35:]}'.")
         return f"tag_sin_cerrar ('{cuerpo_prosa[-35:]}')"
+    prosa_sin_svgs = _RE_VINETA_SVG_COMPLETA.sub("", cuerpo_prosa).strip()
     t_orig = texto_orig.strip()
-    if len(t_orig) >= 300 and len(cuerpo_prosa) < int(len(t_orig) * 0.45):
+    if len(t_orig) >= 300 and len(prosa_sin_svgs) < int(len(t_orig) * 0.45):
         logger_cfg.warning(
-            f"[Completitud] Lote rechazado por longitud insuficiente: {len(cuerpo_prosa)} vs {len(t_orig)} chars."
+            f"[Completitud] Lote rechazado por longitud insuficiente: {len(prosa_sin_svgs)} vs {len(t_orig)} chars."
         )
-        return f"longitud_insuficiente ({len(cuerpo_prosa)}/{len(t_orig)} chars)"
+        return f"longitud_insuficiente ({len(prosa_sin_svgs)}/{len(t_orig)} chars)"
     if len(t_orig) >= 300 and not _RE_PUNTUACION_TERMINAL.search(cuerpo_prosa):
         logger_cfg.warning(
             f"[Completitud] Lote rechazado por terminar cortado sin puntuación terminal: '{cuerpo_prosa[-35:]}'."

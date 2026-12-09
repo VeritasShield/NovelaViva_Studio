@@ -91,7 +91,7 @@ class ProcesadorBloquesEstructurales:
                     self.ctx.dialogo_nlp.ultimo_hablante = menciones_acot[0][3]
                     self.ctx.pov_actual_id = menciones_acot[0][3]
 
-            if linea.startswith("<figure") and "<figcaption>" not in html_completo:
+            if linea.startswith("<figure") and "<figcaption>" not in html_completo and "vineta-solo-imagen" not in html_completo:
                 sig_post_fig = next((lineas[k].strip() for k in range(curr, total_lineas) if lineas[k].strip()), "")
                 if re.match(
                     r'^(?:Poco\s+despu[eé]s\s+de\s+que\s+la\s+(?:silueta|figura)\s+de\b|Mientras\s+tanto\b|Al\s+mismo\s+tiempo\b|En\s+otro\s+lugar\b)',
@@ -129,6 +129,7 @@ class ProcesadorBloquesEstructurales:
                     texto_nota_puro = f"{primera} {oraciones_nota[1]}" if len(primera.split()) <= 3 else primera
                 else:
                     texto_nota_puro = texto_nota
+                texto_nota_puro = re.sub(r'^(?:Nota\s+del\s+[Ee]ditor\s*:\s*)+', '', texto_nota_puro, flags=re.IGNORECASE).strip()
 
                 if re.search(r'\b(?:¡?no\s+se\s+pierdan|qu[eé]\s+pasar[aá]|desc[uú]brelo|en\s+el\s+pr[oó]ximo\s+cap[íi]tulo|stay\s+tuned)\b', texto_nota_puro, re.IGNORECASE):
                     return curr

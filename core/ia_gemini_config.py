@@ -11,7 +11,7 @@ from core.ia_gemini_diagnostico import diagnosticar_completitud_lote
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
-PROMPT_SCHEMA_VERSION: str = "2.3"
+PROMPT_SCHEMA_VERSION: str = "2.4"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
 MAX_VINETAS_DEFECTO: int = 0
 MODOS_DESCUBRIMIENTO_VALIDOS = ("unificado", "dos_llamadas", "offline")
@@ -75,10 +75,10 @@ REGLAS_MARCADORES_TRADUCCION = (
     "4. FORMATO DE DIÁLOGOS Y ACOTACIÓN (RAYA ESPAÑOLA OBLIGATORIA): Usa SIEMPRE raya de diálogo española (—) al inicio del parlamento y para abrir la acotación (ej. `⟦H:personaje_id⟧ —Texto hablado —preguntó Personaje.`). PROHIBIDO envolver parlamentos hablados en comillas latinas (`«...»`), rectas (`\"...\"`) o tipográficas (`“...”`), reservando `«...»` exclusivamente para inscripciones inanimadas, letreros o títulos de obras. PROHIBIDO poner una raya antes del nombre del personaje ('—preguntó —Personaje' o 'de —Personaje' es INCORRECTO).\n"
     "5. PENSAMIENTOS INTERNOS UNIFICADOS (⟦P:id|texto⟧ y <em>): Envuelve todo pensamiento o monólogo interior identificable con `⟦P:id|texto del pensamiento⟧`, dejando SIEMPRE fuera las acciones físicas del narrador (`CORRECTO`: `⟦P:elena|¡El sello se ha roto!⟧ En ese instante...`; `INCORRECTO`: `<em>¡El sello se ha roto!</em> En ese instante...`). Reserva `<em>...</em>` ESTRICTAMENTE para énfasis léxico breve de 1–3 palabras o énfasis sin pensador.\n"
     "6. FIDELIDAD ESTRUCTURAL Y PROHIBICIÓN DE <figure>/<svg>: Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. PROHIBIDO EMITIR etiquetas `<figure>` o `<svg>` crudas: todas las viñetas escénicas se generan de forma determinista aguas abajo.\n"
-    "7. LEYES DE ESCALA: PROHIBIDO usar escala-colosal o fx-sangre en pensamientos o monólogos cómicos. PROHIBIDO duplicar palabras o gritos que hagan eco del párrafo anterior.\n"
-    "8. NOTAS DE EDITOR: Máximo 2 notas de editor breves por capítulo (`<div class=\"editor-note\">...</div>`), con distancia mínima de 8 párrafos entre ellas.\n"
+    "7. LEYES DE ESCALA Y RITMO VIVO: Modula la intensidad con `escala-susurro`, `escala-grito`, `escala-rugido` o `escala-colosal` según el peso dramático real. PROHIBIDO usar escala-colosal o fx-sangre en pensamientos o monólogos cómicos. PROHIBIDO duplicar palabras o gritos que hagan eco del párrafo anterior.\n"
+    "8. NOTAS DE EDITOR: Máximo 2 notas breves de comentario editorial cómplice o irónico (`<div class=\"editor-note\">...</div>`), con humor sutil sobre lo ocurrido en escena (sin spoilers ni tono enciclopédico), distancia mínima de 8 párrafos entre ellas.\n"
     "9. SEPARADORES DE ESCENA: Si el texto contiene la etiqueta `<hr class=\"scene-break\" />`, consérvala EXACTAMENTE igual en su propia línea sin omitirla.\n"
-    "10. EFECTOS VISUALES DINÁMICOS (OPCIONAL, SIN DUPLICAR): En 0–3 frases clímax usa un estilo existente de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧`. "
+    "10. MOTOR EDITORIAL VIVO Y FX COMBINABLES (1–3 MOMENTOS): En 1–3 clímax clave (onomatopeyas, impactos viscerales, revelaciones o murmullos), aplica un estilo de `[FX ACTIVOS]` o combina capas con `+` (`⟦FX:escala-grito+fx-terror+fx-fuego|texto⟧`; Capa A `escala-susurro`/`escala-grito`/`escala-rugido`/`escala-colosal`, Capa B `fx-grito`/`fx-terror`/`fx-impacto`/`fx-revelacion`/`fx-locura`/`fx-susurro`, Capa C `fx-sangre`/`fx-corte`/`fx-fuego`/`fx-hielo`/`fx-veneno`/`fx-luz`/`fx-oscuridad`). "
     "Solo si surge una manifestación estética recurrente genuinamente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: "
     "`⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`. PROHIBIDO re-proponer estilos o reglas ya listados en `[FX ACTIVOS]`.\n"
 )

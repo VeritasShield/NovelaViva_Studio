@@ -125,7 +125,11 @@ PATRON_PENSAMIENTO_PUNTUADO = re.compile(
     re.IGNORECASE
 )
 PATRON_FX_DINAMICO = re.compile(
-    r'⟦FX:(?P<style>[a-zA-Z0-9_-]+)\|(?P<text>[^⟧]+)⟧'
+    r'⟦FX:(?P<style>[a-zA-Z0-9_+ \t-]+)\|(?P<text>[^⟧]+)⟧'
+)
+PATRON_VINETA_SVG = re.compile(
+    r'⟦VINETA_SVG:\s*(?P<svg><svg\b[\s\S]*?</svg>)\s*⟧',
+    re.IGNORECASE,
 )
 PATRON_PROPUESTA_FX = re.compile(
     r'⟦PROPUESTA_FX:\s*(?P<propuesta>\{[^⟧]+\})\s*⟧'

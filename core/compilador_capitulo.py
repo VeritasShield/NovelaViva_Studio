@@ -12,9 +12,10 @@ from core.compilacion_resultado import (
     ResultadoCompilacion,
     actualizar_navegacion_vecinos_atomico,
     construir_diagnostico_motor,
+    resolver_notas_y_vinetas_capitulo,
 )
 from core.gestor_ia_orquestador import resetear_estado_traduccion_hilo
-from core.ia_gemini_config import MAX_VINETAS_DEFECTO, resolver_modo_descubrimiento_entidades
+from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
 from core.motor_efectos import MotorEfectos
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_texto import ParserTexto
@@ -227,28 +228,9 @@ def ejecutar_compilacion_capitulo(
     elementos_con_fx = motor_fx.procesar_elementos_capitulo(elementos, audit=audit)
     elementos_atribuidos = engine.gestor_ia.atribuir_dialogos_huerfanos(elementos_con_fx, db_personajes, audit=audit)
 
-    tiene_notas_ia = any("editor-note" in (elem.contenido_html or "") for elem in elementos_atribuidos)
-    cfg_comp, cfg_ia = cfg_snap.get("compilador", {}), cfg_snap.get("ia", {})
-    if tiene_notas_ia:
-        notas_editor = []
-    else:
-        num_notas = cfg_comp.get("max_notas_editor_por_capitulo", cfg_ia.get("max_notas_editor_por_capitulo", 2))
-        permitir_notas = cfg_comp.get("permitir_notas_editor_genericas", cfg_ia.get("permitir_notas_editor_genericas", True))
-        notas_editor = engine.gestor_ia.generar_notas_editor(elementos_atribuidos, num_notas=num_notas) if permitir_notas else []
-
-    elementos_atribuidos = [
-        elem for elem in elementos_atribuidos
-        if not ("vineta-escena" in (elem.contenido_html or "") and "<figcaption>" not in (elem.contenido_html or ""))
-    ]
-    permitir_fallback = cfg_comp.get("permitir_vinetas_decorativas_genericas", cfg_ia.get("permitir_vinetas_decorativas_genericas", False))
-    tiene_vinetas_est = any("vineta-escena" in (elem.contenido_html or "") and "<figcaption>" in (elem.contenido_html or "") for elem in elementos_atribuidos)
-    if tiene_vinetas_est:
-        vinetas = []
-    else:
-        max_v = cfg_comp.get("max_vinetas_por_capitulo", cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO))
-        vinetas = motor_fx.seleccionar_vinetas_automaticas(
-            elementos_atribuidos, max_vinetas=max_v, permitir_fallback_generico=permitir_fallback,
-        )
+    elementos_atribuidos, notas_editor, vinetas, permitir_fallback = resolver_notas_y_vinetas_capitulo(
+        elementos_atribuidos, cfg_snap, engine.gestor_ia, motor_fx
+    )
     if aud_on:
         audit.registrar_etapa("motor_efectos", t_s6, audit.elapsed_ms() - t_s6, delta_stats={"elementos": len(elementos_atribuidos), "notas_editor": len(notas_editor), "vinetas": len(vinetas)})
 

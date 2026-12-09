@@ -217,10 +217,21 @@ def desempaquetar_dialogos_multiples(texto: str) -> str:
     return "\n\n".join(salida)
 
 
+_RE_VINETA_SVG_BLOCK = re.compile(r'⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧', re.IGNORECASE)
+
+
 def segmentar_bloques_narrativos(texto: str) -> str:
     """Convierte bloques monolíticos de texto en párrafos narrativos y líneas de diálogo independientes."""
     if not texto:
         return ""
+
+    svg_locks: List[str] = []
+    if "⟦VINETA_SVG:" in texto:
+        def _lock_svg(m: re.Match) -> str:
+            idx = len(svg_locks)
+            svg_locks.append(m.group(0))
+            return f"\n\n⟦NVSVGLOCK{idx}⟧\n\n"
+        texto = _RE_VINETA_SVG_BLOCK.sub(_lock_svg, texto)
 
     texto_limpio = limpiar_ruido_scraper(texto)
 
@@ -297,5 +308,8 @@ def segmentar_bloques_narrativos(texto: str) -> str:
 
     if prefijo_titulo:
         texto_limpio = f"{prefijo_titulo}{texto_limpio}"
+
+    for idx_svg, blk_svg in enumerate(svg_locks):
+        texto_limpio = texto_limpio.replace(f"⟦NVSVGLOCK{idx_svg}⟧", blk_svg)
 
     return texto_limpio

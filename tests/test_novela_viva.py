@@ -2738,7 +2738,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         # Simular actualización temporal en archivo CSS
         css_file = gen.css_base_path
         stat_orig = css_file.stat()
-        nuevo_mtime = stat_orig.st_mtime + 5.0
+        nuevo_mtime = max(stat_orig.st_mtime, gen._css_mtime) + 5.0
         os.utime(css_file, (nuevo_mtime, nuevo_mtime))
 
         try:

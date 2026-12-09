@@ -43,6 +43,7 @@ from core.ia_gemini_diagnostico import (
 from core.ia_gemini_prompt import (
     formatear_micro_glosario_estructurado,
     resolver_max_notas_editor,
+    resolver_max_vinetas_svg,
     resolver_thinking_budget,
 )
 from core.repositorio_global import repositorio_global
@@ -278,6 +279,7 @@ class GestorIA:
         model = self._obtener_modelo_gemini_valido()
         thinking_budget = resolver_thinking_budget(ia_config=self.ia_config, config=self.config)
         max_notas = resolver_max_notas_editor(config=self.config, ia_config=self.ia_config)
+        max_vinetas = resolver_max_vinetas_svg(config=self.config, ia_config=self.ia_config)
         catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
         inc_ent = (self.modo_descubrimiento_entidades == "unificado") if incluir_entidades_unificadas is None else bool(incluir_entidades_unificadas)
         with self._lock:
@@ -291,6 +293,7 @@ class GestorIA:
             max_notas_editor=max_notas,
             catalogo_fx_texto=catalogo_fx,
             incluir_entidades_unificadas=inc_ent,
+            max_vinetas_svg=max_vinetas,
         )
         with self._lock:
             self._indice_clave_actual = nuevo_idx

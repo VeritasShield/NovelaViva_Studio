@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, Optional, Tuple
 
 from core.auditoria_hooks import resumen_texto
+from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_modelos import (
     PATRON_FX_DINAMICO,
@@ -18,6 +19,7 @@ from core.parser_modelos import (
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 from core.sanitizador_literario import SanitizadorLiterario
+from core.sanitizador_svg import procesar_vinetas_svg_en_texto
 
 logger = logging.getLogger("NovelaViva.ParserPreprocesador")
 
@@ -104,12 +106,88 @@ def resetear_estado_parser(ctx: Any, preservar_contexto_inicial: bool = False) -
     ctx.es_tier_gemini = False
 
 
-def _formatear_fx_dinamico_match(m: re.Match) -> str:
-    raw_style = m.group("style").strip()
-    css_cls = validar_identificador_css(raw_style, "dinamico")
-    if not raw_style.startswith("fx-"):
-        css_cls = f"fx-{css_cls}"
-    return f'<span class="fx-dinamico {css_cls}">{escapar_html(m.group("text"))}</span>'
+_ESCALAS_FX_PERMITIDAS = frozenset({
+    "escala-susurro", "escala-fuerte", "escala-grito",
+    "escala-solemne", "escala-rugido", "escala-colosal",
+})
+_CAPA_B_FX_PERMITIDAS = frozenset({
+    "fx-grito", "fx-terror", "fx-impacto",
+    "fx-revelacion", "fx-locura", "fx-susurro",
+})
+_CAPA_C_FX_PERMITIDAS = frozenset({
+    "fx-sangre", "fx-corte", "fx-fuego",
+    "fx-hielo", "fx-veneno", "fx-luz", "fx-oscuridad",
+}) | frozenset(
+    item["clase"] for item in ESTILOS_DINAMICOS_ATOMICOS
+    if isinstance(item, dict) and isinstance(item.get("clase"), str)
+)
+
+
+def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
+    tok = validar_identificador_css(raw_tok, "dinamico")
+    if tok in _ESCALAS_FX_PERMITIDAS:
+        return "AB", tok
+    if not raw_tok.lower().startswith(("fx-", "escala-")):
+        pref = f"fx-{tok}"
+        if pref in _CAPA_B_FX_PERMITIDAS:
+            return "AB", pref
+        if pref in _CAPA_C_FX_PERMITIDAS:
+            return "C", pref
+    if tok in _CAPA_B_FX_PERMITIDAS:
+        return "AB", tok
+    if tok in _CAPA_C_FX_PERMITIDAS:
+        return "C", tok
+    return None, None
+
+
+def formatear_fx_dinamico_match(m: re.Match) -> str:
+    """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
+    raw_tokens = [t for t in re.split(r'[+\s]+', m.group("style").strip()) if t]
+    capa_ab = []
+    capa_c = []
+    for raw_tok in raw_tokens:
+        capa, cls_val = _clasificar_token_fx(raw_tok)
+        if capa == "AB" and cls_val and cls_val not in capa_ab:
+            capa_ab.append(cls_val)
+        elif capa == "C" and cls_val and cls_val not in capa_c:
+            capa_c.append(cls_val)
+
+    texto_seguro = escapar_html(m.group("text"))
+    if not capa_ab and not capa_c:
+        return texto_seguro
+    if capa_ab and capa_c:
+        return (
+            f'<span class="fx-dinamico {" ".join(capa_ab)}">'
+            f'<span class="{" ".join(capa_c)}">{texto_seguro}</span></span>'
+        )
+    clases = " ".join(capa_ab or capa_c)
+    return f'<span class="fx-dinamico {clases}">{texto_seguro}</span>'
+
+
+_formatear_fx_dinamico_match = formatear_fx_dinamico_match
+
+
+def _resolver_max_vinetas_ctx(ctx: Any) -> int:
+    directo = getattr(ctx, "max_vinetas_por_capitulo", None)
+    if directo is not None:
+        try:
+            return max(0, int(directo))
+        except (TypeError, ValueError):
+            return 0
+    gestor = getattr(ctx, "gestor_ia", None)
+    for src in (getattr(ctx, "config", None), getattr(gestor, "config", None), getattr(gestor, "ia_config", None)):
+        if isinstance(src, dict):
+            val = src.get("compilador", {}).get("max_vinetas_por_capitulo")
+            if val is None:
+                val = src.get("ia", {}).get("max_vinetas_por_capitulo")
+            if val is None and "max_vinetas_por_capitulo" in src:
+                val = src.get("max_vinetas_por_capitulo")
+            if val is not None:
+                try:
+                    return max(0, int(val))
+                except (TypeError, ValueError):
+                    return 0
+    return 0
 
 
 _RE_LINEA_DIALOGO_TAG = re.compile(r'^(?:⟦H:[^⟧]+⟧\s*)*(?:—|--|[«“"])')
@@ -202,7 +280,10 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
         texto_segmentado = pat.sub('', texto_segmentado)
 
     fx_din = len(PATRON_FX_DINAMICO.findall(texto_segmentado)) if aud_on else 0
-    texto_segmentado = PATRON_FX_DINAMICO.sub(_formatear_fx_dinamico_match, texto_segmentado)
+    texto_segmentado = PATRON_FX_DINAMICO.sub(formatear_fx_dinamico_match, texto_segmentado)
+    texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(
+        texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx)
+    )
     patron_ep = re.compile(r'(^|[\n.!?])\s*(⟦E:(?:Revelacion|Sangre|Locura)⟧[\s\S]*?⟦/E⟧)\s*\.?\s*(?=[.!?\n]|$)', re.IGNORECASE)
     texto_segmentado = patron_ep.sub(r'\1\n\n\2\n\n', texto_segmentado)
     texto_segmentado = re.sub(
@@ -218,6 +299,14 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
             max(0.0, audit.elapsed_ms() - ini_ms),
             entrada_resumen=resumen_texto(texto_crudo),
             salida_resumen=resumen_texto(salida),
-            delta_stats={"propuestas_fx": prop_fx, "propuestas_entidad": prop_ent, "propuestas_malformadas": prop_err, "fx_dinamicos": fx_din},
+            delta_stats={
+                "propuestas_fx": prop_fx,
+                "propuestas_entidad": prop_ent,
+                "propuestas_malformadas": prop_err,
+                "fx_dinamicos": fx_din,
+                "vinetas_svg_aceptadas": svg_stats["aceptadas"],
+                "vinetas_svg_rechazadas": svg_stats["rechazadas_seguridad"],
+                "vinetas_svg_descartadas": svg_stats["descartadas_limite"],
+            },
         )
     return salida

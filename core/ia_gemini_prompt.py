@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from core.ia_gemini_config import (
+    MAX_VINETAS_DEFECTO,
     PREAMBULO_EDITORIAL_DEFECTO,
     PROMPT_SCHEMA_VERSION,
     REGLA_ENTIDADES_UNIFICADAS,
@@ -67,24 +68,41 @@ def sanitizar_template_prompt_traduccion(prompt_template: str) -> str:
     return re.sub(r'\n{3,}', '\n\n', "\n".join(lineas_depuradas)).strip()
 
 
+def _resolver_entero_config(
+    clave: str,
+    defecto: int,
+    config: Optional[Dict[str, Any]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+) -> int:
+    valor: Any = None
+    if isinstance(config, dict) and isinstance(config.get("compilador"), dict):
+        if clave in config["compilador"]:
+            valor = config["compilador"][clave]
+    if valor is None and isinstance(ia_config, dict) and clave in ia_config:
+        valor = ia_config[clave]
+    if valor is None and isinstance(config, dict) and isinstance(config.get("ia"), dict):
+        if clave in config["ia"]:
+            valor = config["ia"][clave]
+    try:
+        return max(0, int(valor)) if valor is not None else defecto
+    except (TypeError, ValueError):
+        return defecto
+
+
 def resolver_max_notas_editor(
     config: Optional[Dict[str, Any]] = None,
     ia_config: Optional[Dict[str, Any]] = None,
 ) -> int:
     """Resuelve max_notas_editor_por_capitulo priorizando compilador sobre ia (defecto 2)."""
-    valor: Any = None
-    if isinstance(config, dict) and isinstance(config.get("compilador"), dict):
-        if "max_notas_editor_por_capitulo" in config["compilador"]:
-            valor = config["compilador"]["max_notas_editor_por_capitulo"]
-    if valor is None and isinstance(ia_config, dict) and "max_notas_editor_por_capitulo" in ia_config:
-        valor = ia_config["max_notas_editor_por_capitulo"]
-    if valor is None and isinstance(config, dict) and isinstance(config.get("ia"), dict):
-        if "max_notas_editor_por_capitulo" in config["ia"]:
-            valor = config["ia"]["max_notas_editor_por_capitulo"]
-    try:
-        return max(0, int(valor)) if valor is not None else 2
-    except (TypeError, ValueError):
-        return 2
+    return _resolver_entero_config("max_notas_editor_por_capitulo", 2, config=config, ia_config=ia_config)
+
+
+def resolver_max_vinetas_svg(
+    config: Optional[Dict[str, Any]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+) -> int:
+    """Resuelve max_vinetas_por_capitulo priorizando compilador sobre ia (defecto MAX_VINETAS_DEFECTO)."""
+    return _resolver_entero_config("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO, config=config, ia_config=ia_config)
 
 
 def construir_system_instruction_traduccion(
@@ -92,17 +110,29 @@ def construir_system_instruction_traduccion(
     max_notas_editor: Optional[int] = None,
     catalogo_fx_texto: str = "",
     incluir_entidades_unificadas: bool = False,
+    max_vinetas_svg: Optional[int] = None,
 ) -> str:
-    """Consolida instrucciones editoriales, regla dinámica de notas y catálogo FX compacto."""
+    """Consolida instrucciones editoriales, reglas dinámicas de viñetas/notas y catálogo FX compacto."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
     base = sanitizar_template_prompt_traduccion(tpl) or PREAMBULO_EDITORIAL_DEFECTO
     reglas = REGLAS_MARCADORES_TRADUCCION
+    if max_vinetas_svg is not None and int(max_vinetas_svg) > 0:
+        limite_v = max(1, int(max_vinetas_svg))
+        regla_6 = (
+            f'6. FIDELIDAD ESTRUCTURAL Y VIÑETAS SVG CONTEXTUALES (OPCIONAL): Traduce únicamente el contenido presente en el original sin inventar títulos intermedios (# Capítulo...) ni eslóganes finales. '
+            f'Si la escena contiene un objeto visual clave o momento climático único, puedes emitir hasta {limite_v} viñeta(s) vectorial(es) limpia(s) solo-imagen en su propia línea con '
+            f'`⟦VINETA_SVG: <svg viewBox="0 0 320 180">...</svg>⟧` (SOLO geometría y gradientes `path`/`circle`/`ellipse`/`rect`/`line`/`polygon`/`defs`/`linearGradient`; PROHIBIDO `<text>`, `<script>`, `<style>`, `on*`, títulos o `<figcaption>`).'
+        )
+        reglas = re.sub(r'(?m)^6\. FIDELIDAD ESTRUCTURAL.*$', regla_6, reglas, count=1)
     if max_notas_editor is not None:
         limite = max(0, int(max_notas_editor))
         if limite == 0:
             regla_8 = '8. NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
         else:
-            regla_8 = f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) de editor breves por capítulo (`<div class="editor-note">...</div>`), con distancia mínima de 8 párrafos entre ellas.'
+            regla_8 = (
+                f'8. NOTAS DE EDITOR: Máximo {limite} nota(s) breves de comentario editorial cómplice o irónico '
+                '(`<div class="editor-note">...</div>`), con tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
+            )
         reglas = re.sub(r'(?m)^8\. NOTAS DE EDITOR:.*$', regla_8, reglas, count=1)
     if incluir_entidades_unificadas:
         reglas = f"{reglas.rstrip()}\n{REGLA_ENTIDADES_UNIFICADAS}"

@@ -116,7 +116,7 @@ def test_02_cascade_3_8_to_3_6_on_503_with_system_instruction_and_audit() -> Non
         assert payload["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
 
     reg = aud.construir_registro()
-    assert reg.llamadas_ia[0].prompt_schema_version == PROMPT_SCHEMA_VERSION == "2.3"
+    assert reg.llamadas_ia[0].prompt_schema_version == PROMPT_SCHEMA_VERSION == "2.4"
     assert reg.llamadas_ia[0].modelo_solicitado == "gemini-3.8-flash"
     assert reg.llamadas_ia[0].modelo_efectivo == "gemini-3.6-flash"
     assert reg.llamadas_ia[0].es_fallback is True

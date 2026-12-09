@@ -7,6 +7,8 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from core.parser_modelos import PATRON_FX_DINAMICO, PATRON_VINETA_SVG
+from core.parser_preprocesador import formatear_fx_dinamico_match
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
 logger = logging.getLogger("NovelaViva.AuditoriasDOM")
@@ -200,6 +202,14 @@ class AuditoriasDOM:
                 nom = escapar_html(pdata.get("nombre_mostrar", autor.title()))
                 return f'<span class="thought-badge c-{alias}">[ 💭 {nom} ]</span> <em>{txt}</em>'
             html = _PATRON_RESIDUAL_P.sub(_sub_p, html)
+
+        # Limpieza de ⟦FX:...⟧ y ⟦VINETA_SVG:...⟧ residuales
+        if "⟦FX:" in html:
+            html = PATRON_FX_DINAMICO.sub(formatear_fx_dinamico_match, html)
+            html = re.sub(r'⟦FX:[^⟧]*⟧', '', html)
+        if "⟦VINETA_SVG:" in html:
+            html = PATRON_VINETA_SVG.sub('', html)
+            html = re.sub(r'⟦VINETA_SVG:[^⟧]*⟧', '', html)
 
         # Limpieza de ⟦H:...⟧ residual
         if "⟦H:" in html:

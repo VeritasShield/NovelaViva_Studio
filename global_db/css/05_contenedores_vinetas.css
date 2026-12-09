@@ -299,3 +299,39 @@ figure.vineta-escena.v-sangre figcaption {
   }
 }
 
+figure.vineta-escena.vineta-solo-imagen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  grid-template-columns: none;
+  grid-template-areas: none;
+  margin: 1.6rem auto;
+  padding: 14px 18px;
+  max-width: min(100%, 460px);
+  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+}
+
+figure.vineta-escena.vineta-solo-imagen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 380px;
+  max-height: 220px;
+}
+
+@media (max-width: 580px) {
+  figure.vineta-escena.vineta-solo-imagen { padding: 10px 12px; }
+  figure.vineta-escena.vineta-solo-imagen svg { width: 100%; height: auto; max-width: 100%; }
+}
+
+@media print {
+  figure.vineta-escena.vineta-solo-imagen {
+    background: transparent !important;
+    border-color: rgba(100, 116, 139, 0.35) !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
