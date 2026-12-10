@@ -6,8 +6,18 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 
 - **Backend ASGI (`Python` + `FastAPI` + `Uvicorn`):** Orquestación en [core/studio_engine.py](core/studio_engine.py) y [ui/server.py](ui/server.py), con persistencia atómica protegida por `FileLock` y separación estricta `<= 350 LOC` por archivo fuente de aplicación.
 - **Frontend 100% Offline (`ui/web/`):** Vanilla HTML/CSS modular y ES Modules nativos sin bundlers, sin Node en runtime y sin CDNs externos.
-- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.3`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
+- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.4`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
+
+## Novedades de la versión v2.3.0
+
+- **Motor Editorial Vivo (`Prompt Schema v2.4`) en 3 bloques secuenciales:** `Fidelidad y Estructura`, `Voces y Personajes` y `Dirección Editorial Viva`, con numeración única. Incluye FX combinables en 3 capas (`Capa A` escala + `Capa B` física de voz/movimiento + `Capa C` materia visceral) validados por lista blanca estricta, y `display: inline-block` para que las animaciones CSS `transform` se ejecuten realmente.
+- **14 estilos dinámicos `[FX ACTIVOS]` animados** ([global_db/css/04_efectos_dinamicos.css](global_db/css/04_efectos_dinamicos.css)): auras y resplandores en capas, con accesibilidad `@media (prefers-reduced-motion: reduce)`.
+- **Cabecera única SSOT para `.editor-note`** ([core/nota_editor_formato.py](core/nota_editor_formato.py)): emojis de apertura variados y cero cabeceras apiladas.
+- **Normalización SSOT de párrafos multilínea en texto plano para `.special-box`** y contenedores temáticos hermanos ([core/caja_especial_formato.py](core/caja_especial_formato.py)): idempotente sobre HTML ya formateado y conserva los `⟦FX:...⟧` en línea.
+- **Viñetas SVG contextuales solo-imagen opt-in (`MAX_VINETAS_DEFECTO = 0`):** protegidas por el sanitizador XML estricto [core/sanitizador_svg.py](core/sanitizador_svg.py).
+- **Protección de comillas en atributos HTML dentro de pensamientos anidados `⟦P:id|⟦FX:...⟧⟧`** (elimina la corrupción `class=«...»`), más la guarda de énfasis léxico breve `<em>` contra falsos positivos de `soliloquio_pov` ([core/parser_pensamiento_cierre.py](core/parser_pensamiento_cierre.py) y [core/parser_narrativa_pensamientos.py](core/parser_narrativa_pensamientos.py)).
+- **Modo Puente Web manual (`🌐 Puente Web`, `0` llamadas API / `$0 COP`):** exportación obligatoria envuelta en ```` ```text ```` para chats web externos, limpieza del cercado exterior al pegar, validación de completitud y reutilización del mismo `cache_hash` (`Prompt Schema v2.4`) que la compilación automática.
 
 ## Novedades de la versión v2.2.0
 
@@ -57,6 +67,10 @@ python main.py --help
 
 Tras compilar o seleccionar cualquier capítulo en el Taller Editorial, el botón **🔬 Auditoría** consulta en modo de solo lectura `GET /api/auditoria/{slug}/{capitulo}` y abre el modal offline con 5 pestañas (`Resumen`, `Etapas e IA`, `Validador y DOM`, `Traza Narrativa`, `Markdown / JSON`).
 
+### Modo Puente Web (🌐 Puente Web)
+
+En el Taller Editorial, el botón **🌐 Puente Web** copia el paquete completo de prompt (reglas, `[GLOSARIO ESTRUCTURADO]`, `[FX ACTIVOS]` y texto pre-sanitizado) para pegarlo en un chat web externo; luego pegas la respuesta cruda y el estudio compila HTML/PDF con `0` llamadas API.
+
 ## Pruebas Herméticas
 
 Ejecuta la suite completa en directorios temporales aislados (sin mutar `biblioteca_novelas/`, `config.json`, `logs/` ni `global_db/`):
@@ -65,4 +79,4 @@ Ejecuta la suite completa en directorios temporales aislados (sin mutar `bibliot
 python -m pytest -q
 ```
 
-Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
+En un equipo con las novelas locales, la suite completa ejecuta `422` pruebas automatizadas. Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
