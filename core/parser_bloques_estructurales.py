@@ -12,6 +12,7 @@ from core.parser_modelos import (
     PATRON_INSTITUCION_UNIVERSAL,
     PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL
 )
+from core.nota_editor_formato import construir_html_nota_editor, extraer_cabecera_nota_editor
 from core.sanitizador_html_css import escapar_html
 
 logger = logging.getLogger("NovelaViva.ParserBloquesEstructurales")
@@ -117,11 +118,7 @@ class ProcesadorBloquesEstructurales:
                 if estado.contador_notas_editor >= max_notas or distancia < 8:
                     return curr
 
-                m_tag = re.search(r'<strong>(\[.*?\])</strong>\s*', html_completo)
-                tag_str = m_tag.group(1) if m_tag else "[ 🍿 Editor: ]"
-                texto_nota = re.sub(r'<[^>]+>', '', html_completo).strip()
-                if m_tag:
-                    texto_nota = texto_nota.replace(m_tag.group(1), "").strip()
+                emoji_nota, texto_nota = extraer_cabecera_nota_editor(html_completo)
 
                 oraciones_nota = [o.strip() for o in re.split(r'(?<=[.!?])\s+', texto_nota) if o.strip()]
                 if len(oraciones_nota) > 1:
@@ -129,12 +126,13 @@ class ProcesadorBloquesEstructurales:
                     texto_nota_puro = f"{primera} {oraciones_nota[1]}" if len(primera.split()) <= 3 else primera
                 else:
                     texto_nota_puro = texto_nota
-                texto_nota_puro = re.sub(r'^(?:Nota\s+del\s+[Ee]ditor\s*:\s*)+', '', texto_nota_puro, flags=re.IGNORECASE).strip()
+                if not texto_nota_puro:
+                    return curr
 
                 if re.search(r'\b(?:¡?no\s+se\s+pierdan|qu[eé]\s+pasar[aá]|desc[uú]brelo|en\s+el\s+pr[oó]ximo\s+cap[íi]tulo|stay\s+tuned)\b', texto_nota_puro, re.IGNORECASE):
                     return curr
 
-                html_completo = f'<div class="editor-note"><strong>{escapar_html(tag_str)}</strong> <strong class="editor-title">Nota del Editor:</strong> {escapar_html(texto_nota_puro)}</div>'
+                html_completo = construir_html_nota_editor(emoji_nota, texto_nota_puro)
                 estado.contador_notas_editor += 1
                 estado.indice_ultimo_parrafo_editor_note = estado.total_parrafos_emitidos
 

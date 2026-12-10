@@ -265,3 +265,108 @@ def test_05_trace_a812da6d_nested_fx_quotes_css_display_and_brief_em_guard() -> 
         if "sobrevivir" in (elem.contenido_raw or ""):
             assert audit_box.get("pensador_id_final") == "elena"
             assert audit_box.get("origen_atribucion") == OrigenAtribucion.SOLILOQUIO_POV
+
+
+def _extraer_bloques_css_top_level(css: str):
+    """Extrae bloques de primer nivel (header, body) respetando llaves anidadas."""
+    bloques = []
+    i = 0
+    n = len(css)
+    while i < n:
+        if css[i:i + 2] == "/*":
+            fin_c = css.find("*/", i + 2)
+            i = n if fin_c == -1 else fin_c + 2
+            continue
+        brace = css.find("{", i)
+        if brace == -1:
+            break
+        header = css[i:brace].strip()
+        depth = 1
+        j = brace + 1
+        while j < n and depth > 0:
+            if css[j] == "{":
+                depth += 1
+            elif css[j] == "}":
+                depth -= 1
+            j += 1
+        bloques.append((header, css[brace + 1:j - 1]))
+        i = j
+    return bloques
+
+
+def test_06_editor_note_single_header_ssot() -> None:
+    from core.ia_circuit_breaker import NotaEditor
+
+    base_dir = Path(__file__).resolve().parent.parent
+    global_dir = base_dir / "global_db"
+    repositorio_global.inicializar(global_dir)
+    verbos = repositorio_global.get_verbos_dialogo()
+
+    variantes = [
+        ('<div class="editor-note"><strong>[🦎] Nota del Editor:</strong> Los lagartos no pagan alquiler.</div>', "🦎"),
+        ('<div class="editor-note"><strong>[ 🍿 Editor: ]</strong> Los lagartos no pagan alquiler.</div>', "🍿"),
+        ('<div class="editor-note">🕵️‍♂️ Nota del Editor: Los lagartos no pagan alquiler.</div>', "🕵️‍♂️"),
+        ('<div class="editor-note">Los lagartos no pagan alquiler.</div>', "🍿"),
+    ]
+    for input_html, emoji in variantes:
+        parser = ParserTexto({}, {}, verbos)
+        elems = parser.parsear_capitulo(input_html)
+        assert len(elems) == 1
+        html = elems[0].contenido_html or ""
+        assert html.count("Nota del Editor:") == 1
+        assert html.count("Editor") == 1
+        assert html.count("editor-title") == 1
+        assert html.count(emoji) == 1
+        assert "Los lagartos no pagan alquiler." in html
+
+    nota_obj_html = NotaEditor(indice_parrafo=0, texto="Hola.", icono="💀").html
+    assert nota_obj_html.count("Nota del Editor:") == 1
+    assert nota_obj_html.count("💀") == 1
+
+    for css_name in ("04_efectos_dinamicos.css", "05_contenedores_vinetas.css"):
+        css_txt = (global_dir / "css" / css_name).read_text(encoding="utf-8")
+        assert (
+            re.search(
+                r'\.editor-note[^{}]*::?(?:before|after)[^{}]*\{[^}]*content\s*:\s*["\'][^"\']+["\']',
+                css_txt,
+            )
+            is None
+        )
+
+
+def test_07_fx_activos_dynamic_css_visual_contract() -> None:
+    from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
+
+    base_dir = Path(__file__).resolve().parent.parent
+    css = (base_dir / "global_db" / "css" / "04_efectos_dinamicos.css").read_text(encoding="utf-8")
+    assert len(css.splitlines()) <= 350
+    assert "prefers-reduced-motion" in css
+
+    bloques = _extraer_bloques_css_top_level(css)
+    keyframes_con_transform = set()
+    reglas_top = []
+    for header, body in bloques:
+        if header.startswith("@keyframes"):
+            kf_nombre = header.split()[1]
+            if "transform" in body:
+                keyframes_con_transform.add(kf_nombre)
+        elif not header.startswith("@"):
+            reglas_top.append((header, body))
+
+    for item in ESTILOS_DINAMICOS_ATOMICOS:
+        clase = item["clase"]
+        pat_sel = re.compile(rf'\.{re.escape(clase)}(?![a-zA-Z0-9_-])')
+        cuerpo = "\n".join(body for header, body in reglas_top if pat_sel.search(header))
+        assert "text-shadow" in cuerpo, f"Falta text-shadow en .{clase}"
+        assert "animation" in cuerpo, f"Falta animation en .{clase}"
+        m_anim = re.search(r'animation\s*:\s*([a-zA-Z0-9_-]+)', cuerpo)
+        assert m_anim is not None
+        if m_anim.group(1) in keyframes_con_transform:
+            assert "display: inline-block" in cuerpo, f"Falta display: inline-block en .{clase}"
+
+    for clase_req in ("fx-intencion-asesina", "fx-susurro-mental", "fx-delirio-protagonista"):
+        pat_req = re.compile(rf'\.{re.escape(clase_req)}(?![a-zA-Z0-9_-])')
+        cuerpo_req = "\n".join(body for header, body in reglas_top if pat_req.search(header))
+        m_req = re.search(r'animation\s*:\s*([a-zA-Z0-9_-]+)', cuerpo_req)
+        assert m_req is not None and m_req.group(1) in keyframes_con_transform
+        assert "display: inline-block" in cuerpo_req

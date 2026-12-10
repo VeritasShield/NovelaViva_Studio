@@ -10,7 +10,7 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-from core.sanitizador_html_css import escapar_html
+from core.nota_editor_formato import construir_html_nota_editor
 
 logger = logging.getLogger("NovelaViva.CircuitBreaker")
 
@@ -173,9 +173,4 @@ class NotaEditor:
     @property
     def html(self) -> _HtmlStr:
         """Genera el bloque HTML semántico con diseño moderno."""
-        return _HtmlStr(
-            f'<div class="editor-note">\n'
-            f'  <span class="editor-icon">{escapar_html(self.icono)}</span>\n'
-            f'  <strong class="editor-title">{escapar_html(self.titulo)}</strong> {escapar_html(self.texto)}\n'
-            f'</div>'
-        )
+        return _HtmlStr(construir_html_nota_editor(self.icono, self.texto, self.titulo))

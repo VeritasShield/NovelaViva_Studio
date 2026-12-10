@@ -107,7 +107,8 @@ class TestAuditChapter4Fixes(unittest.TestCase):
         elems = parser.parsear_capitulo(texto_nota)
         self.assertEqual(len(elems), 1)
         html_nota = elems[0].contenido_html or ""
-        self.assertIn("<strong>[ 🍿 Editor: ]</strong>", html_nota)
+        self.assertIn('<strong class="editor-title"><span class="editor-icon">🍿</span> Nota del Editor:</strong>', html_nota)
+        self.assertEqual(html_nota.count("Editor"), 1)
         self.assertIn("Nota larga del scanlation.", html_nota)
         self.assertNotIn("Segunda frase", html_nota)
         self.assertNotIn("Tercera frase", html_nota)
