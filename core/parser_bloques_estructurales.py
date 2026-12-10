@@ -12,6 +12,7 @@ from core.parser_modelos import (
     PATRON_INSTITUCION_UNIVERSAL,
     PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL
 )
+from core.caja_especial_formato import normalizar_html_caja_especial
 from core.nota_editor_formato import construir_html_nota_editor, extraer_cabecera_nota_editor
 from core.sanitizador_html_css import escapar_html
 
@@ -196,6 +197,7 @@ class ProcesadorBloquesEstructurales:
                     estado.ultimo_parrafo_narrativo = texto_puro_impacto
                     return curr
 
+            html_completo = normalizar_html_caja_especial(html_completo)
             elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw="\n".join(bloque_html_lineas), contenido_html=html_completo))
             return curr
 

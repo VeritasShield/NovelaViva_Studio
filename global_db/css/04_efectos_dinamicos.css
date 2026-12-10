@@ -256,6 +256,20 @@
   color: #cbd5e1;
 }
 
+.system-box p, .special-box p {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+  text-align: left;
+  hyphens: none;
+  margin: 0 0 0.75em 0;
+}
+
+.system-box p:last-child, .special-box p:last-child {
+  margin-bottom: 0;
+}
+
 .system-box ul, .system-box ol, .special-box ul, .special-box ol {
   margin: 8px 0;
   padding-left: 24px;
@@ -285,6 +299,11 @@
 }
 
 .victoriano-box .box-content {
+  font-family: var(--font-serif);
+  color: #fef3c7;
+}
+
+.victoriano-box p {
   font-family: var(--font-serif);
   color: #fef3c7;
 }

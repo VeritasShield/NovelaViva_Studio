@@ -370,3 +370,69 @@ def test_07_fx_activos_dynamic_css_visual_contract() -> None:
         m_req = re.search(r'animation\s*:\s*([a-zA-Z0-9_-]+)', cuerpo_req)
         assert m_req is not None and m_req.group(1) in keyframes_con_transform
         assert "display: inline-block" in cuerpo_req
+
+
+def test_08_special_box_plain_text_multiline_paragraphs_and_html_idempotency() -> None:
+    base_dir = Path(__file__).resolve().parent.parent
+    global_dir = base_dir / "global_db"
+    repositorio_global.inicializar(global_dir)
+    verbos = repositorio_global.get_verbos_dialogo()
+
+    # 1. Forma exacta de 7 avisos en texto plano sin <p>/<br> + FX en línea final (Traza 49f0afc2a063403b)
+    caja_plana_7 = (
+        '<div class="special-box">\n'
+        'Criatura desconocida detectada. Solicitando escaneo…\n\n'
+        'Escaneo completado con éxito. El alma y la carne poseen una singularidad particular.\n\n'
+        'De acuerdo con la «Ley de Vida Inteligente», se permitirá «sobrevivir» conforme al primer criterio.\n\n'
+        'Solicitando compatibilidad genética…\n\n'
+        'Compatibilidad genética finalizada. Coincidencia del 12,6 %. Iniciando proyecto.\n\n'
+        'Solicitud aprobada; iniciando transformación de especie…\n\n'
+        'Objetivo de transformación: criatura mágica... ⟦FX:escala-colosal+fx-revelacion+fx-luz|¡Dragón!⟧\n'
+        '</div>'
+    )
+    parser = ParserTexto({}, {}, verbos)
+    elems_7 = AuditoriasDOM.ejecutar_auditorias(parser.parsear_capitulo(caja_plana_7, es_tier_gemini=True), db_personajes={})
+    assert len(elems_7) == 1
+    assert elems_7[0].tipo == "html_bloque"
+    html_7 = elems_7[0].contenido_html
+    parrafos_7 = re.findall(r'<p>(.*?)</p>', html_7, re.DOTALL)
+    assert len(parrafos_7) == 7
+    assert '<span class="fx-dinamico escala-colosal fx-revelacion"><span class="fx-luz">¡Dragón!</span></span>' in parrafos_7[-1]
+    assert "⟦FX:" not in html_7
+    assert "<p><p>" not in html_7
+    assert "<p></p>" not in html_7
+
+    # 2. Cajas hermanas (.system-box, .victoriano-box y .box-content multilínea plano)
+    for cls_box in ("system-box", "special-box victoriano-box"):
+        raw_sib = f'<div class="{cls_box}">\nLínea uno.\n\nLínea dos.\n</div>'
+        elems_sib = ParserTexto({}, {}, verbos).parsear_capitulo(raw_sib, es_tier_gemini=True)
+        assert len(re.findall(r'<p>(.*?)</p>', elems_sib[0].contenido_html, re.DOTALL)) == 2
+
+    raw_bc = '<div class="special-box">\n<div class="box-header">Sistema</div>\n<div class="box-content">\nAviso uno.\nAviso dos.\n</div>\n</div>'
+    elems_bc = ParserTexto({}, {}, verbos).parsear_capitulo(raw_bc, es_tier_gemini=True)
+    assert len(re.findall(r'<p>(.*?)</p>', elems_bc[0].contenido_html, re.DOTALL)) == 2
+
+    # 3. Idempotencia estricta sobre HTML ya estructurado (<p>, <strong>/<em>, <ul><li>) y caja vacía
+    caja_con_p = '<div class="special-box">\n<p><strong>Aviso:</strong> Primer bloque.</p>\n<p><em>Segundo</em> bloque.</p>\n</div>'
+    elems_p = ParserTexto({}, {}, verbos).parsear_capitulo(caja_con_p, es_tier_gemini=True)
+    html_p = elems_p[0].contenido_html
+    assert len(re.findall(r'<p>(.*?)</p>', html_p, re.DOTALL)) == 2
+    assert "<p><p>" not in html_p and "<p></p>" not in html_p
+
+    caja_con_ul = '<div class="special-box">\n<strong>Registro</strong>\n<ul>\n<li>Ítem A</li>\n<li>Ítem B</li>\n</ul>\n</div>'
+    elems_ul = ParserTexto({}, {}, verbos).parsear_capitulo(caja_con_ul, es_tier_gemini=True)
+    html_ul = elems_ul[0].contenido_html
+    assert "<ul>" in html_ul and "<li>Ítem A</li>" in html_ul
+    assert "<p><ul>" not in html_ul and "<p></p>" not in html_ul
+
+    caja_vacia = '<div class="special-box">   \n  </div>'
+    elems_vacia = ParserTexto({}, {}, verbos).parsear_capitulo(caja_vacia, es_tier_gemini=True)
+    assert "<p></p>" not in elems_vacia[0].contenido_html
+
+    # 4. Contrato CSS para párrafos dentro de .special-box / .system-box / .victoriano-box
+    css_04 = (global_dir / "css" / "04_efectos_dinamicos.css").read_text(encoding="utf-8")
+    assert len(css_04.splitlines()) <= 350
+    assert ".system-box p, .special-box p" in css_04
+    assert ".system-box p:last-child, .special-box p:last-child" in css_04
+    assert ".victoriano-box p" in css_04
+
