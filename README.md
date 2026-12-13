@@ -6,8 +6,19 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 
 - **Backend ASGI (`Python` + `FastAPI` + `Uvicorn`):** Orquestación en [core/studio_engine.py](core/studio_engine.py) y [ui/server.py](ui/server.py), con persistencia atómica protegida por `FileLock` y separación estricta `<= 350 LOC` por archivo fuente de aplicación.
 - **Frontend 100% Offline (`ui/web/`):** Vanilla HTML/CSS modular y ES Modules nativos sin bundlers, sin Node en runtime y sin CDNs externos.
-- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.4`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
+- **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.5`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
+
+## Novedades de la versión v2.4.0
+
+- **Dirección Editorial Viva enriquecida (`Prompt Schema v2.5`) con paridad SSOT en `🌐 Puente Web`:** Pauta expresiva de `8–14` FX variados por capítulo, incentivo activo a `1–2` propuestas creativas `⟦PROPUESTA_FX:...⟧`, notas `.editor-note` cómplices y control directo de `max_ilustraciones` (`0..5`, por defecto `2`) tanto en configuración como en el puente manual.
+- **Variantes temáticas tokenizadas de `.special-box` (`Sistema / Sci-Fi`, `Pergamino / Fantasía`, `Expediente / Misterio`):** Selección 100% automática vía `data-tema` explícito o heurística léxica conservadora en [core/caja_especial_formato.py](core/caja_especial_formato.py), con estilos compartidos por variables locales y soporte completo `@media print` en [global_db/css/06_navegacion_print.css](global_db/css/06_navegacion_print.css).
+- **Modo Clímax en Bloque (`fx-bloque`):** Promoción determinista de expresiones independientes `⟦FX:escala-grito/rugido/colosal...⟧` en su propia línea ([core/fx_bloque_climax.py](core/fx_bloque_climax.py)) con escalado responsivo `clamp()`, soporte `@media (prefers-reduced-motion: reduce)` y límites de impresión A4, manteniendo intacto el blindaje en diálogos `p.linea-dialogo`.
+- **Ilustraciones locales `.webp` para Nano Banana (`⟦ILUSTRACION: escena | pie⟧`):** Parser puro, `manifest.json` atómico en 3NF, conversión endurecida con `Pillow` (`<= 15 MB`, `Image.MAX_IMAGE_PIXELS`, `verify()`, escritura atómica `os.replace`) en [core/ilustraciones_editorial.py](core/ilustraciones_editorial.py), API en [ui/api/ilustraciones.py](ui/api/ilustraciones.py) y modal del taller editorial con copia del prompt en 1 clic, carga drag-and-drop y recarga instantánea `$0 COP`.
+- **Separadores escénicos automáticos (`.separador-escena`):** Conversión automática de líneas aisladas de transición (`……`, `...`, `***`, `---`) fuera de bloques `<div>`.
+- **Deduplicación SSOT de entidades y guardas de atribución:** Deduplicación Unicode NFKD en `⟦PROPUESTA_ENTIDAD⟧` con títulos legibles para sitios en [core/ia_entidades_dedup.py](core/ia_entidades_dedup.py), Regla 11 endurecida frente a facciones/especies, precedencia estricta de `⟦P:id|...⟧` sobre POV activo o incapacitación en [core/parser_narrativa_pensamientos.py](core/parser_narrativa_pensamientos.py) y guarda contra falsos diálogos en incisos narrativos entre rayas (`—...—`) en [core/parser_dialogo_atribucion.py](core/parser_dialogo_atribucion.py).
+- **Vista previa real de efectos en `.fx-preview-box` (Estudio FX):** Síntesis CSS oscura Zero-Reflow vía `GET /api/efectos/custom.css` ([core/fx_estilos_dinamicos.py](core/fx_estilos_dinamicos.py)), filtro SVG `#viscosidad-sangre` embebido en el shell HTML y construcción DOM segura (`0 innerHTML`) desde [ui/web/js/fx_preview_builder.js](ui/web/js/fx_preview_builder.js).
+- **Descompresión modular preventiva (`<= 350 LOC`):** Extracción SSOT de [core/ia_gemini_reglas.py](core/ia_gemini_reglas.py), [core/compilador_config.py](core/compilador_config.py), [global_db/css/04b_cajas_y_bloques.css](global_db/css/04b_cajas_y_bloques.css) y [ui/web/js/fx_preview_builder.js](ui/web/js/fx_preview_builder.js).
 
 ## Novedades de la versión v2.3.0
 
@@ -69,7 +80,7 @@ Tras compilar o seleccionar cualquier capítulo en el Taller Editorial, el botó
 
 ### Modo Puente Web (🌐 Puente Web)
 
-En el Taller Editorial, el botón **🌐 Puente Web** copia el paquete completo de prompt (reglas, `[GLOSARIO ESTRUCTURADO]`, `[FX ACTIVOS]` y texto pre-sanitizado) para pegarlo en un chat web externo; luego pegas la respuesta cruda y el estudio compila HTML/PDF con `0` llamadas API.
+En el Taller Editorial, el botón **🌐 Puente Web** copia el paquete completo de prompt (`Prompt Schema v2.5`: reglas, `[GLOSARIO ESTRUCTURADO]`, `[FX ACTIVOS]`, control directo de `max_ilustraciones` y texto pre-sanitizado) para pegarlo en un chat web externo; luego pegas la respuesta cruda y el estudio compila HTML/PDF con `0` llamadas API.
 
 ## Pruebas Herméticas
 
@@ -79,4 +90,4 @@ Ejecuta la suite completa en directorios temporales aislados (sin mutar `bibliot
 python -m pytest -q
 ```
 
-En un equipo con las novelas locales, la suite completa ejecuta `422` pruebas automatizadas. Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
+En un equipo con las novelas locales, la suite completa ejecuta `453` pruebas automatizadas (`$0 COP`). Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
