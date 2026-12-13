@@ -198,7 +198,8 @@ def test_04_retiro_gemini_2_5_flash_y_soporte_legado_api(tmp_path: Path) -> None
     ) == ["gemini-3.8-flash", "gemini-3.6-flash"]
 
     cfg_ex = json.loads((BASE_DIR / "config.example.json").read_text(encoding="utf-8"))
-    assert "gemini-2.5-flash" not in json.dumps(cfg_ex)
+    assert "gemini-2.5-flash" not in json.dumps(cfg_ex.get("ia", {}))
+    assert '"gemini-2.5-flash"' not in json.dumps(cfg_ex)
 
     bib_tmp = tmp_path / "bib"
     bib_tmp.mkdir()

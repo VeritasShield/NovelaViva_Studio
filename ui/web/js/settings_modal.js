@@ -3,6 +3,7 @@
  */
 
 import { mostrarToast, parseJsonErrorSeguro } from "./dom_utils.js";
+import { cargarFormularioCompilador, guardarFormularioCompilador } from "./settings_compiler_form.js";
 import { FallbackModelsSelector } from "./settings_fallback_selector.js";
 import { actualizarIndicadorCB } from "./telemetry.js";
 
@@ -209,22 +210,7 @@ export class SettingsModalController {
   }
 
   async cargarConfigCompilador() {
-    try {
-      const res = await fetch("/api/config/compilador");
-      if (!res.ok) return;
-      const data = await res.json();
-      const checkGenericas = document.getElementById("check-permitir-vinetas-genericas");
-      const inputMaxVinetas = document.getElementById("input-max-vinetas");
-      const inputMaxNotas = document.getElementById("input-max-notas");
-      const inputMaxIlus = document.getElementById("input-max-ilustraciones");
-
-      if (checkGenericas) checkGenericas.checked = !!data.permitir_vinetas_decorativas_genericas;
-      if (inputMaxVinetas) inputMaxVinetas.value = data.max_vinetas_por_capitulo ?? 0;
-      if (inputMaxNotas) inputMaxNotas.value = data.max_notas_editor_por_capitulo ?? 2;
-      if (inputMaxIlus) inputMaxIlus.value = data.max_ilustraciones_por_capitulo ?? 2;
-    } catch (e) {
-      console.warn("No se pudo cargar configuración del compilador:", e);
-    }
+    return await cargarFormularioCompilador();
   }
 
   async guardarConfigIA() {
@@ -264,22 +250,7 @@ export class SettingsModalController {
   }
 
   async guardarConfigCompilador() {
-    const num = (id, min, max, def) => {
-      const v = parseInt(document.getElementById(id)?.value ?? String(def), 10);
-      return Math.min(max, Math.max(min, Number.isNaN(v) ? def : v));
-    };
-    const payload = {
-      permitir_vinetas_decorativas_genericas: !!document.getElementById("check-permitir-vinetas-genericas")?.checked,
-      max_vinetas_por_capitulo: num("input-max-vinetas", 0, 10, 0),
-      max_notas_editor_por_capitulo: num("input-max-notas", 0, 5, 2),
-      max_ilustraciones_por_capitulo: num("input-max-ilustraciones", 0, 5, 2),
-    };
-    const res = await fetch("/api/config/compilador", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(parseJsonErrorSeguro(errData, "Error al guardar configuración del compilador."));
-    }
-    return await res.json();
+    return await guardarFormularioCompilador();
   }
 
   async guardarConfiguracionTotal() {

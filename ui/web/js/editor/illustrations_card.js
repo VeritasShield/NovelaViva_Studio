@@ -6,7 +6,13 @@ import { crearNodo } from "../dom_utils.js";
 
 export function construirTarjetaSlotIlustracion(
   slot,
-  { onCopiarPrompt = null, onSubirImagen = null, onEliminarImagen = null } = {},
+  {
+    onCopiarPrompt = null,
+    onSubirImagen = null,
+    onEliminarImagen = null,
+    onGenerarApi = null,
+    enProgreso = false,
+  } = {},
 ) {
   const existe = Boolean(slot?.existe_webp);
   const tamKb = slot?.tamano_bytes ? `${Math.max(1, Math.round(slot.tamano_bytes / 1024))} KB` : "";
@@ -86,17 +92,29 @@ export function construirTarjetaSlotIlustracion(
   }
   mediaChildren.push(dropzone);
 
-  const actions = [btnCopiar];
+  const btnGenerar = crearNodo("button", {
+    className: "btn btn-primary btn-sm ilus-btn-api",
+    text: enProgreso ? "⏳ Generando..." : "✨ Generar con API",
+    attrs: enProgreso
+      ? { type: "button", disabled: "disabled", "aria-busy": "true" }
+      : { type: "button" },
+    on: { click: () => onGenerarApi?.(slot.id) },
+  });
+
+  const actions = [btnGenerar, btnCopiar];
   if (existe) {
     actions.push(crearNodo("button", {
       className: "btn btn-secondary btn-sm",
       text: "🗑️ Eliminar .webp",
-      attrs: { type: "button" },
+      attrs: enProgreso ? { type: "button", disabled: "disabled" } : { type: "button" },
       on: { click: () => onEliminarImagen?.(slot.id) },
     }));
   }
 
-  return crearNodo("article", { className: "ilus-slot-card", dataset: { slotId: slot.id || "" } }, [
+  return crearNodo("article", {
+    className: `ilus-slot-card${enProgreso ? " is-generating" : ""}`,
+    dataset: { slotId: slot.id || "" },
+  }, [
     header,
     ...descNodes,
     promptArea,

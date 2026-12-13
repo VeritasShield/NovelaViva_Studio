@@ -3,8 +3,13 @@
  * Gestiona prompts ⟦ILUSTRACION⟧, copia al portapapeles, subida drag-and-drop y recarga HTML sin retraducir.
  */
 
-import { crearNodo, encodePathSegment, limpiarNodo, mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
+import { limpiarNodo, mostrarToast } from "../dom_utils.js";
 import { construirTarjetaSlotIlustracion } from "./illustrations_card.js";
+import {
+  construirUrlIlustraciones,
+  copiarTextoPortapapelesSeguro,
+  ejecutarPeticionJsonSegura,
+} from "./illustrations_api.js";
 
 export class IllustrationsModal {
   constructor({ getContextoActivo = null, onCambioIlustraciones = null, fetchImpl = null, clipboardImpl = null } = {}) {
@@ -16,13 +21,18 @@ export class IllustrationsModal {
     this.currentCapitulo = null;
     this._openerEl = null;
     this._bound = false;
+    this._slotsGenerando = new Set();
+    this._loteEnProgreso = false;
+    this._ultimosSlots = [];
 
     this.modal = document.getElementById("modal-ilustraciones");
     this.chapterTag = document.getElementById("ilus-modal-chapter");
     this.summaryBar = document.getElementById("ilus-summary-bar");
+    this.errorBanner = document.getElementById("ilus-error-banner");
     this.emptyState = document.getElementById("ilus-empty-state");
     this.slotsList = document.getElementById("ilus-slots-list");
     this.badgeCount = document.getElementById("badge-ilustraciones-count");
+    this.btnGenerarFaltantes = document.getElementById("btn-ilus-generar-faltantes");
     this.btnCerrar = document.getElementById("btn-cerrar-modal-ilustraciones");
     this.btnCerrarFooter = document.getElementById("btn-ilus-cerrar");
     this.btnRefrescar = document.getElementById("btn-ilus-refrescar");
@@ -37,6 +47,7 @@ export class IllustrationsModal {
     this.btnCerrar?.addEventListener("click", () => this.cerrar());
     this.btnCerrarFooter?.addEventListener("click", () => this.cerrar());
     this.btnRefrescar?.addEventListener("click", () => this.cargarSlots());
+    this.btnGenerarFaltantes?.addEventListener("click", () => this._generarFaltantesApi());
     this.modal.addEventListener("click", (e) => {
       if (e.target === this.modal) this.cerrar();
     });
@@ -52,13 +63,8 @@ export class IllustrationsModal {
     return fn(url, init);
   }
 
-  async _leerJsonSeguro(res, etiqueta) {
-    try {
-      return await res.json();
-    } catch (err) {
-      console.error(`Error leyendo JSON (${etiqueta}):`, err);
-      return null;
-    }
+  _ejecutarApi(url, init, etiqueta, errFallback) {
+    return ejecutarPeticionJsonSegura((u, o) => this._fetch(u, o), url, init, etiqueta, errFallback);
   }
 
   resetearBadge() {
@@ -87,7 +93,7 @@ export class IllustrationsModal {
       return [];
     }
     try {
-      const url = `/api/capitulos/${encodePathSegment(slug)}/ilustraciones/${encodePathSegment(capitulo)}`;
+      const url = construirUrlIlustraciones(slug, capitulo);
       const res = await this._fetch(url);
       if (!res.ok) {
         this.resetearBadge();
@@ -144,14 +150,10 @@ export class IllustrationsModal {
     if (this.btnRefrescar) this.btnRefrescar.disabled = true;
 
     try {
-      const url = `/api/capitulos/${encodePathSegment(this.currentSlug)}/ilustraciones/${encodePathSegment(this.currentCapitulo)}`;
-      const res = await this._fetch(url);
-      if (!res.ok) {
-        const errData = await this._leerJsonSeguro(res, "GET ilustraciones");
-        throw new Error(parseJsonErrorSeguro(errData, "No se pudieron cargar las ilustraciones."));
-      }
-      const data = await res.json();
+      const url = construirUrlIlustraciones(this.currentSlug, this.currentCapitulo);
+      const data = await this._ejecutarApi(url, undefined, "GET ilustraciones", "No se pudieron cargar las ilustraciones.");
       const slots = Array.isArray(data?.slots) ? data.slots : [];
+      this._ultimosSlots = slots;
       this.actualizarBadge(slots);
       this._renderizarSlots(slots);
       return slots;
@@ -165,29 +167,50 @@ export class IllustrationsModal {
     }
   }
 
+  _mostrarError(mensaje) {
+    if (!this.errorBanner) return;
+    this.errorBanner.textContent = mensaje || "";
+    this.errorBanner.classList.toggle("hidden", !mensaje);
+  }
+
+  _actualizarBotonFaltantes(slots) {
+    if (!this.btnGenerarFaltantes) return;
+    const pendientes = (Array.isArray(slots) ? slots : []).filter((s) => !s?.existe_webp).length;
+    this.btnGenerarFaltantes.classList.toggle("hidden", pendientes === 0);
+    this.btnGenerarFaltantes.disabled = this._loteEnProgreso || this._slotsGenerando.size > 0 || pendientes === 0;
+    this.btnGenerarFaltantes.textContent = this._loteEnProgreso
+      ? "⏳ Generando faltantes..."
+      : `✨ Generar faltantes (${pendientes})`;
+  }
+
   _renderizarSlots(slots) {
     if (this.slotsList) limpiarNodo(this.slotsList);
-    const adjuntas = slots.filter((s) => Boolean(s?.existe_webp)).length;
+    this._ultimosSlots = Array.isArray(slots) ? slots : [];
+    const adjuntas = this._ultimosSlots.filter((s) => Boolean(s?.existe_webp)).length;
     if (this.summaryBar) {
-      this.summaryBar.textContent = slots.length > 0
-        ? `${adjuntas} de ${slots.length} ilustración(es) .webp adjunta(s) — listas para lectura offline y PDF.`
+      this.summaryBar.textContent = this._ultimosSlots.length > 0
+        ? `${adjuntas} de ${this._ultimosSlots.length} ilustración(es) .webp adjunta(s) — listas para lectura offline y PDF.`
         : "Sin marcadores ⟦ILUSTRACION⟧ detectados en este capítulo.";
     }
+    this._actualizarBotonFaltantes(this._ultimosSlots);
     if (this.emptyState) {
-      this.emptyState.classList.toggle("hidden", slots.length > 0);
+      this.emptyState.classList.toggle("hidden", this._ultimosSlots.length > 0);
     }
     if (!this.slotsList) return;
 
-    slots.forEach((slot) => {
+    this._ultimosSlots.forEach((slot) => {
       this.slotsList.appendChild(this._construirTarjetaSlot(slot));
     });
   }
 
   _construirTarjetaSlot(slot) {
+    const enProgreso = this._loteEnProgreso || this._slotsGenerando.has(slot.id);
     return construirTarjetaSlotIlustracion(slot, {
       onCopiarPrompt: (area, texto) => this._copiarPrompt(area, texto),
       onSubirImagen: (slotId, archivo) => this._subirImagen(slotId, archivo),
       onEliminarImagen: (slotId) => this._eliminarImagen(slotId),
+      onGenerarApi: (slotId) => this._generarSlotApi(slotId),
+      enProgreso,
     });
   }
 
@@ -197,46 +220,103 @@ export class IllustrationsModal {
       return;
     }
     try {
-      const clip = this._clipboardImpl || globalThis.navigator?.clipboard;
-      if (clip && typeof clip.writeText === "function") {
-        await clip.writeText(texto);
-      } else {
-        textareaEl.focus();
-        textareaEl.select();
-        const ok = document.execCommand("copy");
-        if (!ok) throw new Error("document.execCommand('copy') devolvió false");
-      }
+      await copiarTextoPortapapelesSeguro(textareaEl, texto, this._clipboardImpl);
       mostrarToast("Prompt Nano Banana copiado al portapapeles.", "success");
     } catch (err) {
       console.error("Error copiando prompt Nano Banana:", err);
-      try {
-        textareaEl?.focus();
-        textareaEl?.select();
-      } catch (selErr) {
-        console.error("Error seleccionando prompt:", selErr);
-      }
+      textareaEl?.focus();
+      textareaEl?.select();
       mostrarToast("No se pudo copiar automáticamente; texto seleccionado (Ctrl+C).", "warning");
+    }
+  }
+
+  _urlCapitulo(slotId = null, accion = null) {
+    return construirUrlIlustraciones(this.currentSlug, this.currentCapitulo, slotId, accion);
+  }
+
+  async _generarSlotApi(slotId) {
+    if (!this.currentSlug || !this.currentCapitulo || !slotId) return;
+    if (this._loteEnProgreso || this._slotsGenerando.has(slotId)) return;
+
+    this._mostrarError("");
+    this._slotsGenerando.add(slotId);
+    if (this.summaryBar) this.summaryBar.textContent = `Generando ilustración ${slotId} vía API bajo demanda...`;
+    this._renderizarSlots(this._ultimosSlots);
+
+    try {
+      const data = await this._ejecutarApi(
+        this._urlCapitulo(slotId, "generar"),
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
+        "POST generar ilustracion",
+        "No se pudo generar la ilustración con API.",
+      );
+      mostrarToast(`Ilustración ${slotId}.webp generada (${data?.modelo_usado || "API"}). Actualizando lector ($0 COP)...`, "success");
+      await this.cargarSlots();
+      await this.onCambioIlustraciones?.();
+    } catch (err) {
+      const msg = err.message || "Error generando ilustración vía API.";
+      this._mostrarError(msg);
+      mostrarToast(msg, "error");
+    } finally {
+      this._slotsGenerando.delete(slotId);
+      this._renderizarSlots(this._ultimosSlots);
+    }
+  }
+
+  async _generarFaltantesApi() {
+    if (!this.currentSlug || !this.currentCapitulo) return;
+    if (this._loteEnProgreso || this._slotsGenerando.size > 0) return;
+
+    this._mostrarError("");
+    this._loteEnProgreso = true;
+    if (this.summaryBar) this.summaryBar.textContent = "Generando ilustraciones pendientes vía API bajo demanda...";
+    this._renderizarSlots(this._ultimosSlots);
+
+    try {
+      const data = await this._ejecutarApi(
+        this._urlCapitulo(null, "generar-faltantes"),
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
+        "POST generar faltantes",
+        "No se pudieron generar las ilustraciones faltantes.",
+      );
+      const generadas = Array.isArray(data?.generadas) ? data.generadas : [];
+      await this.cargarSlots();
+      if (generadas.length > 0) {
+        mostrarToast(`${generadas.length} ilustración(es) generada(s). Actualizando lector ($0 COP)...`, "success");
+        await this.onCambioIlustraciones?.();
+      }
+      if (data?.error) {
+        this._mostrarError(data.error);
+        mostrarToast(data.error, "warning");
+      }
+    } catch (err) {
+      const msg = err.message || "Error generando ilustraciones faltantes.";
+      this._mostrarError(msg);
+      mostrarToast(msg, "error");
+    } finally {
+      this._loteEnProgreso = false;
+      this._renderizarSlots(this._ultimosSlots);
     }
   }
 
   async _subirImagen(slotId, file) {
     if (!this.currentSlug || !this.currentCapitulo || !slotId || !file) return;
+    this._mostrarError("");
     const formData = new FormData();
     formData.append("archivo", file);
     if (this.summaryBar) this.summaryBar.textContent = `Optimizando ${slotId} a .webp...`;
 
     try {
-      const url = `/api/capitulos/${encodePathSegment(this.currentSlug)}/ilustraciones/${encodePathSegment(this.currentCapitulo)}/${encodePathSegment(slotId)}`;
-      const res = await this._fetch(url, { method: "POST", body: formData });
-      if (!res.ok) {
-        const errData = await this._leerJsonSeguro(res, "POST ilustraciones");
-        throw new Error(parseJsonErrorSeguro(errData, "No se pudo subir la ilustración."));
-      }
+      await this._ejecutarApi(
+        this._urlCapitulo(slotId),
+        { method: "POST", body: formData },
+        "POST ilustraciones",
+        "No se pudo subir la ilustración.",
+      );
       await this.cargarSlots();
       mostrarToast(`Ilustración ${slotId}.webp guardada. Actualizando lector ($0 COP)...`, "success");
       await this.onCambioIlustraciones?.();
     } catch (err) {
-      console.error("Error subiendo ilustración:", err);
       mostrarToast(err.message || "Error procesando la imagen.", "error");
       await this.cargarSlots();
     }
@@ -245,17 +325,16 @@ export class IllustrationsModal {
   async _eliminarImagen(slotId) {
     if (!this.currentSlug || !this.currentCapitulo || !slotId) return;
     try {
-      const url = `/api/capitulos/${encodePathSegment(this.currentSlug)}/ilustraciones/${encodePathSegment(this.currentCapitulo)}/${encodePathSegment(slotId)}`;
-      const res = await this._fetch(url, { method: "DELETE" });
-      if (!res.ok) {
-        const errData = await this._leerJsonSeguro(res, "DELETE ilustraciones");
-        throw new Error(parseJsonErrorSeguro(errData, "No se pudo eliminar la ilustración."));
-      }
+      await this._ejecutarApi(
+        this._urlCapitulo(slotId),
+        { method: "DELETE" },
+        "DELETE ilustraciones",
+        "No se pudo eliminar la ilustración.",
+      );
       await this.cargarSlots();
       mostrarToast(`Ilustración ${slotId}.webp eliminada. Actualizando lector ($0 COP)...`, "info");
       await this.onCambioIlustraciones?.();
     } catch (err) {
-      console.error("Error eliminando ilustración:", err);
       mostrarToast(err.message || "Error eliminando la ilustración.", "error");
     }
   }

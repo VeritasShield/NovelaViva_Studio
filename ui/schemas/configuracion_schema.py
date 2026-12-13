@@ -5,9 +5,17 @@ Define modelos validados y estrictamente tipados para parámetros del compilador
 
 from typing import Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from core.ia_gemini_config import MAX_ILUSTRACIONES_DEFECTO, MAX_VINETAS_DEFECTO, MODELO_GEMINI_DEFECTO
+from core.ia_generador_imagenes import (
+    ASPECT_RATIO_ILUSTRACION_DEFECTO,
+    ASPECT_RATIOS_ILUSTRACION,
+    CATALOGO_MODELOS_IMAGEN,
+    MODELO_IMAGEN_API_DEFECTO,
+    MODELOS_IMAGEN_GEMINI,
+    es_modelo_imagen_valido,
+)
 
 
 class IAConfigRequest(BaseModel):
@@ -57,6 +65,28 @@ class CompiladorConfigRequest(BaseModel):
     max_vinetas_por_capitulo: int = Field(default=MAX_VINETAS_DEFECTO, ge=0, le=10)
     max_notas_editor_por_capitulo: int = Field(default=2, ge=0, le=5)
     max_ilustraciones_por_capitulo: int = Field(default=MAX_ILUSTRACIONES_DEFECTO, ge=0, le=5)
+    modelo_imagen_api: Optional[str] = Field(default=None, description="Modelo Gemini/Imagen en lista blanca")
+    aspect_ratio_ilustraciones: Optional[str] = Field(default=None, description="Proporción 3:4, 4:3, 1:1, 9:16 o 16:9")
+
+    @field_validator("modelo_imagen_api")
+    @classmethod
+    def _validar_modelo_imagen(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        limpio = v.strip()
+        if not es_modelo_imagen_valido(limpio):
+            raise ValueError(f"Modelo de imagen no permitido: '{v}'. Opciones: {', '.join(MODELOS_IMAGEN_GEMINI)}")
+        return limpio
+
+    @field_validator("aspect_ratio_ilustraciones")
+    @classmethod
+    def _validar_aspect_ratio(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        limpio = v.strip()
+        if limpio not in ASPECT_RATIOS_ILUSTRACION:
+            raise ValueError(f"Aspect ratio no permitido: '{v}'. Opciones: {', '.join(ASPECT_RATIOS_ILUSTRACION)}")
+        return limpio
 
 
 class CompiladorConfigResponse(BaseModel):
@@ -64,4 +94,12 @@ class CompiladorConfigResponse(BaseModel):
     max_vinetas_por_capitulo: int
     max_notas_editor_por_capitulo: int
     max_ilustraciones_por_capitulo: int = MAX_ILUSTRACIONES_DEFECTO
+    modelo_imagen_api: str = MODELO_IMAGEN_API_DEFECTO
+    aspect_ratio_ilustraciones: str = ASPECT_RATIO_ILUSTRACION_DEFECTO
+    modelos_imagen_disponibles: List[Dict[str, str]] = Field(
+        default_factory=lambda: [dict(m) for m in CATALOGO_MODELOS_IMAGEN]
+    )
+    aspect_ratios_disponibles: List[str] = Field(
+        default_factory=lambda: list(ASPECT_RATIOS_ILUSTRACION)
+    )
     status: str = "ok"

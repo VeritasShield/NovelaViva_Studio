@@ -6,13 +6,17 @@
         <h3 id="ilus-modal-title" class="modal-title">🎨 Ilustraciones Editoriales (Nano Banana / .webp)</h3>
         <span id="ilus-modal-chapter" class="modal-header-tag"></span>
       </div>
-      <button id="btn-cerrar-modal-ilustraciones" class="btn btn-secondary modal-close-compact" type="button" aria-label="Cerrar gestor de ilustraciones">&times;</button>
+      <div class="ilus-header-actions">
+        <button id="btn-ilus-generar-faltantes" class="btn btn-primary btn-sm hidden" type="button">✨ Generar faltantes</button>
+        <button id="btn-cerrar-modal-ilustraciones" class="btn btn-secondary modal-close-compact" type="button" aria-label="Cerrar gestor de ilustraciones">&times;</button>
+      </div>
     </div>
 
     <div class="modal-body-scroll ilus-body">
       <div id="ilus-summary-bar" class="ilus-summary-bar" role="status" aria-live="polite">
         Cargando ranuras de ilustración del capítulo...
       </div>
+      <div id="ilus-error-banner" class="ilus-error-banner hidden" role="alert"></div>
 
       <div id="ilus-empty-state" class="ilus-empty-state hidden">
         <p>Este capítulo aún no tiene marcadores <code>⟦ILUSTRACION: escena | pie⟧</code> detectados en su última compilación.</p>

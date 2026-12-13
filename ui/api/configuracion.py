@@ -300,6 +300,8 @@ def actualizar_configuracion_compilador(
                 max_vinetas_por_capitulo=datos.max_vinetas_por_capitulo,
                 max_notas_editor_por_capitulo=datos.max_notas_editor_por_capitulo,
                 max_ilustraciones_por_capitulo=datos.max_ilustraciones_por_capitulo,
+                modelo_imagen_api=datos.modelo_imagen_api,
+                aspect_ratio_ilustraciones=datos.aspect_ratio_ilustraciones,
             )
             return cfg, True, cfg
 
