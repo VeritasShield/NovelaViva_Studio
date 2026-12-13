@@ -11,6 +11,8 @@ Módulo especializado en generación de reglas CSS dinámicas:
 import logging
 from typing import Any, Dict, List, Optional, Set
 
+from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
+from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import (
     escapar_html,
     validar_color_css,
@@ -121,6 +123,23 @@ def generar_css_personajes(db_personajes: Dict[str, Any]) -> str:
         reglas.append(regla_habla)
 
     return "\n".join(reglas)
+
+
+def generar_css_efectos_activos(lexico_efectos: Optional[Dict[str, Any]] = None) -> str:
+    """Genera CSS SSOT para efectos personalizados activos (solo reglas aprobadas, nunca propuestas)."""
+    lexico = lexico_efectos
+    if lexico is None:
+        try:
+            lexico = repositorio_global.get_lexico_efectos()
+        except RepositorioGlobalError:
+            return ""
+    if not isinstance(lexico, dict):
+        return ""
+    reglas = lexico.get("reglas_combinadas")
+    if not isinstance(reglas, list) or not reglas:
+        return ""
+    css_txt = generar_css_efectos_personalizados(reglas, propuestas=())
+    return css_txt if "{" in css_txt else ""
 
 
 def generar_filtro_viscosidad_svg() -> str:

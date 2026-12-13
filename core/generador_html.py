@@ -21,6 +21,7 @@ from core.generador_estilos_css import (
     A4_VIEWPORT_HEIGHT_PX,
     A4_VIEWPORT_WIDTH_PX,
     generar_barra_navegacion,
+    generar_css_efectos_activos,
     generar_css_opciones_ui,
     generar_css_personajes,
     generar_filtro_viscosidad_svg,
@@ -133,6 +134,9 @@ class GeneradorHTML:
     def generar_css_personajes(self, db_personajes: Dict[str, Any]) -> str:
         return generar_css_personajes(db_personajes)
 
+    def generar_css_efectos_activos(self, lexico_efectos: Optional[Dict[str, Any]] = None) -> str:
+        return generar_css_efectos_activos(lexico_efectos)
+
     def generar_filtro_viscosidad_svg(self) -> str:
         return generar_filtro_viscosidad_svg()
 
@@ -164,6 +168,7 @@ class GeneradorHTML:
         """Une el texto procesado, efectos, estilos y metadatos en un HTML5 standalone."""
         self._pendiente_manifest = None
         self._cargar_css_base()
+        css_fx_activos = self.generar_css_efectos_activos()
         css_personajes = self.generar_css_personajes(db_personajes)
         css_ui = self.generar_css_opciones_ui(opciones_ui)
         filtro_svg = self.generar_filtro_viscosidad_svg()
@@ -239,6 +244,8 @@ class GeneradorHTML:
   <title>{tit_cap_esc} - {tit_nov_esc} | NovelaViva Studio</title>
   <style>
 {self.css_base_contenido}
+
+{css_fx_activos}
 
 {css_personajes}
 

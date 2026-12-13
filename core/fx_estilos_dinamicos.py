@@ -135,4 +135,10 @@ def generar_css_efectos_personalizados(
     lineas.append("@media (prefers-reduced-motion: reduce) {")
     lineas.append(f"  {', '.join(selectores)} {{ animation: none; }}")
     lineas.append("}")
+    lineas.append("@media print {")
+    lineas.append(
+        f"  {', '.join(selectores)} {{ -webkit-print-color-adjust: exact; "
+        "print-color-adjust: exact; animation: none !important; }"
+    )
+    lineas.append("}")
     return "\n".join(lineas) + "\n"

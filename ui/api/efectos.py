@@ -11,7 +11,12 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.fx_deduplicador import registrar_fx_rechazado, remover_fx_rechazado
 from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
-from core.repositorio_global import repositorio_global
+from core.repositorio_global import (
+    cargar_lexico_efectos_combinado,
+    eliminar_regla_fx_usuario,
+    guardar_regla_fx_usuario,
+    repositorio_global,
+)
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import validar_identificador_css
 from main import StudioEngine
@@ -78,18 +83,18 @@ def _sincronizar_lexico_global(engine: StudioEngine, global_db: Path, lexico_dat
         repositorio_global.inicializar(global_db, force_reload=True)
         engine.lexico_efectos = repositorio_global.get_lexico_efectos()
     else:
+        repositorio_global.actualizar_lexico_en_memoria(global_db, lexico_data)
         engine.lexico_efectos = lexico_data
 
 
 def _leer_reglas_y_propuestas(engine: StudioEngine) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    _, lexico_path, propuestas_path = _obtener_rutas_db(engine)
+    global_db, _, propuestas_path = _obtener_rutas_db(engine)
     reglas_activas: List[Dict[str, Any]] = []
-    if lexico_path.exists():
-        try:
-            datos = leer_json_con_lock(lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), default={})
-            reglas_activas = datos.get("reglas_combinadas", []) if isinstance(datos, dict) else []
-        except Exception as err:
-            logger.warning(f"Error al leer lexico_efectos.json: {err}")
+    try:
+        datos = cargar_lexico_efectos_combinado(global_db)
+        reglas_activas = datos.get("reglas_combinadas", []) if isinstance(datos, dict) else []
+    except Exception as err:
+        logger.warning(f"Error al leer léxico combinado de efectos: {err}")
 
     propuestas: List[Dict[str, Any]] = []
     if propuestas_path.exists():
@@ -171,18 +176,9 @@ def aprobar_propuesta_fx(
         "sumar_grito_si_exclamacion": propuesta_sel.get("sumar_grito_si_exclamacion", False)
     }
 
-    def _insertar_regla(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
-        lex = dict(raw) if isinstance(raw, dict) else {}
-        reglas = [r for r in lex.get("reglas_combinadas", []) if r.get("id_efecto") != id_efecto]
-        reglas.append(nueva_regla)
-        lex["reglas_combinadas"] = reglas
-        return lex, True, lex
-
-    lexico_data = leer_y_actualizar_json_atomico(
-        lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), _insertar_regla, default_factory=dict
-    )
+    lexico_data = guardar_regla_fx_usuario(global_db, nueva_regla)
     _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Efecto '{id_efecto}' aprobado e integrado al léxico activo.")
+    logger.info(f"[Estudio FX] Efecto '{id_efecto}' aprobado e integrado al léxico de usuario activo.")
 
     return PropuestaAprobarResponse(
         status="ok",
@@ -224,23 +220,14 @@ def guardar_regla_manual(
     regla: ReglaEfectoRequest,
     engine: StudioEngine = Depends(get_engine)
 ) -> Dict[str, Any]:
-    """Crea o edita atómicamente una regla de disparo en el léxico activo."""
-    global_db, lexico_path, _ = _obtener_rutas_db(engine)
+    """Crea o edita atómicamente una regla de disparo en el sidecar de usuario sin mutar la base."""
+    global_db, _, _ = _obtener_rutas_db(engine)
     regla_dict = regla.model_dump()
 
-    def _mutar_regla(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
-        lex = dict(raw) if isinstance(raw, dict) else {}
-        reglas = [r for r in lex.get("reglas_combinadas", []) if r.get("id_efecto") != regla.id_efecto]
-        reglas.append(regla_dict)
-        lex["reglas_combinadas"] = reglas
-        return lex, True, lex
-
-    lexico_data = leer_y_actualizar_json_atomico(
-        lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), _mutar_regla, default_factory=dict
-    )
+    lexico_data = guardar_regla_fx_usuario(global_db, regla_dict)
     remover_fx_rechazado(global_db, regla.id_efecto)
     _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Regla '{regla.id_efecto}' guardada manualmente en el léxico.")
+    logger.info(f"[Estudio FX] Regla '{regla.id_efecto}' guardada manualmente en el léxico de usuario.")
     return {"status": "ok", "mensaje": f"Regla '{regla.id_efecto}' guardada con éxito.", "regla": regla_dict}
 
 
@@ -249,26 +236,24 @@ def eliminar_regla_manual(
     id_efecto: str,
     engine: StudioEngine = Depends(get_engine)
 ) -> Dict[str, Any]:
-    """Elimina atómicamente una regla activa del léxico de efectos."""
+    """Elimina atómicamente una regla de usuario sin modificar lexico_efectos.json base."""
     id_efecto = _validar_id_efecto_param(id_efecto)
     global_db, lexico_path, _ = _obtener_rutas_db(engine)
-    if not lexico_path.exists():
-        raise HTTPException(status_code=404, detail="Archivo de léxico no encontrado.")
 
-    def _eliminar(raw: Any) -> tuple[Dict[str, Any], bool, Any]:
-        lex = dict(raw) if isinstance(raw, dict) else {}
-        reglas = lex.get("reglas_combinadas", [])
-        if not any(r.get("id_efecto") == id_efecto for r in reglas):
-            return lex, False, None
-        lex["reglas_combinadas"] = [r for r in reglas if r.get("id_efecto") != id_efecto]
-        return lex, True, lex
-
-    lexico_data = leer_y_actualizar_json_atomico(
-        lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), _eliminar, default_factory=dict
-    )
+    lexico_data = eliminar_regla_fx_usuario(global_db, id_efecto)
     if lexico_data is None:
+        if lexico_path.exists():
+            base_datos = leer_json_con_lock(
+                lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), default={}
+            )
+            reglas_base = base_datos.get("reglas_combinadas", []) if isinstance(base_datos, dict) else []
+            if any(isinstance(r, dict) and r.get("id_efecto") == id_efecto for r in reglas_base):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"La regla base '{id_efecto}' es integrada del sistema y no puede eliminarse.",
+                )
         raise HTTPException(status_code=404, detail=f"Regla '{id_efecto}' no encontrada.")
 
     _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Regla '{id_efecto}' eliminada del léxico.")
+    logger.info(f"[Estudio FX] Regla '{id_efecto}' eliminada del léxico de usuario.")
     return {"status": "ok", "mensaje": f"Regla '{id_efecto}' eliminada con éxito."}

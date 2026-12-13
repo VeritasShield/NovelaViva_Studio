@@ -185,11 +185,19 @@ class TestDoubleCheckAndFxFixes(unittest.TestCase):
             resp = aprobar_propuesta_fx("rayo_abismal_test", engine=engine)
             self.assertEqual(resp.status, "ok")
 
-            datos_lex = json.loads(lexico_file.read_text(encoding="utf-8"))
-            reglas = datos_lex.get("reglas_combinadas", [])
+            usuario_file = global_db / "lexico_efectos_usuario.json"
+            self.assertTrue(usuario_file.is_file())
+            datos_usr = json.loads(usuario_file.read_text(encoding="utf-8"))
+            reglas = datos_usr.get("reglas_combinadas", [])
             self.assertEqual(len(reglas), 1)
             self.assertEqual(reglas[0]["frases_o_palabras_dialogo"], ["rayo negro", "trueno abisal"])
             self.assertEqual(reglas[0]["contexto_previo_requerido"], ["cuando el cielo se rasga con energía oscura"])
+
+            datos_base = json.loads(lexico_file.read_text(encoding="utf-8"))
+            self.assertEqual(datos_base.get("reglas_combinadas", []), [])
+            self.assertTrue(
+                any(r.get("id_efecto") == "rayo_abismal_test" for r in engine.lexico_efectos.get("reglas_combinadas", []))
+            )
 
 
 if __name__ == "__main__":

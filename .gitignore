@@ -5,6 +5,8 @@
 *.local.json
 config.json
 global_db/lexico_efectos_rechazados.json
+global_db/lexico_efectos_usuario.json
+global_db/lexico_efectos_usuario.json.lock
 .venv/
 venv/
 ENV/

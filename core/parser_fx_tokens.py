@@ -7,6 +7,7 @@ import re
 from typing import Any, Optional, Tuple
 
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
+from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
 _ESCALAS_FX_PERMITIDAS = frozenset({
@@ -26,7 +27,43 @@ _CAPA_C_FX_PERMITIDAS = frozenset({
 )
 
 
-def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
+def _obtener_clases_fx_custom_activas() -> frozenset[str]:
+    """Obtiene clases CSS fx-* validadas desde las reglas activas en RepositorioGlobal."""
+    try:
+        lexico = repositorio_global.get_lexico_efectos()
+    except RepositorioGlobalError:
+        return frozenset()
+
+    reglas = lexico.get("reglas_combinadas") if isinstance(lexico, dict) else None
+    if not isinstance(reglas, list):
+        return frozenset()
+
+    clases: set[str] = set()
+    for regla in reglas:
+        if not isinstance(regla, dict):
+            continue
+        raw_clases = regla.get("clases_aplicar") or ()
+        lista = raw_clases if isinstance(raw_clases, (list, tuple, set)) else [raw_clases]
+        for raw_cls in lista:
+            cls_val = validar_identificador_css(str(raw_cls or ""), "")
+            if (
+                cls_val
+                and cls_val.startswith("fx-")
+                and cls_val != "fx-dinamico"
+                and cls_val not in _ESCALAS_FX_PERMITIDAS
+                and cls_val not in _CAPA_B_FX_PERMITIDAS
+            ):
+                clases.add(cls_val)
+    return frozenset(clases)
+
+
+def _clasificar_token_fx(
+    raw_tok: str,
+    capa_c_permitidas: Optional[frozenset[str]] = None,
+) -> Tuple[Optional[str], Optional[str]]:
+    permitidas_c = capa_c_permitidas if capa_c_permitidas is not None else (
+        _CAPA_C_FX_PERMITIDAS | _obtener_clases_fx_custom_activas()
+    )
     tok = validar_identificador_css(raw_tok, "dinamico")
     if tok in _ESCALAS_FX_PERMITIDAS:
         return "AB", tok
@@ -34,11 +71,11 @@ def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
         pref = f"fx-{tok}"
         if pref in _CAPA_B_FX_PERMITIDAS:
             return "AB", pref
-        if pref in _CAPA_C_FX_PERMITIDAS:
+        if pref in permitidas_c:
             return "C", pref
     if tok in _CAPA_B_FX_PERMITIDAS:
         return "AB", tok
-    if tok in _CAPA_C_FX_PERMITIDAS:
+    if tok in permitidas_c:
         return "C", tok
     return None, None
 
@@ -46,10 +83,11 @@ def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
 def clasificar_capas_fx(style_str: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]] | Any:
     """Resuelve tokens combinables ⟦FX:...⟧ por lista blanca SSOT separando Capa A/B y Capa C."""
     raw_tokens = [t for t in re.split(r'[+\s]+', str(style_str or "").strip()) if t]
+    capa_c_permitidas = _CAPA_C_FX_PERMITIDAS | _obtener_clases_fx_custom_activas()
     capa_ab = []
     capa_c = []
     for raw_tok in raw_tokens:
-        capa, cls_val = _clasificar_token_fx(raw_tok)
+        capa, cls_val = _clasificar_token_fx(raw_tok, capa_c_permitidas=capa_c_permitidas)
         if capa == "AB" and cls_val and cls_val not in capa_ab:
             capa_ab.append(cls_val)
         elif capa == "C" and cls_val and cls_val not in capa_c:

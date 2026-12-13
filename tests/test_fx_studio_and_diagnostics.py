@@ -90,11 +90,22 @@ class TestFxStudioAndDiagnostics(unittest.TestCase):
             propuestas = json.load(f)
         self.assertFalse(any(p["id_efecto"] == "rayo_abismal" for p in propuestas))
 
-        # Verificar que esté en reglas_combinadas
+        # Verificar que esté en lexico_efectos_usuario.json y la base lexico_efectos.json permanezca intacta
+        usuario_file = self.global_db / "lexico_efectos_usuario.json"
+        self.assertTrue(usuario_file.is_file())
+        with open(usuario_file, "r", encoding="utf-8") as f:
+            lexico_usr = json.load(f)
+        self.assertTrue(any(r["id_efecto"] == "rayo_abismal" for r in lexico_usr["reglas_combinadas"]))
+
         lex_file = self.global_db / "lexico_efectos.json"
         with open(lex_file, "r", encoding="utf-8") as f:
-            lexico = json.load(f)
-        self.assertTrue(any(r["id_efecto"] == "rayo_abismal" for r in lexico["reglas_combinadas"]))
+            lexico_base = json.load(f)
+        self.assertFalse(any(r.get("id_efecto") == "rayo_abismal" for r in lexico_base.get("reglas_combinadas", [])))
+
+        catalogo_res = self.client.get("/api/efectos/catalogo")
+        self.assertEqual(catalogo_res.status_code, 200)
+        self.assertTrue(any(r["id_efecto"] == "rayo_abismal" for r in catalogo_res.json()["reglas_combinadas"]))
+        self.assertTrue(any(r["id_efecto"] == "rayo_abismal" for r in self.engine.lexico_efectos.get("reglas_combinadas", [])))
 
     def test_03_descartar_propuesta_fx(self) -> None:
         """Verifica que descartar una propuesta la elimine sin integrarla al léxico activo."""

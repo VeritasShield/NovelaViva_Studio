@@ -13,6 +13,11 @@ from core.sanitizador_html_css import validar_identificador_css
 
 _ARCHIVO_RECHAZADOS = "lexico_efectos_rechazados.json"
 _CLASES_GENERICAS = {"fx-dinamico", "dinamico", ""}
+MAX_ESTILOS_CUSTOM_PROMPT: int = 12
+_ESTILOS_INTEGRADOS_OMITIR: frozenset[str] = frozenset({
+    "grito", "terror", "impacto", "revelacion", "locura", "susurro",
+    "sangre", "corte", "fuego", "hielo", "veneno", "luz", "oscuridad",
+})
 
 
 def _quitar_diacriticos(texto: str) -> str:
@@ -62,14 +67,43 @@ def _clases_especificas(regla: Dict[str, Any]) -> Set[str]:
     return res
 
 
+def _extraer_estilos_custom_prompt(reglas: Iterable[Any], ids_base: Set[str]) -> List[str]:
+    """Extrae estilos fx-* aprobados por el usuario (sin fx-) acotados por MAX_ESTILOS_CUSTOM_PROMPT."""
+    custom: List[str] = []
+    vistos: Set[str] = set()
+    for regla in reglas or ():
+        if not isinstance(regla, dict):
+            continue
+        raw_clases = regla.get("clases_aplicar")
+        lista = raw_clases if isinstance(raw_clases, (list, tuple, set)) else ([raw_clases] if raw_clases else [])
+        for raw_cls in lista:
+            limpia = validar_identificador_css(str(raw_cls or ""), "")
+            if not limpia or not limpia.startswith("fx-") or limpia in _CLASES_GENERICAS:
+                continue
+            estilo_id = limpia[3:]
+            if (
+                not estilo_id
+                or estilo_id in ids_base
+                or estilo_id in _ESTILOS_INTEGRADOS_OMITIR
+                or estilo_id in vistos
+            ):
+                continue
+            vistos.add(estilo_id)
+            custom.append(estilo_id)
+            if len(custom) >= MAX_ESTILOS_CUSTOM_PROMPT:
+                return custom
+    return custom
+
+
 def formatear_catalogo_fx_compacto(
     lexico_efectos: Optional[Dict[str, Any]] = None,
     estilos_atomicos: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
-    """Genera un resumen compacto (<= ~80 tokens) de estilos ⟦FX:...⟧ y reglas ya activas."""
+    """Genera un resumen compacto de estilos ⟦FX:...⟧ (base + custom aprobados) y reglas ya activas."""
     catalogo = estilos_atomicos if estilos_atomicos is not None else ESTILOS_DINAMICOS_ATOMICOS
     ids_estilos = [str(e.get("id", "")).strip() for e in catalogo if isinstance(e, dict) and e.get("id")]
     reglas = (lexico_efectos or {}).get("reglas_combinadas", []) if isinstance(lexico_efectos, dict) else []
+    ids_estilos.extend(_extraer_estilos_custom_prompt(reglas, set(ids_estilos)))
     ids_reglas = [str(r.get("id_efecto", "")).strip() for r in reglas if isinstance(r, dict) and r.get("id_efecto")]
     linea_est = f"- Estilos ⟦FX:estilo|texto⟧ disponibles: {', '.join(ids_estilos)}." if ids_estilos else ""
     linea_reg = f"- Reglas automáticas activas (NO re-proponer): {', '.join(ids_reglas)}." if ids_reglas else ""
