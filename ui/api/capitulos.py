@@ -4,7 +4,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, Iterator, Optional
-from fastapi import APIRouter, HTTPException, Depends, Body
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 
 from core.repositorio_io import escribir_texto_atomico
@@ -19,6 +19,11 @@ from core.seguridad_rutas import (
     sanitizar_slug,
 )
 from main import StudioEngine
+from ui.api.capitulos_paginacion import (
+    asegurar_pdf_actualizado,
+    construir_opciones_ui_pdf,
+    enriquecer_opciones_con_escalas_manifest,
+)
 from ui.schemas.capitulos_schema import (
     CapituloGuardarRequest,
     CapituloScanRequest,
@@ -128,20 +133,31 @@ def servir_capitulo_html(slug: str, nombre: str, engine: StudioEngine = Depends(
 
 
 @router.get("/{slug}/pdf/{nombre}")
-def servir_capitulo_pdf(slug: str, nombre: str, engine: StudioEngine = Depends(get_engine)) -> FileResponse:
-    """Sirve el PDF compilado para visualización o descarga directa, generándolo on-demand si solo existe HTML."""
+def servir_capitulo_pdf(
+    slug: str,
+    nombre: str,
+    font_size: Optional[str] = Query(default=None),
+    font_family: Optional[str] = Query(default=None),
+    theme: Optional[str] = Query(default=None),
+    ilus_escala_pct: Optional[int] = Query(default=None, ge=40, le=100),
+    ilus_slots: Optional[str] = Query(default=None),
+    engine: StudioEngine = Depends(get_engine),
+) -> FileResponse:
+    """Sirve el PDF compilado actualizado, regenerándolo si faltaba o cambiaron HTML/manifest/UI."""
     novel_dir, clean_slug, clean_cap = _resolver_novela_y_cap(engine, slug, nombre)
     html_dir = novel_dir / "capitulos_html"
     archivo_pdf = resolver_ruta_segura(html_dir, f"{clean_cap}.pdf")
-    if not archivo_pdf.exists():
-        archivo_html = resolver_ruta_segura(html_dir, f"{clean_cap}.html")
-        if archivo_html.exists():
-            try:
-                engine.generador_html.exportar_a_pdf(archivo_html)
-            except Exception as e:
-                raise HTTPException(status_code=500, detail=f"Fallo al generar PDF on-demand: {str(e)}")
-        else:
-            raise HTTPException(status_code=404, detail="El capítulo no ha sido compilado todavía.")
+    archivo_html = resolver_ruta_segura(html_dir, f"{clean_cap}.html")
+    if archivo_html.exists():
+        opciones_query = construir_opciones_ui_pdf(font_size, font_family, theme, ilus_escala_pct, ilus_slots)
+        try:
+            asegurar_pdf_actualizado(
+                engine, novel_dir, clean_cap, archivo_html, archivo_pdf, opciones_ui=opciones_query
+            )
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Fallo al generar PDF on-demand: {str(e)}")
+    elif not archivo_pdf.exists():
+        raise HTTPException(status_code=404, detail="El capítulo no ha sido compilado todavía.")
     if not archivo_pdf.exists():
         raise HTTPException(status_code=404, detail="El PDF no existe y no pudo ser generado.")
     return FileResponse(path=str(archivo_pdf), media_type="application/pdf", filename=f"{clean_slug}_{clean_cap}.pdf")
@@ -163,18 +179,25 @@ def exportar_imagenes_capitulo(
     engine: StudioEngine = Depends(get_engine)
 ) -> Dict[str, Any]:
     """Exporta las páginas del capítulo como imágenes web optimizadas (WEBP animado y por página)."""
-    _, clean_slug, clean_cap = _resolver_novela_y_cap(engine, slug, nombre)
+    novel_dir, clean_slug, clean_cap = _resolver_novela_y_cap(engine, slug, nombre)
     formato_final = (datos.formato if datos and datos.formato else formato).strip().upper()
     if formato_final not in {"WEBP", "PNG", "JPG", "JPEG"}:
         raise HTTPException(status_code=400, detail=f"Formato de imagen no soportado: '{formato_final}'")
     dpi_final = max(72, min(int(datos.dpi if datos and datos.dpi else dpi), 300))
-    opciones_ui = datos.opciones_ui if datos else None
+    opciones_ui = enriquecer_opciones_con_escalas_manifest(novel_dir, clean_cap, datos.opciones_ui if datos else None)
     escala_raw = float(datos.escala) if (datos and datos.escala is not None) else (float(opciones_ui.get("escala", 1.0)) if opciones_ui else 1.0)
     calidad_raw = int(datos.calidad) if (datos and datos.calidad is not None) else (int(opciones_ui.get("calidad", 90)) if opciones_ui else 90)
     escala_final = max(1.0, min(escala_raw, 4.0))
     calidad_final = max(10, min(calidad_raw, 100))
 
     try:
+        html_dir = novel_dir / "capitulos_html"
+        archivo_html = resolver_ruta_segura(html_dir, f"{clean_cap}.html")
+        archivo_pdf = resolver_ruta_segura(html_dir, f"{clean_cap}.pdf")
+        if archivo_html.exists():
+            asegurar_pdf_actualizado(
+                engine, novel_dir, clean_cap, archivo_html, archivo_pdf, opciones_ui=opciones_ui
+            )
         imagenes = engine.exportar_imagenes_capitulo(
             clean_slug, clean_cap, formato=formato_final, dpi=dpi_final,
             opciones_ui=opciones_ui, escala=escala_final, calidad=calidad_final,

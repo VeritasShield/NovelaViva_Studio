@@ -309,3 +309,13 @@
 .ilus-error-banner.hidden { display: none; }
 .ilus-slot-card.is-generating { border-color: var(--accent-cyan); box-shadow: var(--shadow-glow); }
 .ilus-btn-api[disabled] { opacity: 0.7; cursor: wait; }
+
+.btn-link-plain { text-decoration: none; }
+.preview-slots-list { display: flex; flex-direction: column; gap: 0.65rem; }
+.preview-slot-slider-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem; border-radius: var(--radius-sm); background: var(--bg-panel-dark); border: 1px solid var(--border-subtle); }
+.preview-slot-id { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan); }
+.preview-slot-scene { margin: 0; font-size: 0.74rem; color: var(--text-muted); line-height: 1.35; }
+.preview-fx-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.preview-fx-chip { font-size: 0.72rem; font-family: var(--font-mono); padding: 0.18rem 0.5rem; border-radius: 999px; background: rgba(56, 189, 248, 0.14); border: 1px solid var(--border-glow); color: var(--accent-cyan); }
+.preview-fx-empty { font-size: 0.75rem; color: var(--text-dim); }
+.preview-estado-texto { margin: 0; font-size: 0.76rem; color: var(--text-muted); padding: 0.25rem 0.1rem; }

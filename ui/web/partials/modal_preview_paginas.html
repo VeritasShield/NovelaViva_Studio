@@ -1,0 +1,43 @@
+<!-- Modal Vista Previa A4 Editorial (1:1 con PDF y WEBP Animado) -->
+<div id="modal-preview-paginas" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="preview-paginas-titulo">
+  <div class="modal-box preview-modal-box">
+    <div class="modal-header">
+      <div class="preview-header-meta">
+        <h3 id="preview-paginas-titulo" class="visor-modal-title">📑 Vista Previa A4 Editorial</h3>
+        <span id="preview-paginas-resumen" class="visor-subtitle">Calculando hojas A4...</span>
+      </div>
+      <div class="visor-header-actions">
+        <button id="btn-preview-exportar-pdf" class="btn btn-secondary btn-sm" type="button">📄 Descargar PDF 1:1</button>
+        <button id="btn-preview-exportar-webp" class="btn btn-primary btn-sm" type="button">🖼️ Generar WEBP</button>
+        <button id="btn-cerrar-preview-paginas" class="btn-close" type="button" aria-label="Cerrar vista previa">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body preview-paginas-layout">
+      <aside class="preview-controls-panel" aria-label="Controles de tamaño de ilustraciones">
+        <div class="preview-control-card">
+          <div class="preview-control-row">
+            <label for="preview-ilus-global-slider" class="preview-control-title">📐 Escala Global</label>
+            <span id="preview-ilus-global-val" class="visor-badge-info">80%</span>
+          </div>
+          <p class="preview-control-hint">Aplica a todas las láminas sin ajuste individual (Live Reader, Vista Previa, PDF y WEBP).</p>
+          <input type="range" id="preview-ilus-global-slider" min="40" max="100" step="2" value="80" class="preview-range-slider">
+          <div class="preview-control-actions">
+            <button id="btn-preview-ilus-global-reset" class="btn btn-secondary btn-sm" type="button">Restablecer 80%</button>
+          </div>
+        </div>
+        <div class="preview-control-card">
+          <h4 class="preview-control-title">🖼️ Ajuste por Lámina (3NF)</h4>
+          <div id="preview-slots-container" class="preview-slots-list"></div>
+        </div>
+        <div class="preview-control-card">
+          <h4 class="preview-control-title">⚡ Páginas con FX Animados</h4>
+          <div id="preview-fx-badges" class="preview-fx-badges"></div>
+        </div>
+        <p id="preview-paginas-estado" class="preview-estado-texto">Listo.</p>
+      </aside>
+      <div class="preview-stage-wrap">
+        <iframe id="preview-paginas-iframe" class="preview-paginas-iframe" sandbox="allow-same-origin" title="Vista Previa A4 Hoja por Hoja"></iframe>
+      </div>
+    </div>
+  </div>
+</div>

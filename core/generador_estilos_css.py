@@ -9,7 +9,8 @@ Módulo especializado en generación de reglas CSS dinámicas:
 """
 
 import logging
-from typing import Any, Dict, List, Optional, Set
+import re
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
 from core.paginacion_hojas import (
@@ -50,6 +51,34 @@ body > svg {
 """
 
 
+_PATRON_SLOT_ID_CSS = re.compile(r'^ilus_(0[1-9]|[1-9]\d)$')
+
+
+def generar_css_escalas_ilustraciones(slots_o_mapa: Any) -> str:
+    """Genera reglas CSS seguras `[data-slot="ilus_XX"] { --ilus-escala: ...; }` desde manifest o mapa."""
+    pares: List[Tuple[str, float]] = []
+    if isinstance(slots_o_mapa, dict):
+        items = list(slots_o_mapa.items())
+    elif isinstance(slots_o_mapa, list):
+        items = [(it.get("id"), it.get("escala_pct")) for it in slots_o_mapa if isinstance(it, dict)]
+    else:
+        items = []
+    vistos: Set[str] = set()
+    for raw_id, raw_pct in items:
+        sid = str(raw_id or "").strip()
+        if not _PATRON_SLOT_ID_CSS.match(sid) or sid in vistos or raw_pct is None or isinstance(raw_pct, bool):
+            continue
+        escala = normalizar_escala_ilustracion_pct(raw_pct, defecto=100)
+        vistos.add(sid)
+        pares.append((sid, escala))
+    if not pares:
+        return ""
+    return "\n".join(
+        f'.novela-container figure.ilustracion-editorial[data-slot="{sid}"] {{ --ilus-escala: {esc:.2f}; }}'
+        for sid, esc in pares
+    )
+
+
 def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
     """
     Genera el bloque CSS de variables dinámicas provenientes de las preferencias del lector
@@ -83,6 +112,10 @@ def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
         linea_ilus_screen = f"\n  --ilus-escala-global: {escala_ilus:.2f};"
         bloque_ilus_print = f"\n  :root {{\n    --ilus-escala-global: {escala_ilus:.2f} !important;\n  }}"
 
+    raw_slots = opciones_ui.get("escalasSlots") if "escalasSlots" in opciones_ui else opciones_ui.get("escalas_slots")
+    css_slots = generar_css_escalas_ilustraciones(raw_slots)
+    bloque_slots = f"\n{css_slots}" if css_slots else ""
+
     return f"""
 /* OVERRIDES DINÁMICOS DE UI (SINCRONIZACIÓN LECTOR / PDF / IMÁGENES) */
 :root {{
@@ -105,7 +138,7 @@ html, body {{
     font-size: {font_size} !important;
     font-family: '{font_family}', Georgia, serif !important;
   }}
-}}
+}}{bloque_slots}
 """
 
 

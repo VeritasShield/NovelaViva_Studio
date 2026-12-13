@@ -22,6 +22,7 @@ from core.generador_estilos_css import (
     A4_VIEWPORT_WIDTH_PX,
     generar_barra_navegacion,
     generar_css_efectos_activos,
+    generar_css_escalas_ilustraciones,
     generar_css_opciones_ui,
     generar_css_personajes,
     generar_filtro_viscosidad_svg,
@@ -31,6 +32,7 @@ from core.generador_estilos_css import (
 from core.gestor_ia import NotaEditor
 from core.ilustraciones_editorial import (
     guardar_manifest_ilustraciones,
+    leer_manifest_ilustraciones,
     obtener_ruta_webp,
     renderizar_figure_ilustracion,
 )
@@ -226,6 +228,17 @@ class GeneradorHTML:
 
         if cap_actual and novel_dir_str:
             self._pendiente_manifest = (Path(novel_dir_str), cap_actual, slots_manifest)
+            escalas_eff: Dict[str, Any] = {
+                s["id"]: s["escala_pct"]
+                for s in leer_manifest_ilustraciones(Path(novel_dir_str), cap_actual)
+                if "escala_pct" in s
+            }
+        else:
+            escalas_eff = {}
+        for s in slots_manifest:
+            if isinstance(s, dict) and s.get("id") and s.get("escala_pct") is not None:
+                escalas_eff[str(s["id"])] = s["escala_pct"]
+        css_escalas_slots = generar_css_escalas_ilustraciones(escalas_eff)
 
         if cap_actual:
             cuerpo_html_partes.append(
@@ -251,6 +264,7 @@ class GeneradorHTML:
 
 {css_ui}
   </style>
+  <style id="nv-ilustraciones-escalas">{css_escalas_slots}</style>
 </head>
 <body>
 {filtro_svg}

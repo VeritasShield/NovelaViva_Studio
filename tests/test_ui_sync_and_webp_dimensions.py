@@ -436,7 +436,7 @@ class TestUISyncAndWebpDimensions(unittest.TestCase):
         editor_parts = [self.base_dir / "ui" / "web" / "js" / "editor.js"]
         editor_parts.extend(sorted((self.base_dir / "ui" / "web" / "js" / "editor").glob("*.js")))
         editor_js = "\n".join(p.read_text(encoding="utf-8") for p in editor_parts)
-        self.assertIn('download="${archEsc}"', editor_js)
+        self.assertIn("download: archivo", editor_js)
         self.assertIn("visorWebpFeed", editor_js)
         self.assertIn("btnDescargarZip", editor_js)
 

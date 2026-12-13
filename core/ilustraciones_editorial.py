@@ -108,9 +108,19 @@ def construir_prompt_nano_banana(escena: str, pie: str = "") -> str:
     return base
 
 
-def _sanitizar_slots_3nf(slots: List[Dict[str, Any]]) -> List[Dict[str, str]]:
-    """Normaliza la lista de ranuras preservando estrictamente atributos 3NF sin booleanos redundantes."""
-    limpios: List[Dict[str, str]] = []
+def normalizar_escala_pct_slot(valor: Any) -> Optional[int]:
+    """Normaliza escala porcentual 3NF (40..100) o retorna None si se omite."""
+    if valor is None or isinstance(valor, bool) or (isinstance(valor, str) and not valor.strip()):
+        return None
+    try:
+        return max(40, min(100, int(round(float(valor)))))
+    except (TypeError, ValueError):
+        return None
+
+
+def _sanitizar_slots_3nf(slots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Normaliza la lista de ranuras preservando atributos 3NF sin booleanos redundantes."""
+    limpios: List[Dict[str, Any]] = []
     vistos = set()
     for item in slots or []:
         if not isinstance(item, dict):
@@ -127,7 +137,11 @@ def _sanitizar_slots_3nf(slots: List[Dict[str, Any]]) -> List[Dict[str, str]]:
         pie = re.sub(r'\s+', ' ', str(item.get("pie") or "")).strip()
         prompt_nb = str(item.get("prompt_nano_banana") or "").strip() or construir_prompt_nano_banana(escena, pie)
         vistos.add(slot_id)
-        limpios.append({"id": slot_id, "escena": escena, "pie": pie, "prompt_nano_banana": prompt_nb})
+        slot_limpio: Dict[str, Any] = {"id": slot_id, "escena": escena, "pie": pie, "prompt_nano_banana": prompt_nb}
+        escala = normalizar_escala_pct_slot(item.get("escala_pct"))
+        if escala is not None:
+            slot_limpio["escala_pct"] = escala
+        limpios.append(slot_limpio)
     return limpios
 
 
@@ -155,10 +169,8 @@ def extraer_y_resolver_ilustraciones(
             cap_seguro = None
 
     limite = max(0, min(MAX_ILUSTRACIONES_CAPITULO, int(max_ilustraciones)))
-    div_depth = 0
-    indice_slot = 0
-    slots: List[Dict[str, str]] = []
-    lineas_out: List[str] = []
+    div_depth, indice_slot = 0, 0
+    slots, lineas_out = [], []
 
     for linea in texto.splitlines():
         s = linea.strip()
@@ -209,11 +221,18 @@ def extraer_y_resolver_ilustraciones(
     return resultado, slots
 
 
-def guardar_manifest_ilustraciones(novel_dir: Path, cap_stem: str, slots: List[Dict[str, Any]]) -> Optional[Path]:
-    """Persiste de forma atómica el manifest.json 3NF solo cuando hay ranuras o ya existía un manifiesto."""
+def guardar_manifest_ilustraciones(
+    novel_dir: Path, cap_stem: str, slots: List[Dict[str, Any]], preservar_escalas: bool = True
+) -> Optional[Path]:
+    """Persiste atómicamente el manifest.json 3NF preservando escalas previas si aplica."""
     cap_seguro = sanitizar_nombre_capitulo(cap_stem)
     slots_3nf = _sanitizar_slots_3nf(slots)
     manifest_path = obtener_ruta_manifest(novel_dir, cap_seguro)
+    if preservar_escalas and slots_3nf and manifest_path.is_file():
+        prev = {s["id"]: s["escala_pct"] for s in leer_manifest_ilustraciones(novel_dir, cap_seguro) if "escala_pct" in s}
+        for s in slots_3nf:
+            if "escala_pct" not in s and s["id"] in prev:
+                s["escala_pct"] = prev[s["id"]]
     if not slots_3nf and not manifest_path.exists():
         return None
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,16 +240,12 @@ def guardar_manifest_ilustraciones(novel_dir: Path, cap_stem: str, slots: List[D
     return manifest_path
 
 
-def leer_manifest_ilustraciones(novel_dir: Path, cap_stem: str) -> List[Dict[str, str]]:
-    """Lee el manifest.json de ilustraciones de un capítulo retornando ranuras 3NF limpias."""
+def leer_manifest_ilustraciones(novel_dir: Path, cap_stem: str) -> List[Dict[str, Any]]:
+    """Lee el manifest.json de ilustraciones retornando ranuras 3NF limpias."""
     cap_seguro = sanitizar_nombre_capitulo(cap_stem)
     manifest_path = obtener_ruta_manifest(novel_dir, cap_seguro)
-    if not manifest_path.is_file():
-        return []
-    raw = leer_json_sin_lock(manifest_path, default={})
-    if not isinstance(raw, dict):
-        return []
-    return _sanitizar_slots_3nf(raw.get("slots", []))
+    raw = leer_json_sin_lock(manifest_path, default={}) if manifest_path.is_file() else {}
+    return _sanitizar_slots_3nf(raw.get("slots", [])) if isinstance(raw, dict) else []
 
 
 def listar_slots_ilustraciones(novel_dir: Path, cap_stem: str, slug: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -241,14 +256,33 @@ def listar_slots_ilustraciones(novel_dir: Path, cap_stem: str, slug: Optional[st
         slot_id = slot["id"]
         ruta_webp = obtener_ruta_webp(novel_dir, cap_seguro, slot_id)
         existe_webp = ruta_webp.is_file()
-        tamano = ruta_webp.stat().st_size if existe_webp else 0
         url_img = f"/api/capitulos/{slug}/html/ilustraciones/{cap_seguro}/{slot_id}.webp" if (existe_webp and slug) else None
         salida.append({
             "id": slot_id, "escena": slot["escena"], "pie": slot["pie"],
             "prompt_nano_banana": slot["prompt_nano_banana"], "existe_webp": existe_webp,
-            "ruta_relativa": f"ilustraciones/{cap_seguro}/{slot_id}.webp", "url_imagen": url_img, "tamano_bytes": tamano,
+            "ruta_relativa": f"ilustraciones/{cap_seguro}/{slot_id}.webp", "url_imagen": url_img,
+            "tamano_bytes": ruta_webp.stat().st_size if existe_webp else 0, "escala_pct": slot.get("escala_pct"),
         })
     return salida
+
+
+def actualizar_escala_slot(novel_dir: Path, cap_stem: str, slot_id: str, escala_pct: Optional[int]) -> Dict[str, Any]:
+    """Actualiza o limpia la escala porcentual 3NF de una ranura existente en manifest.json."""
+    cap_seguro = sanitizar_nombre_capitulo(cap_stem)
+    slot_limpio = validar_slot_id(slot_id)
+    slots = leer_manifest_ilustraciones(novel_dir, cap_seguro)
+    objetivo = next((s for s in slots if s.get("id") == slot_limpio), None)
+    if objetivo is None:
+        raise FileNotFoundError(f"Ranura '{slot_limpio}' no encontrada en el capítulo '{cap_seguro}'.")
+    escala_norm = normalizar_escala_pct_slot(escala_pct)
+    if escala_pct is not None and escala_norm is None:
+        raise ValueError("El porcentaje de escala de ilustración es inválido.")
+    if escala_norm is None:
+        objetivo.pop("escala_pct", None)
+    else:
+        objetivo["escala_pct"] = escala_norm
+    guardar_manifest_ilustraciones(novel_dir, cap_seguro, slots, preservar_escalas=False)
+    return {"id": slot_limpio, "capitulo": cap_seguro, "escala_pct": escala_norm, "slots": slots}
 
 
 def guardar_ilustracion_webp(novel_dir: Path, cap_stem: str, slot_id: str, contenido_bytes: bytes) -> Dict[str, Any]:
@@ -308,7 +342,7 @@ def guardar_ilustracion_webp(novel_dir: Path, cap_stem: str, slot_id: str, conte
 def eliminar_ilustracion_webp(novel_dir: Path, cap_stem: str, slot_id: str) -> bool:
     """Elimina de forma segura el archivo .webp asociado a una ranura si existe en disco."""
     ruta_webp = obtener_ruta_webp(novel_dir, cap_stem, slot_id)
-    if ruta_webp.is_file():
-        ruta_webp.unlink()
-        return True
-    return False
+    if not ruta_webp.is_file():
+        return False
+    ruta_webp.unlink()
+    return True

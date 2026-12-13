@@ -2,20 +2,33 @@
  * Live Reader Iframe Controller & 60 FPS Client-Side Style Preferences (ES Module).
  */
 
+import {
+  PATRON_SLOT_ID,
+  generarCssEscalasSlots,
+  generarCssOverridesPreview,
+  normalizarEscalaPct as normalizarEscalaSlotPct,
+} from "./page_preview_controls.js";
+
 export class LiveReaderController {
   constructor({ onNavigateChapter = null } = {}) {
     this.onNavigateChapter = onNavigateChapter;
     this.FONT_SIZE_DEFAULT = 14;
+    this.ILUS_ESCALA_DEFAULT = 80;
     this._pendingScrollTop = null;
+    this._slugActual = null;
+    this._capActual = null;
 
     const guardadas = this.cargarPreferenciasGuardadas();
     this.fontSizeActual = guardadas.fontSize || this.FONT_SIZE_DEFAULT;
     this.fontFamilyActual = guardadas.fontFamily || "Lora";
     this.themeModeActual = guardadas.themeMode || "dark";
+    this.ilustracionEscalaPct = this.normalizarEscalaPct(guardadas.ilustracionEscalaPct);
+    this.escalasSlotsActual = {};
 
     this.liveReader = document.getElementById("live-reader");
     this.btnAbrirHtml = document.getElementById("btn-abrir-html");
     this.btnDescargarPdf = document.getElementById("btn-descargar-pdf");
+    this.btnVistaPreviaPaginas = document.getElementById("btn-vista-previa-paginas");
     this.btnFontDec = document.getElementById("btn-font-dec");
     this.btnFontInc = document.getElementById("btn-font-inc");
     this.sliderFontSize = document.getElementById("reader-font-size") || document.getElementById("reader-font-slider");
@@ -28,6 +41,10 @@ export class LiveReaderController {
 
     this.initEventListeners();
     this.restaurarValoresUI();
+  }
+
+  normalizarEscalaPct(valor) {
+    return normalizarEscalaSlotPct(valor, this.ILUS_ESCALA_DEFAULT);
   }
 
   initEventListeners() {
@@ -48,6 +65,7 @@ export class LiveReaderController {
       this.fontFamilyActual = e.target.value;
       this.guardarPreferencias();
       this.actualizarPreferenciaLector({ fontFamily: e.target.value });
+      this.actualizarEnlacePdf();
     });
 
     this.btnThemeDark?.addEventListener("click", () => this.setTheme("dark"));
@@ -56,6 +74,7 @@ export class LiveReaderController {
 
     this.liveReader?.addEventListener("load", () => {
       this.aplicarPreferenciasLector();
+      this.aplicarEscalasSlots(this.escalasSlotsActual);
       this.vincularNavegacionIframe();
       if (this._pendingScrollTop !== null && this._pendingScrollTop !== undefined) {
         const doc = this.liveReader?.contentDocument;
@@ -81,9 +100,13 @@ export class LiveReaderController {
 
   resetear() {
     this._pendingScrollTop = null;
+    this._slugActual = null;
+    this._capActual = null;
+    this.escalasSlotsActual = {};
     if (this.liveReader) this.liveReader.src = "about:blank";
-    if (this.btnAbrirHtml) this.btnAbrirHtml.style.display = "none";
-    if (this.btnDescargarPdf) this.btnDescargarPdf.style.display = "none";
+    this.btnAbrirHtml?.classList.add("hidden");
+    this.btnDescargarPdf?.classList.add("hidden");
+    this.btnVistaPreviaPaginas?.classList.add("hidden");
   }
 
   vincularNavegacionIframe() {
@@ -103,11 +126,17 @@ export class LiveReaderController {
   }
 
   obtenerOpcionesUI() {
-    return {
+    const salida = {
       fontSize: this.fontSizeActual ? `${this.fontSizeActual}pt` : "14pt",
       fontFamily: this.fontFamilyActual || "Lora",
       themeMode: this.themeModeActual || "dark",
+      ilustracionEscalaPct: this.normalizarEscalaPct(this.ilustracionEscalaPct),
     };
+    const entradasSlots = Object.entries(this.escalasSlotsActual || {});
+    if (entradasSlots.length > 0) {
+      salida.escalasSlots = Object.fromEntries(entradasSlots);
+    }
+    return salida;
   }
 
   cambiarFontSize(delta) {
@@ -127,6 +156,7 @@ export class LiveReaderController {
     }
     this.guardarPreferencias();
     this.actualizarPreferenciaLector({ fontSize: size });
+    this.actualizarEnlacePdf();
   }
 
   setTheme(theme) {
@@ -134,6 +164,42 @@ export class LiveReaderController {
     this.actualizarBotonesTema();
     this.guardarPreferencias();
     this.actualizarPreferenciaLector({ themeMode: theme });
+    this.actualizarEnlacePdf();
+  }
+
+  setIlustracionEscalaPct(pct) {
+    this.ilustracionEscalaPct = this.normalizarEscalaPct(pct);
+    this.guardarPreferencias();
+    this.actualizarPreferenciaLector({ ilustracionEscalaPct: this.ilustracionEscalaPct });
+    this.actualizarEnlacePdf();
+    return this.ilustracionEscalaPct;
+  }
+
+  construirCssEscalasSlots(mapaSlots = {}) {
+    return generarCssEscalasSlots(mapaSlots);
+  }
+
+  aplicarEscalasSlots(mapaSlots = {}, docObjetivo = null) {
+    const limpio = {};
+    for (const [slotId, pct] of Object.entries(mapaSlots || {})) {
+      if (!PATRON_SLOT_ID.test(String(slotId || ""))) continue;
+      if (pct !== null && pct !== undefined && pct !== "") {
+        limpio[slotId] = this.normalizarEscalaPct(pct);
+      }
+    }
+    if (!docObjetivo || docObjetivo === this.liveReader?.contentDocument) {
+      this.escalasSlotsActual = limpio;
+      this.actualizarEnlacePdf();
+    }
+    const doc = docObjetivo || this.liveReader?.contentDocument;
+    if (!doc || !doc.head) return;
+    let st = doc.getElementById("nv-ilustraciones-escalas");
+    if (!st) {
+      st = doc.createElement("style");
+      st.id = "nv-ilustraciones-escalas";
+      doc.head.appendChild(st);
+    }
+    st.textContent = generarCssEscalasSlots(limpio);
   }
 
   actualizarBotonesTema() {
@@ -150,7 +216,12 @@ export class LiveReaderController {
     } catch (err) {
       console.warn("No se pudieron leer preferencias del lector:", err);
     }
-    return { fontSize: this.FONT_SIZE_DEFAULT, fontFamily: "Lora", themeMode: "dark" };
+    return {
+      fontSize: this.FONT_SIZE_DEFAULT,
+      fontFamily: "Lora",
+      themeMode: "dark",
+      ilustracionEscalaPct: this.ILUS_ESCALA_DEFAULT,
+    };
   }
 
   guardarPreferencias() {
@@ -159,9 +230,32 @@ export class LiveReaderController {
         fontSize: this.fontSizeActual,
         fontFamily: this.fontFamilyActual,
         themeMode: this.themeModeActual,
+        ilustracionEscalaPct: this.ilustracionEscalaPct,
       }));
     } catch (err) {
       console.warn("No se pudieron guardar preferencias del lector:", err);
+    }
+  }
+
+  construirUrlPdf(slug, nombre) {
+    const params = new URLSearchParams({
+      font_size: `${this.fontSizeActual || this.FONT_SIZE_DEFAULT}pt`,
+      font_family: this.fontFamilyActual || "Lora",
+      theme: this.themeModeActual || "dark",
+      ilus_escala_pct: String(this.normalizarEscalaPct(this.ilustracionEscalaPct)),
+    });
+    const slotsPairs = Object.entries(this.escalasSlotsActual || {})
+      .filter(([sid, pct]) => PATRON_SLOT_ID.test(sid) && pct !== null && pct !== undefined)
+      .map(([sid, pct]) => `${sid}:${this.normalizarEscalaPct(pct)}`);
+    if (slotsPairs.length > 0) {
+      params.set("ilus_slots", slotsPairs.join(","));
+    }
+    return `/api/capitulos/${encodeURIComponent(slug)}/pdf/${encodeURIComponent(nombre)}?${params.toString()}`;
+  }
+
+  actualizarEnlacePdf() {
+    if (this.btnDescargarPdf && this._slugActual && this._capActual) {
+      this.btnDescargarPdf.href = this.construirUrlPdf(this._slugActual, this._capActual);
     }
   }
 
@@ -170,25 +264,32 @@ export class LiveReaderController {
       fontSize: this.fontSizeActual,
       fontFamily: this.fontFamilyActual,
       themeMode: this.themeModeActual,
+      ilustracionEscalaPct: this.ilustracionEscalaPct,
     });
   }
 
   cargarLectorHtml(slug, nombre) {
     if (!this.liveReader) return;
+    this._slugActual = slug;
+    this._capActual = nombre;
+    this.escalasSlotsActual = {};
     this.liveReader.src = `/api/capitulos/${slug}/html/${nombre}?t=${Date.now()}`;
     if (this.btnAbrirHtml) {
       this.btnAbrirHtml.href = `/api/capitulos/${slug}/html/${nombre}`;
-      this.btnAbrirHtml.style.display = "inline-flex";
+      this.btnAbrirHtml.classList.remove("hidden");
     }
     if (this.btnDescargarPdf) {
-      this.btnDescargarPdf.href = `/api/capitulos/${slug}/pdf/${nombre}`;
-      this.btnDescargarPdf.style.display = "inline-flex";
+      this.actualizarEnlacePdf();
+      this.btnDescargarPdf.classList.remove("hidden");
     }
+    this.btnVistaPreviaPaginas?.classList.remove("hidden");
   }
 
   async hotReloadLector(slug, nombreCap) {
     if (!slug || !nombreCap) return;
     try {
+      this._slugActual = slug;
+      this._capActual = nombreCap;
       const iframeDoc = this.liveReader?.contentDocument;
       const scrollPos = iframeDoc ? (iframeDoc.documentElement.scrollTop || iframeDoc.body.scrollTop || 0) : 0;
 
@@ -206,15 +307,15 @@ export class LiveReaderController {
       if (res.ok && this.liveReader) {
         this._pendingScrollTop = scrollPos;
         this.liveReader.src = `/api/capitulos/${slug}/html/${nombreCap}?t=${Date.now()}`;
+        this.actualizarEnlacePdf();
       }
     } catch (err) {
       console.warn("Fallo en hot-reload del lector:", err);
     }
   }
 
-  actualizarPreferenciaLector({ fontSize, fontFamily, themeMode }) {
-    const iframe = document.getElementById("live-reader");
-    const doc = iframe?.contentDocument;
+  actualizarPreferenciaLector({ fontSize, fontFamily, themeMode, ilustracionEscalaPct } = {}, docObjetivo = null) {
+    const doc = docObjetivo || this.liveReader?.contentDocument;
     if (!doc || !doc.body) return;
 
     let overrideStyle = doc.getElementById("live-reader-realtime-override");
@@ -223,34 +324,14 @@ export class LiveReaderController {
       overrideStyle.id = "live-reader-realtime-override";
       doc.head.appendChild(overrideStyle);
     }
+    if (!overrideStyle) return;
 
-    if (fontSize) {
-      doc.body.style.setProperty("font-size", `${fontSize}pt`, "important");
-      doc.documentElement.style.setProperty("font-size", `${fontSize}pt`, "important");
-      doc.documentElement.style.setProperty("--font-size-base", `${fontSize}pt`, "important");
-      if (overrideStyle) {
-        overrideStyle.textContent = `html, body { font-size: ${fontSize}pt !important; }`;
-      }
-    }
-    if (fontFamily) {
-      doc.body.style.fontFamily = `'${fontFamily}', Georgia, serif`;
-      doc.documentElement.style.setProperty("--font-narrativa", `'${fontFamily}', Georgia, serif`);
-    }
-
-    const themePalettes = {
-      sepia: { deep: "#1c1610", primary: "#241c15", text: "#e6d7c3" },
-      oled: { deep: "#000000", primary: "#050505", text: "#f8fafc" },
-      dark: { deep: "#0a090d", primary: "#121118", text: "#f3f4f6" },
-    };
-    const pal = themePalettes[themeMode];
-    if (pal) {
-      doc.documentElement.style.setProperty("--bg-deep", pal.deep);
-      doc.documentElement.style.setProperty("--bg-primary", pal.primary);
-      doc.documentElement.style.setProperty("--bg-color", pal.deep);
-      doc.documentElement.style.setProperty("--text-main", pal.text);
-      doc.documentElement.style.setProperty("--text-color", pal.text);
-      doc.body.style.backgroundColor = pal.deep;
-      doc.body.style.color = pal.text;
-    }
+    const sizePt = fontSize || this.fontSizeActual || this.FONT_SIZE_DEFAULT;
+    const escalaPct = this.normalizarEscalaPct(ilustracionEscalaPct ?? this.ilustracionEscalaPct);
+    overrideStyle.textContent = generarCssOverridesPreview({
+      fontSize: `${sizePt}pt`,
+      fontFamily: fontFamily || this.fontFamilyActual || "Lora",
+      themeMode: themeMode || this.themeModeActual || "dark",
+    }, escalaPct);
   }
 }

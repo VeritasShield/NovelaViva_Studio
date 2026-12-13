@@ -2,7 +2,7 @@
  * Continuous A4 WEBP Export & Gallery Modal Controller (ES Module).
  */
 
-import { abrirUrlSegura, encodePathSegment, escapeHtml, mostrarToast } from "../dom_utils.js";
+import { abrirUrlSegura, crearNodo, encodePathSegment, limpiarNodo, mostrarToast } from "../dom_utils.js";
 
 export class WebpViewerModal {
   constructor() {
@@ -24,7 +24,7 @@ export class WebpViewerModal {
   initEventListeners() {
     this.btnCerrarVisorWebp?.addEventListener("click", () => this.cerrar());
 
-    window.addEventListener("keydown", (e) => {
+    document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.modalVisorWebp?.classList.contains("active")) {
         this.cerrar();
       }
@@ -95,7 +95,10 @@ export class WebpViewerModal {
     const slugEnc = encodePathSegment(slug);
     const capEnc = encodePathSegment(cap);
     if (this.visorWebpTitulo) {
-      this.visorWebpTitulo.innerHTML = `<span>🖼️</span> Galería y Visor Continuo WEBP — <i>${escapeHtml(cap)}</i>`;
+      limpiarNodo(this.visorWebpTitulo);
+      this.visorWebpTitulo.appendChild(crearNodo("span", { text: "🖼️" }));
+      this.visorWebpTitulo.appendChild(document.createTextNode(" Galería y Visor Continuo WEBP — "));
+      this.visorWebpTitulo.appendChild(crearNodo("i", { text: cap }));
     }
     if (this.visorWebpSubtitulo) {
       const baseTxt = `${archivos.length} archivos generados para ${slug}/${cap}`;
@@ -103,7 +106,7 @@ export class WebpViewerModal {
     }
     if (this.visorWebpBadgeInfo) {
       this.visorWebpBadgeInfo.textContent = `Resolución: ${escala}x (${anchoPx}×${altoPx} px)`;
-      this.visorWebpBadgeInfo.style.display = "inline-block";
+      this.visorWebpBadgeInfo.classList.remove("hidden");
     }
     if (this.btnDescargarZip) {
       this.btnDescargarZip.href = `/api/capitulos/${slugEnc}/imagenes-zip/${capEnc}`;
@@ -125,37 +128,45 @@ export class WebpViewerModal {
 
     const estaticas = archivos.filter((f) => !f.includes("animado.webp"));
     if (this.visorWebpFeed) {
-      this.visorWebpFeed.innerHTML = estaticas.map((archivo, idx) => {
+      limpiarNodo(this.visorWebpFeed);
+      estaticas.forEach((archivo, idx) => {
         const archEnc = encodePathSegment(archivo);
-        const archEsc = escapeHtml(archivo);
         const imgUrl = `/api/capitulos/${slugEnc}/imagenes/${capEnc}/${archEnc}?t=${timestamp}`;
         const rawImgUrl = `/api/capitulos/${slugEnc}/imagenes/${capEnc}/${archEnc}`;
-        const tamanoStr = escapeHtml(mapaTamanos.get(archivo) || "");
-        const badgeTamano = tamanoStr ? ` &bull; ${tamanoStr}` : "";
-        const btnTamano = tamanoStr ? ` (${tamanoStr})` : "";
-        return `<div class="visor-pagina-card">
-          <div class="visor-pagina-header">
-            <span class="visor-pagina-badge">Página ${idx + 1} &bull; ${archEsc}${badgeTamano}</span>
-            <a href="${escapeHtml(rawImgUrl)}" download="${archEsc}" class="btn-descargar-pagina">⬇ Descargar${btnTamano}</a>
-          </div>
-          <img class="visor-pagina-img" loading="lazy" src="${escapeHtml(imgUrl)}" data-open-url="${escapeHtml(rawImgUrl)}" alt="${archEsc}" title="Click para abrir en tamaño original (${anchoPx}×${altoPx} px)">
-        </div>`;
-      }).join("");
-      this.visorWebpFeed.querySelectorAll(".visor-pagina-img").forEach((img) => {
-        img.addEventListener("click", () => abrirUrlSegura(img.dataset.openUrl));
+        const tamanoStr = mapaTamanos.get(archivo) || "";
+        const badgeTexto = tamanoStr ? `Página ${idx + 1} • ${archivo} • ${tamanoStr}` : `Página ${idx + 1} • ${archivo}`;
+        const btnTexto = tamanoStr ? `⬇ Descargar (${tamanoStr})` : "⬇ Descargar";
+
+        const header = crearNodo("div", { className: "visor-pagina-header" }, [
+          crearNodo("span", { className: "visor-pagina-badge", text: badgeTexto }),
+          crearNodo("a", {
+            className: "btn-descargar-pagina",
+            text: btnTexto,
+            attrs: { href: rawImgUrl, download: archivo },
+          }),
+        ]);
+        const img = crearNodo("img", {
+          className: "visor-pagina-img",
+          attrs: {
+            loading: "lazy",
+            src: imgUrl,
+            alt: archivo,
+            title: `Click para abrir en tamaño original (${anchoPx}×${altoPx} px)`,
+          },
+          on: { click: () => abrirUrlSegura(rawImgUrl) },
+        });
+        this.visorWebpFeed.appendChild(crearNodo("div", { className: "visor-pagina-card" }, [header, img]));
       });
     }
 
     this.modalVisorWebp.classList.remove("hidden");
     this.modalVisorWebp.classList.add("active");
-    this.modalVisorWebp.style.display = "flex";
   }
 
   cerrar() {
     if (this.modalVisorWebp) {
       this.modalVisorWebp.classList.remove("active");
       this.modalVisorWebp.classList.add("hidden");
-      this.modalVisorWebp.style.display = "none";
     }
   }
 }

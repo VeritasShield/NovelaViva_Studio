@@ -14,6 +14,7 @@ import {
 import { CompilerPanel } from "./editor/compiler_panel.js";
 import { IllustrationsModal } from "./editor/illustrations_modal.js";
 import { LiveReaderController } from "./editor/live_reader.js";
+import { PagePreviewModal } from "./editor/page_preview_modal.js";
 import { WebBridgeModal } from "./editor/web_bridge_modal.js";
 import { WebpViewerModal } from "./editor/webp_viewer_modal.js";
 
@@ -39,6 +40,10 @@ export class EditorWorkbenchController {
       onOpenAudit: (ctx) => this.auditViewerModal.abrir(ctx),
     });
     this.webpModal = new WebpViewerModal();
+    this.pagePreviewModal = new PagePreviewModal({
+      liveReaderCtrl: this.liveReaderCtrl,
+      onExportarWebp: () => this.exportarImagenesCapitulo(),
+    });
     this.illustrationsModal = new IllustrationsModal({
       getContextoActivo: () => ({
         slug: this.novelaActual,
@@ -93,6 +98,7 @@ export class EditorWorkbenchController {
         this.actualizarEstadisticas();
         this.auditViewerModal.cerrar();
         this.webBridgeModal.cerrar();
+        this.pagePreviewModal.cerrar();
         this.illustrationsModal.cerrar();
         this.illustrationsModal.resetearBadge();
         this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
@@ -102,6 +108,7 @@ export class EditorWorkbenchController {
     document.getElementById("btn-guardar-crudo")?.addEventListener("click", () => this.guardarCrudo());
     document.getElementById("btn-compilar")?.addEventListener("click", () => this.compilar());
     document.getElementById("btn-puente-web")?.addEventListener("click", () => this.abrirPuenteWeb());
+    document.getElementById("btn-vista-previa-paginas")?.addEventListener("click", () => this.abrirVistaPreviaPaginas());
     document.getElementById("btn-ilustraciones-cap")?.addEventListener("click", () => this.illustrationsModal.abrir());
     document.getElementById("btn-siguiente-capitulo")?.addEventListener("click", () => this.avanzarSiguienteCapitulo());
 
@@ -121,6 +128,7 @@ export class EditorWorkbenchController {
     if (this.rawTextarea) this.rawTextarea.value = "";
     this.auditViewerModal.cerrar();
     this.webBridgeModal.cerrar();
+    this.pagePreviewModal.cerrar();
     this.illustrationsModal.cerrar();
     this.illustrationsModal.resetearBadge();
     this.liveReaderCtrl.resetear();
@@ -191,6 +199,7 @@ export class EditorWorkbenchController {
         this.liveReaderCtrl.resetear();
         this.auditViewerModal.cerrar();
         this.webBridgeModal.cerrar();
+        this.pagePreviewModal.cerrar();
         this.illustrationsModal.cerrar();
         this.illustrationsModal.resetearBadge();
         this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, null);
@@ -203,6 +212,7 @@ export class EditorWorkbenchController {
     this.capituloActual = nombre;
     this.auditViewerModal.cerrar();
     this.webBridgeModal.cerrar();
+    this.pagePreviewModal.cerrar();
     this.illustrationsModal.cerrar();
     this.illustrationsModal.refrescarBadge(this.novelaActual, nombre);
     this.compilerPanel.actualizarContextoCapitulo(this.novelaActual, nombre);
@@ -291,6 +301,14 @@ export class EditorWorkbenchController {
       slug: this.novelaActual,
       nombreCap,
       opcionesUI: this.liveReaderCtrl.obtenerOpcionesUI(),
+    });
+  }
+
+  async abrirVistaPreviaPaginas() {
+    const nombreCap = this.capituloActual || this.inputNombreCapitulo?.value?.trim();
+    await this.pagePreviewModal.abrir({
+      slug: this.novelaActual,
+      nombreCap,
     });
   }
 }

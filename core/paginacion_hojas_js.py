@@ -15,12 +15,14 @@ def construir_script_paginacion_hojas_js(
 ) -> str:
     """Genera el script JS canónico (async IIFE arrow) de paginación `.nv-hoja-a4`."""
     indiv_json = json.dumps(list(selectores_indivisibles))
-    return f"""async () => {{
+    return f"""async (docArg, winArg) => {{
+  const doc = docArg || document;
+  const win = winArg || globalThis;
   const HOJA_W = {ancho_px};
   const HOJA_H = {alto_px};
   const PAD_Y = {pad_top_px};
   const INDIVISIBLES = {indiv_json};
-  const cont = document.querySelector(".novela-container") || document.body;
+  const cont = doc.querySelector(".novela-container") || doc.body;
 
   for (const img of Array.from(cont.querySelectorAll("img"))) {{
     img.style.removeProperty("max-height");
@@ -38,10 +40,10 @@ def construir_script_paginacion_hojas_js(
       await Promise.race([img.decode().catch(() => {{}}), new Promise((r) => setTimeout(r, 4000))]);
     }}
   }}
-  if (document.fonts && document.fonts.ready) {{
-    await Promise.race([document.fonts.ready.catch(() => {{}}), new Promise((r) => setTimeout(r, 3000))]);
+  if (doc.fonts && doc.fonts.ready) {{
+    await Promise.race([doc.fonts.ready.catch(() => {{}}), new Promise((r) => setTimeout(r, 3000))]);
   }}
-  await new Promise((r) => requestAnimationFrame(r));
+  await new Promise((r) => win.requestAnimationFrame(r));
 
   for (const hojaAnt of Array.from(cont.querySelectorAll(":scope > section.nv-hoja-a4"))) {{
     while (hojaAnt.firstChild) {{
@@ -52,20 +54,20 @@ def construir_script_paginacion_hojas_js(
 
   const cola = [];
   for (const el of Array.from(cont.children)) {{
-    const st = getComputedStyle(el);
+    const st = win.getComputedStyle(el);
     if (st.display === "none" || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
     cola.push(el);
     el.remove();
   }}
   for (const nodo of Array.from(cont.childNodes)) {{
-    if (nodo.nodeType === Node.TEXT_NODE && !nodo.textContent.trim()) nodo.remove();
+    if (nodo.nodeType === (win.Node || Node).TEXT_NODE && !nodo.textContent.trim()) nodo.remove();
   }}
 
   const selIndiv = INDIVISIBLES.join(",");
   const esIndivisible = (el) => el.matches(selIndiv);
   const esEncabezado = (el) => /^H[1-3]$/i.test(el.tagName);
   const crearHoja = (num) => {{
-    const s = document.createElement("section");
+    const s = doc.createElement("section");
     s.className = "nv-hoja-a4";
     s.dataset.pagina = String(num);
     cont.appendChild(s);
@@ -103,7 +105,7 @@ def construir_script_paginacion_hojas_js(
   }};
   const dividirParrafoEnLinea = (hoja, p) => {{
     const limiteY = hoja.getBoundingClientRect().top + HOJA_H - PAD_Y - 1;
-    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    const walker = doc.createTreeWalker(p, (win.NodeFilter || NodeFilter).SHOW_TEXT);
     const cands = [];
     let textoVisto = false;
     let espPrev = false;
@@ -124,7 +126,7 @@ def construir_script_paginacion_hojas_js(
     let lo = 0, hi = cands.length - 1, best = -1;
     while (lo <= hi) {{
       const mid = (lo + hi) >> 1;
-      const r = document.createRange();
+      const r = doc.createRange();
       r.setStart(p, 0);
       r.setEnd(cands[mid].node, cands[mid].offset);
       if (fondoRange(r) <= limiteY) {{
@@ -139,10 +141,10 @@ def construir_script_paginacion_hojas_js(
     const permiteSingleLine = hoja.children.length === 1;
     let elegido = -1;
     for (let idx = best; idx >= 0; idx--) {{
-      const hR = document.createRange();
+      const hR = doc.createRange();
       hR.setStart(p, 0);
       hR.setEnd(cands[idx].node, cands[idx].offset);
-      const tR = document.createRange();
+      const tR = doc.createRange();
       tR.setStart(cands[idx].node, cands[idx].offset);
       tR.setEnd(p, p.childNodes.length);
       const linH = contarLineasRange(hR);
@@ -156,7 +158,7 @@ def construir_script_paginacion_hojas_js(
     if (elegido < 0) return null;
 
     const punto = cands[elegido];
-    const extR = document.createRange();
+    const extR = doc.createRange();
     extR.setStart(punto.node, punto.offset);
     extR.setEnd(p, p.childNodes.length);
     const fragTail = extR.extractContents();
@@ -228,7 +230,7 @@ def construir_script_paginacion_hojas_js(
   }}
   hojas.forEach((h, i) => {{ h.dataset.pagina = String(i + 1); }});
 
-  const anims = typeof document.getAnimations === "function" ? document.getAnimations({{ subtree: true }}) : [];
+  const anims = typeof doc.getAnimations === "function" ? doc.getAnimations({{ subtree: true }}) : [];
   const paginas = hojas.map((h, i) => {{
     const animada = anims.some((a) => {{
       const t = a.effect && a.effect.target;

@@ -249,7 +249,7 @@ class TestP1AConcurrencyAndResources(unittest.TestCase):
         editor_parts = [self.base_dir / "ui" / "web" / "js" / "editor.js"]
         editor_parts.extend(sorted((self.base_dir / "ui" / "web" / "js" / "editor").glob("*.js")))
         editor_js = "\n".join(p.read_text(encoding="utf-8") for p in editor_parts)
-        self.assertIn('loading="lazy"', editor_js)
+        self.assertIn('loading: "lazy"', editor_js)
         self.assertNotIn("visorWebpGaleria", editor_js)
         self.assertIn('"14pt"', editor_js)
         self.assertIn("palabras === 0 ? 0", editor_js)

@@ -3,15 +3,12 @@ ui/api/ilustraciones.py - Endpoints FastAPI para ilustraciones editoriales local
 """
 
 import asyncio
-from contextlib import contextmanager
 import logging
 from pathlib import Path
-import threading
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, field_validator
 
 from core.compilador_config import (
     resolver_aspect_ratio_ilustraciones,
@@ -19,14 +16,12 @@ from core.compilador_config import (
 )
 from core.ia_gemini_config import extraer_claves_api
 from core.ia_generador_imagenes import (
-    ASPECT_RATIOS_ILUSTRACION,
     ErrorGeneracionImagenAPI,
-    es_modelo_imagen_valido,
     generar_y_guardar_ilustracion_api,
 )
-
 from core.ilustraciones_editorial import (
     MAX_BYTES_ILUSTRACION,
+    actualizar_escala_slot,
     eliminar_ilustracion_webp,
     guardar_ilustracion_webp,
     listar_slots_ilustraciones,
@@ -40,6 +35,14 @@ from core.seguridad_rutas import (
 )
 from main import StudioEngine
 from ui.api.dependencies import get_engine, validar_novela_dir
+from ui.schemas.ilustraciones_schema import (
+    ActualizarEscalaSlotRequest,
+    GenerarFaltantesRequest,
+    GenerarIlustracionRequest,
+    adquirir_slot_generacion as _adquirir_slot_generacion,
+    refrescar_style_escalas_html as _refrescar_style_escalas_html,
+    serializar_resultado_webp as _serializar_resultado_webp,
+)
 
 logger = logging.getLogger("NovelaViva.IlustracionesAPI")
 router = APIRouter(prefix="/api/capitulos", tags=["ilustraciones"])
@@ -52,58 +55,6 @@ _MIME_PERMITIDOS = frozenset({
     "application/octet-stream",
     "",
 })
-_LOCK_SLOTS_GENERACION = threading.Lock()
-_SLOTS_EN_GENERACION: set[tuple[str, str, str]] = set()
-
-
-class _GeneracionBaseRequest(BaseModel):
-    modelo_imagen_api: Optional[str] = Field(default=None)
-    aspect_ratio: Optional[str] = Field(default=None)
-
-    @field_validator("modelo_imagen_api")
-    @classmethod
-    def _val_modelo(cls, v: Optional[str]) -> Optional[str]:
-        if v is None or not v.strip():
-            return None
-        limpio = v.strip()
-        if not es_modelo_imagen_valido(limpio):
-            raise ValueError(f"Modelo de imagen no permitido: '{v}'.")
-        return limpio
-
-    @field_validator("aspect_ratio")
-    @classmethod
-    def _val_ratio(cls, v: Optional[str]) -> Optional[str]:
-        if v is None or not v.strip():
-            return None
-        limpio = v.strip()
-        if limpio not in ASPECT_RATIOS_ILUSTRACION:
-            raise ValueError(f"Aspect ratio no permitido: '{v}'.")
-        return limpio
-
-
-class GenerarIlustracionRequest(_GeneracionBaseRequest):
-    prompt_override: Optional[str] = Field(default=None, max_length=2000)
-
-
-class GenerarFaltantesRequest(_GeneracionBaseRequest):
-    pass
-
-
-@contextmanager
-def _adquirir_slot_generacion(slug: str, cap: str, slot_id: str) -> Iterator[None]:
-    clave = (slug, cap, slot_id)
-    with _LOCK_SLOTS_GENERACION:
-        if clave in _SLOTS_EN_GENERACION:
-            raise HTTPException(
-                status_code=409,
-                detail=f"La ilustración '{slot_id}' de este capítulo ya se está generando en este momento.",
-            )
-        _SLOTS_EN_GENERACION.add(clave)
-    try:
-        yield
-    finally:
-        with _LOCK_SLOTS_GENERACION:
-            _SLOTS_EN_GENERACION.discard(clave)
 
 
 def _resolver_claves_o_400(cfg: Dict[str, Any]) -> List[str]:
@@ -129,34 +80,6 @@ def _validar_cap_y_slot(cap: str, slot_id: Optional[str] = None) -> tuple[str, O
         raise HTTPException(status_code=400, detail=str(err)) from err
 
 
-def _serializar_resultado_webp(
-    clean_slug: str,
-    clean_cap: str,
-    slot_id: str,
-    res: Dict[str, Any],
-    *,
-    con_status: bool = False,
-) -> Dict[str, Any]:
-    """Construye la respuesta canónica SSOT para una ilustración .webp persistida."""
-    salida: Dict[str, Any] = {
-        "slot_id": slot_id,
-        "ruta_relativa": res["ruta_relativa"],
-        "url_imagen": f"/api/capitulos/{clean_slug}/html/ilustraciones/{clean_cap}/{slot_id}.webp",
-        "ancho": res["ancho"],
-        "alto": res["alto"],
-        "tamano_bytes": res["tamano_bytes"],
-    }
-    if "modelo_usado" in res:
-        salida["modelo_usado"] = res["modelo_usado"]
-    if "aspect_ratio" in res:
-        salida["aspect_ratio"] = res["aspect_ratio"]
-    if con_status:
-        salida["status"] = "success"
-        salida["slug"] = clean_slug
-        salida["capitulo"] = clean_cap
-    return salida
-
-
 @router.get("/{slug}/ilustraciones/{cap}")
 def listar_ilustraciones_capitulo(
     slug: str, cap: str, engine: StudioEngine = Depends(get_engine),
@@ -166,6 +89,34 @@ def listar_ilustraciones_capitulo(
     clean_cap, _ = _validar_cap_y_slot(cap)
     slots = listar_slots_ilustraciones(novel_dir, clean_cap, slug=clean_slug)
     return {"status": "ok", "slug": clean_slug, "capitulo": clean_cap, "slots": slots}
+
+
+@router.patch("/{slug}/ilustraciones/{cap}/{slot_id}")
+def actualizar_escala_ilustracion_slot(
+    slug: str,
+    cap: str,
+    slot_id: str,
+    body: ActualizarEscalaSlotRequest = Body(...),
+    engine: StudioEngine = Depends(get_engine),
+) -> Dict[str, Any]:
+    """Persiste la escala porcentual 3NF (40..100 o null) de una ranura y refresca el HTML compilado."""
+    novel_dir, clean_slug = validar_novela_dir(engine, slug)
+    clean_cap, clean_slot = _validar_cap_y_slot(cap, slot_id)
+    assert clean_slot is not None
+    try:
+        res = actualizar_escala_slot(novel_dir, clean_cap, clean_slot, body.escala_pct)
+    except FileNotFoundError as fnf:
+        raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+    except (ValueError, RutaInseguraError) as err_val:
+        raise HTTPException(status_code=400, detail=str(err_val)) from err_val
+    _refrescar_style_escalas_html(novel_dir, clean_cap, res["slots"])
+    return {
+        "status": "success",
+        "slug": clean_slug,
+        "capitulo": clean_cap,
+        "slot_id": clean_slot,
+        "escala_pct": res["escala_pct"],
+    }
 
 
 @router.post("/{slug}/ilustraciones/{cap}/generar-faltantes")
