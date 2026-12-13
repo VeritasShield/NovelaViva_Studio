@@ -14,6 +14,8 @@ CAPAS_MOTOR: Dict[str, Any] = {
         {"id": "escala-susurro", "clase": "escala-susurro", "nombre": "Susurro (0.85em)", "muestra": "un tenue murmullo"},
         {"id": "escala-fuerte", "clase": "escala-fuerte", "nombre": "Énfasis Fuerte (1.15em)", "muestra": "palabras firmes"},
         {"id": "escala-grito", "clase": "escala-grito", "nombre": "Grito (1.30em)", "muestra": "¡Grito de combate!"},
+        {"id": "escala-rugido", "clase": "escala-rugido", "nombre": "Rugido (2.4–3.6rem)", "muestra": "¡RUGIDO ATURDIDOR!"},
+        {"id": "escala-colosal", "clase": "escala-colosal", "nombre": "Colosal (3.0–5.2rem)", "muestra": "¡COLOSAL!"},
         {"id": "escala-ensordecedor", "clase": "escala-ensordecedor", "nombre": "Ensordecedor (1.50em)", "muestra": "¡¡RUIDO RETUMBANTE!!"}
     ],
     "fisica_vocal": [

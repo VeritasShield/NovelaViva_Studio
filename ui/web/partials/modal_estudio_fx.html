@@ -12,7 +12,7 @@
     <div id="fx-studio-tabs" class="gestor-nav-tabs" role="tablist">
       <button id="tab-fx-propuestas" class="tab-btn active" type="button" role="tab">
         📥 Propuestas de IA
-        <span id="tab-badge-propuestas" class="badge-counter" style="display: none;">0</span>
+        <span id="tab-badge-propuestas" class="badge-counter hidden">0</span>
       </button>
       <button id="tab-fx-catalogo" class="tab-btn" type="button" role="tab">🎨 Catálogo Visual Zero-Reflow</button>
       <button id="tab-fx-disparadores" class="tab-btn" type="button" role="tab">⚡ Disparadores Automáticos</button>
@@ -25,19 +25,19 @@
       </div>
 
       <!-- PANEL 2: CATÁLOGO VISUAL -->
-      <div id="panel-fx-catalogo" style="display: none;">
+      <div id="panel-fx-catalogo" class="hidden">
         <div id="fx-catalogo-container"></div>
       </div>
 
       <!-- PANEL 3: DISPARADORES AUTOMÁTICOS -->
-      <div id="panel-fx-disparadores" style="display: none;">
+      <div id="panel-fx-disparadores" class="hidden">
         <div class="visor-meta-toolbar">
           <input type="text" id="input-buscar-reglas-fx" class="input-custom form-control" placeholder="🔍 Buscar por id o disparador...">
         </div>
 
         <!-- Formulario para agregar regla manual -->
         <div class="fx-manual-form-card">
-          <h4 style="font-size: 0.85rem; color: var(--accent-cyan); margin-bottom: 0.75rem;">➕ Crear o Editar Regla de Disparo Manual</h4>
+          <h4 class="fx-manual-title">➕ Crear o Editar Regla de Disparo Manual</h4>
           <div class="fx-manual-grid">
             <div>
               <label class="editor-controls-label" for="input-regla-id">ID Efecto:</label>
@@ -56,8 +56,8 @@
               <input type="text" id="input-regla-contexto" class="input-custom form-control" placeholder="cielo, tormenta, nube">
             </div>
           </div>
-          <div class="visor-meta-toolbar" style="margin-top: 0.75rem; margin-bottom: 0;">
-            <label class="editor-controls-label" style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <div class="visor-meta-toolbar fx-manual-footer">
+            <label class="editor-controls-label fx-check-label">
               <input type="checkbox" id="check-regla-grito">
               Sumar escala de grito si la frase lleva signos de exclamación («!»)
             </label>

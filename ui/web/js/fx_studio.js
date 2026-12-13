@@ -1,10 +1,11 @@
 /**
- * NovelaViva Studio - FX Studio Controller (ES Module).
+ * NovelaViva Studio - FX Studio Controller (ES Module, Safe DOM).
  * Gestiona el modal de Estudio FX, propuestas de IA y CRUD de disparadores léxicos.
  */
 
-import { escapeHtml, mostrarToast, sanitizeCssClass } from "./dom_utils.js";
+import { crearNodo, limpiarNodo, mostrarToast, sanitizeCssClass } from "./dom_utils.js";
 import { FxCatalogView } from "./fx_catalog_view.js";
+import { crearTarjetaPropuestaFx, crearTarjetaReglaFx } from "./fx_preview_builder.js";
 
 export class FxStudio {
   constructor() {
@@ -23,6 +24,7 @@ export class FxStudio {
     this.panelDisparadores = document.getElementById("panel-fx-disparadores");
 
     this.catalogoActual = null;
+    this.clasesPersonalizadasActivas = new Set();
 
     this.initEventListeners();
     this.cargarCatalogoSilencioso();
@@ -74,21 +76,37 @@ export class FxStudio {
   }
 
   cambiarTab(tab) {
-    const tabs = [this.tabPropuestas, this.tabCatalogo, this.tabDisparadores];
-    const panels = [this.panelPropuestas, this.panelCatalogo, this.panelDisparadores];
+    const mapa = {
+      propuestas: [this.tabPropuestas, this.panelPropuestas],
+      catalogo: [this.tabCatalogo, this.panelCatalogo],
+      disparadores: [this.tabDisparadores, this.panelDisparadores],
+    };
+    Object.entries(mapa).forEach(([clave, [btn, panel]]) => {
+      const activo = clave === tab;
+      btn?.classList.toggle("active", activo);
+      panel?.classList.toggle("hidden", !activo);
+    });
+  }
 
-    tabs.forEach((t) => t?.classList.remove("active"));
-    panels.forEach((p) => { if (p) p.style.display = "none"; });
+  _registrarClasesPersonalizadas(data) {
+    const conjunto = new Set();
+    for (const col of [data?.reglas_combinadas, data?.propuestas_pendientes]) {
+      if (!Array.isArray(col)) continue;
+      for (const item of col) {
+        const lista = Array.isArray(item?.clases_aplicar) ? item.clases_aplicar : [];
+        for (const cls of lista) {
+          const limpia = sanitizeCssClass(String(cls || ""), "");
+          if (limpia) conjunto.add(limpia);
+        }
+      }
+    }
+    this.clasesPersonalizadasActivas = conjunto;
+  }
 
-    if (tab === "propuestas") {
-      this.tabPropuestas?.classList.add("active");
-      if (this.panelPropuestas) this.panelPropuestas.style.display = "block";
-    } else if (tab === "catalogo") {
-      this.tabCatalogo?.classList.add("active");
-      if (this.panelCatalogo) this.panelCatalogo.style.display = "block";
-    } else if (tab === "disparadores") {
-      this.tabDisparadores?.classList.add("active");
-      if (this.panelDisparadores) this.panelDisparadores.style.display = "block";
+  recargarHojaEstilosCustom() {
+    const link = document.getElementById("fx-custom-stylesheet");
+    if (link) {
+      link.setAttribute("href", `/api/efectos/custom.css?t=${Date.now()}`);
     }
   }
 
@@ -98,6 +116,7 @@ export class FxStudio {
       if (!res.ok) return;
       const data = await res.json();
       this.catalogoActual = data;
+      this._registrarClasesPersonalizadas(data);
       this.actualizarBadgePendientes(data.conteo_pendientes || 0);
     } catch (e) {
       console.warn("No se pudo pre-cargar catálogo de FX:", e);
@@ -110,12 +129,19 @@ export class FxStudio {
       if (!res.ok) throw new Error("Error al obtener catálogo de efectos.");
       const data = await res.json();
       this.catalogoActual = data;
+      this._registrarClasesPersonalizadas(data);
+      this.recargarHojaEstilosCustom();
       this.actualizarBadgePendientes(data.conteo_pendientes || 0);
 
       this.renderizarPropuestas(data.propuestas_pendientes || []);
       const contenedorCat = document.getElementById("fx-catalogo-container");
       if (contenedorCat) {
-        this.catalogView.renderizar(contenedorCat, data.estilos_dinamicos_atomicos || [], data.capas_motor || {});
+        this.catalogView.renderizar(
+          contenedorCat,
+          data.estilos_dinamicos_atomicos || [],
+          data.capas_motor || {},
+          this.clasesPersonalizadasActivas,
+        );
       }
       this.renderizarDisparadores(data.reglas_combinadas || []);
     } catch (err) {
@@ -124,112 +150,58 @@ export class FxStudio {
   }
 
   actualizarBadgePendientes(conteo) {
-    if (!this.badgePendientes) return;
-    if (conteo > 0) {
-      this.badgePendientes.textContent = conteo;
-      this.badgePendientes.style.display = "inline-flex";
-    } else {
-      this.badgePendientes.textContent = "0";
-      this.badgePendientes.style.display = "none";
+    const val = Number(conteo) || 0;
+    if (this.badgePendientes) {
+      this.badgePendientes.textContent = String(val);
+      this.badgePendientes.classList.toggle("hidden", val <= 0);
     }
-
     const tabBadge = document.getElementById("tab-badge-propuestas");
     if (tabBadge) {
-      tabBadge.textContent = conteo;
-      tabBadge.style.display = conteo > 0 ? "inline-flex" : "none";
+      tabBadge.textContent = String(val);
+      tabBadge.classList.toggle("hidden", val <= 0);
     }
   }
 
   renderizarPropuestas(propuestas) {
     const contenedor = document.getElementById("fx-propuestas-container");
     if (!contenedor) return;
+    limpiarNodo(contenedor);
 
     if (!propuestas || propuestas.length === 0) {
-      contenedor.innerHTML = `
-        <div style="text-align: center; padding: 3rem 1.5rem; color: var(--text-dim);">
-          <div style="font-size: 2.2rem; margin-bottom: 0.75rem;">📥✨</div>
-          <h4 style="color: var(--text-main); margin-bottom: 0.5rem;">No hay propuestas pendientes de IA</h4>
-          <p style="font-size: 0.85rem; max-width: 480px; margin: 0 auto; line-height: 1.5;">
-            Cuando Gemini compile capítulos con nuevas escenas climáticas, podrá proponer automáticamente nuevos estilos dinámicos (<code>⟦PROPUESTA_FX:...⟧</code>) para tu aprobación aquí.
-          </p>
-        </div>`;
+      contenedor.appendChild(crearNodo("div", { className: "fx-empty-state" }, [
+        crearNodo("div", { className: "fx-empty-icon", text: "📥✨" }),
+        crearNodo("h4", { className: "fx-empty-title", text: "No hay propuestas pendientes de IA" }),
+        crearNodo("p", {
+          className: "fx-empty-desc",
+          text: "Cuando Gemini compile capítulos con nuevas escenas climáticas, podrá proponer automáticamente nuevos estilos dinámicos (⟦PROPUESTA_FX:...⟧) para tu aprobación aquí.",
+        }),
+      ]));
       return;
     }
 
-    let html = `<div class="fx-grid">`;
-    propuestas.forEach((p) => {
-      const idRaw = p.id_efecto || "efecto_personalizado";
-      const idEsc = escapeHtml(idRaw);
-      const clases = sanitizeCssClass(Array.isArray(p.clases_aplicar) ? p.clases_aplicar.join(" ") : `fx-${idRaw}`, "fx-dinamico");
-      const frases = escapeHtml(Array.isArray(p.frases_o_palabras_dialogo) && p.frases_o_palabras_dialogo.length > 0
-        ? p.frases_o_palabras_dialogo.slice(0, 5).join(", ")
-        : (Array.isArray(p.palabras_gatillo) ? p.palabras_gatillo.slice(0, 5).join(", ") : ""));
-      const contexto = escapeHtml(Array.isArray(p.contexto_previo_requerido) && p.contexto_previo_requerido.length > 0
-        ? p.contexto_previo_requerido.slice(0, 5).join(", ")
-        : (typeof p.contexto_requerido === "string" ? p.contexto_requerido : (Array.isArray(p.contexto_requerido) ? p.contexto_requerido.join(", ") : "")));
-      const muestra = escapeHtml(p.muestra || "¡El poder despierta en la oscuridad!");
-
-      html += `<div class="fx-card">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-          <div>
-            <span class="fx-proposal-badge">PROPUESTA IA</span>
-            <h4 style="color: var(--accent-gold); margin: 0.35rem 0 0.15rem 0; font-family: var(--font-epic); font-size: 1rem;">${idEsc}</h4>
-            <small style="color: var(--text-dim); font-family: var(--font-mono); font-size: 0.72rem;">Clase: .${escapeHtml(clases)}</small>
-          </div>
-        </div>
-        <div class="fx-preview-box"><span class="fx-dinamico ${clases}">${muestra}</span></div>
-        <div style="font-size: 0.75rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 0.25rem;">
-          ${frases ? `<div><strong style="color: var(--text-main);">Disparadores:</strong> ${frases}</div>` : ""}
-          ${contexto ? `<div><strong style="color: var(--text-main);">Contexto:</strong> ${contexto}</div>` : ""}
-        </div>
-        <div style="display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-          <button class="btn btn-secondary" data-fx-action="descartar-propuesta" data-fx-id="${idEsc}" style="flex: 1; padding: 0.35rem 0.6rem; font-size: 0.75rem; color: var(--accent-crimson);">✕ Descartar</button>
-          <button class="btn btn-primary" data-fx-action="aprobar-propuesta" data-fx-id="${idEsc}" style="flex: 1; padding: 0.35rem 0.6rem; font-size: 0.75rem;">✓ Aprobar</button>
-        </div>
-      </div>`;
-    });
-    contenedor.innerHTML = `${html}</div>`;
+    const grid = crearNodo("div", { className: "fx-grid" });
+    propuestas.forEach((p) => grid.appendChild(crearTarjetaPropuestaFx(p, this.clasesPersonalizadasActivas)));
+    contenedor.appendChild(grid);
   }
 
   renderizarDisparadores(reglas) {
     const contenedor = document.getElementById("fx-disparadores-container");
     if (!contenedor) return;
+    limpiarNodo(contenedor);
     if (!reglas || reglas.length === 0) {
-      contenedor.innerHTML = `<div style="text-align: center; padding: 2rem; color: var(--text-dim);">No hay reglas activas configuradas.</div>`;
+      contenedor.appendChild(crearNodo("div", { className: "fx-empty-state", text: "No hay reglas activas configuradas." }));
       return;
     }
 
-    let html = `<div style="display: flex; flex-direction: column; gap: 0.75rem;">`;
-    reglas.forEach((r) => {
-      const idRaw = String(r.id_efecto || "");
-      const idEsc = escapeHtml(idRaw);
-      const clasesRaw = Array.isArray(r.clases_aplicar) ? r.clases_aplicar.join(", ") : "";
-      const frasesRaw = Array.isArray(r.frases_o_palabras_dialogo) ? r.frases_o_palabras_dialogo.join(", ") : "";
-      const ctxRaw = Array.isArray(r.contexto_previo_requerido) ? r.contexto_previo_requerido.join(", ") : "";
-      const searchStr = escapeHtml(`${idRaw.toLowerCase()} ${frasesRaw.toLowerCase()} ${ctxRaw.toLowerCase()}`);
-
-      html += `<div class="fx-card regla-item" data-id="${idEsc}" data-search="${searchStr}">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <strong style="color: var(--accent-gold); font-size: 0.95rem;">${idEsc}</strong>
-            <span class="fx-chip-tag">Clases: ${escapeHtml(clasesRaw)}</span>
-            ${r.sumar_grito_si_exclamacion ? '<span class="fx-chip-tag" style="color: var(--accent-amber);">+grito en «!»</span>' : ""}
-          </div>
-          <button class="btn btn-secondary" data-fx-action="eliminar-regla" data-fx-id="${idEsc}" style="padding: 0.2rem 0.5rem; font-size: 0.72rem; color: var(--accent-crimson);">🗑️ Eliminar</button>
-        </div>
-        <div style="font-size: 0.78rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 0.25rem;">
-          <div><strong style="color: var(--text-main);">Disparadores:</strong> ${escapeHtml(frasesRaw) || "—"}</div>
-          <div><strong style="color: var(--text-main);">Contexto requerido:</strong> ${escapeHtml(ctxRaw) || "—"}</div>
-        </div>
-      </div>`;
-    });
-    contenedor.innerHTML = `${html}</div>`;
+    const lista = crearNodo("div", { className: "fx-rules-list" });
+    reglas.forEach((r) => lista.appendChild(crearTarjetaReglaFx(r, this.clasesPersonalizadasActivas)));
+    contenedor.appendChild(lista);
   }
 
   filtrarDisparadores(query) {
     document.querySelectorAll(".regla-item").forEach((el) => {
       const s = el.getAttribute("data-search") || "";
-      el.style.display = !query || s.includes(query) ? "flex" : "none";
+      el.classList.toggle("hidden", Boolean(query && !s.includes(query)));
     });
   }
 

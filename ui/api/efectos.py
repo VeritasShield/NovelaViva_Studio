@@ -6,10 +6,11 @@ Usa rutas globales explícitas, actualizaciones RMW atómicas y recarga thread-s
 import logging
 from pathlib import Path
 from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Response
 from pydantic import BaseModel, Field, field_validator
 
 from core.fx_deduplicador import registrar_fx_rechazado, remover_fx_rechazado
+from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
 from core.repositorio_global import repositorio_global
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import validar_identificador_css
@@ -80,11 +81,8 @@ def _sincronizar_lexico_global(engine: StudioEngine, global_db: Path, lexico_dat
         engine.lexico_efectos = lexico_data
 
 
-@router.get("/catalogo", response_model=CatalogoFXResponse)
-def obtener_catalogo_fx(engine: StudioEngine = Depends(get_engine)) -> CatalogoFXResponse:
-    """Retorna el catálogo visual completo, reglas activas y propuestas pendientes de IA."""
+def _leer_reglas_y_propuestas(engine: StudioEngine) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     _, lexico_path, propuestas_path = _obtener_rutas_db(engine)
-
     reglas_activas: List[Dict[str, Any]] = []
     if lexico_path.exists():
         try:
@@ -100,6 +98,13 @@ def obtener_catalogo_fx(engine: StudioEngine = Depends(get_engine)) -> CatalogoF
             propuestas = leidas if isinstance(leidas, list) else []
         except Exception as err:
             logger.warning(f"Error al leer lexico_efectos_propuestas.json: {err}")
+    return reglas_activas, propuestas
+
+
+@router.get("/catalogo", response_model=CatalogoFXResponse)
+def obtener_catalogo_fx(engine: StudioEngine = Depends(get_engine)) -> CatalogoFXResponse:
+    """Retorna el catálogo visual completo, reglas activas y propuestas pendientes de IA."""
+    reglas_activas, propuestas = _leer_reglas_y_propuestas(engine)
 
     return CatalogoFXResponse(
         estilos_dinamicos_atomicos=ESTILOS_DINAMICOS_ATOMICOS,
@@ -107,6 +112,18 @@ def obtener_catalogo_fx(engine: StudioEngine = Depends(get_engine)) -> CatalogoF
         reglas_combinadas=reglas_activas,
         propuestas_pendientes=propuestas,
         conteo_pendientes=len(propuestas)
+    )
+
+
+@router.get("/custom.css")
+def obtener_css_efectos_personalizados(engine: StudioEngine = Depends(get_engine)) -> Response:
+    """Sirve CSS dinámico SSOT para efectos personalizados y propuestas pendientes de Estudio FX."""
+    reglas_activas, propuestas = _leer_reglas_y_propuestas(engine)
+    css_txt = generar_css_efectos_personalizados(reglas_activas, propuestas)
+    return Response(
+        content=css_txt,
+        media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
     )
 
 
