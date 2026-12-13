@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from core.ia_gemini_config import (
+    MAX_ILUSTRACIONES_DEFECTO,
     MAX_VINETAS_DEFECTO,
     PREAMBULO_EDITORIAL_DEFECTO,
     PROMPT_SCHEMA_VERSION,
@@ -15,6 +16,7 @@ from core.ia_gemini_config import (
     REGLA_BLOQUE_2_VOCES,
     REGLA_BLOQUE_3_DIRECCION,
     REGLA_ENTIDAD_TEXTO,
+    asegurar_prompts_defecto_config,
     construir_payload_traduccion,
 )
 
@@ -107,12 +109,60 @@ def resolver_max_vinetas_svg(
     return _resolver_entero_config("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO, config=config, ia_config=ia_config)
 
 
+def resolver_max_ilustraciones(
+    config: Optional[Dict[str, Any]] = None,
+    ia_config: Optional[Dict[str, Any]] = None,
+) -> int:
+    """Resuelve max_ilustraciones_por_capitulo priorizando compilador sobre ia (defecto MAX_ILUSTRACIONES_DEFECTO)."""
+    return _resolver_entero_config("max_ilustraciones_por_capitulo", MAX_ILUSTRACIONES_DEFECTO, config=config, ia_config=ia_config)
+
+
+def resolver_config_compilador(config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Extrae los límites efectivos del compilador normalizados desde config."""
+    cfg = config if isinstance(config, dict) else {}
+    cfg_comp = cfg.get("compilador", {}) if isinstance(cfg.get("compilador"), dict) else {}
+    cfg_ia = cfg.get("ia", {}) if isinstance(cfg.get("ia"), dict) else {}
+    return {
+        "permitir_vinetas_decorativas_genericas": bool(
+            cfg_comp.get(
+                "permitir_vinetas_decorativas_genericas",
+                cfg_ia.get("permitir_vinetas_decorativas_genericas", False),
+            )
+        ),
+        "max_vinetas_por_capitulo": resolver_max_vinetas_svg(config=cfg, ia_config=cfg_ia),
+        "max_notas_editor_por_capitulo": resolver_max_notas_editor(config=cfg, ia_config=cfg_ia),
+        "max_ilustraciones_por_capitulo": resolver_max_ilustraciones(config=cfg, ia_config=cfg_ia),
+    }
+
+
+def aplicar_config_compilador(
+    cfg: Dict[str, Any],
+    *,
+    permitir_vinetas_decorativas_genericas: bool,
+    max_vinetas_por_capitulo: int,
+    max_notas_editor_por_capitulo: int,
+    max_ilustraciones_por_capitulo: int,
+) -> Dict[str, Any]:
+    """Aplica la configuración del compilador asegurando prompts base completos."""
+    comp = cfg.setdefault("compilador", {})
+    if not isinstance(comp, dict):
+        comp = {}
+        cfg["compilador"] = comp
+    comp["permitir_vinetas_decorativas_genericas"] = bool(permitir_vinetas_decorativas_genericas)
+    comp["max_vinetas_por_capitulo"] = int(max_vinetas_por_capitulo)
+    comp["max_notas_editor_por_capitulo"] = int(max_notas_editor_por_capitulo)
+    comp["max_ilustraciones_por_capitulo"] = int(max_ilustraciones_por_capitulo)
+    asegurar_prompts_defecto_config(cfg)
+    return cfg
+
+
 def construir_system_instruction_traduccion(
     prompts: Optional[Dict[str, Any]] = None,
     max_notas_editor: Optional[int] = None,
     catalogo_fx_texto: str = "",
     incluir_entidades_unificadas: bool = False,
     max_vinetas_svg: Optional[int] = None,
+    max_ilustraciones: Optional[int] = None,
 ) -> str:
     """Consolida instrucciones editoriales en 3 bloques numerados sin duplicidad ni saltos."""
     tpl = prompts.get("traduccion_literaria", "") if isinstance(prompts, dict) else ""
@@ -145,11 +195,21 @@ def construir_system_instruction_traduccion(
     if max_notas_editor is not None:
         limite = max(0, int(max_notas_editor))
         if limite == 0:
-            bloque3[-1] = 'NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
+            bloque3[1] = 'NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
         else:
-            bloque3[-1] = (
+            bloque3[1] = (
                 f'NOTAS DE EDITOR: Máximo {limite} nota(s) (incluye activamente de 1 a {limite}) de comentario editorial cómplice o irónico '
                 'con formato `<div class="editor-note"><strong>[🍿] Nota del Editor:</strong> ...</div>`, variando el emoji de apertura (ej. 🍿, 💀, 🕵️‍♂️) y tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
+            )
+    if max_ilustraciones is not None:
+        limite_i = max(0, int(max_ilustraciones))
+        if limite_i == 0:
+            bloque3[2] = 'ILUSTRACIONES EDITORIALES: (DESACTIVADAS) PROHIBIDO emitir marcadores `⟦ILUSTRACION:...⟧` en este capítulo.'
+        else:
+            bloque3[2] = (
+                f'ILUSTRACIONES EDITORIALES (1–{limite_i} MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada '
+                f'(fuera de cajas y diálogos) de 1 a {limite_i} marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. '
+                'PROHIBIDO describir texto superpuesto o globos de diálogo.'
             )
 
     lineas_reglas: List[str] = []

@@ -18,8 +18,8 @@ router = APIRouter(tags=["novelas"])
 
 def calcular_resumen_disco(novel_dir: Path) -> Dict[str, Any]:
     """Calcula de forma centralizada conteos de capítulos y caché de traducción para una novela."""
-    crudos_stems = [p.stem for p in (novel_dir / "capitulos_crudos").glob("*.txt")]
-    compilados_stems = [p.stem for p in (novel_dir / "capitulos_html").glob("*.html")]
+    crudos_stems = [p.stem for p in (novel_dir / "capitulos_crudos").glob("*.txt") if p.is_file()]
+    compilados_stems = [p.stem for p in (novel_dir / "capitulos_html").glob("*.html") if p.is_file()]
     todos_caps = sorted(set(crudos_stems) | set(compilados_stems))
 
     cache_dir = novel_dir / ".cache_traduccion"

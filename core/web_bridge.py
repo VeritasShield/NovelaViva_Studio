@@ -19,6 +19,7 @@ from core.ia_gemini_prompt import (
     construir_prompt_usuario_traduccion,
     construir_system_instruction_traduccion,
     formatear_micro_glosario_estructurado,
+    resolver_max_ilustraciones,
     resolver_max_notas_editor,
 )
 from core.repositorio_global import repositorio_global
@@ -85,6 +86,7 @@ def _construir_paquete_prompt(
     db_personajes: Dict[str, Any],
     db_sitios: Dict[str, Any],
     max_vinetas_svg: int,
+    max_ilustraciones: Optional[int] = None,
 ) -> Dict[str, Any]:
     ia_cfg = cfg_snap.get("ia", {}) if isinstance(cfg_snap, dict) else {}
     prompts = cfg_snap.get("prompts", {}) if isinstance(cfg_snap, dict) else {}
@@ -99,6 +101,7 @@ def _construir_paquete_prompt(
         catalogo_fx_texto=catalogo_fx,
         incluir_entidades_unificadas=True,
         max_vinetas_svg=max_vinetas_svg,
+        max_ilustraciones=max_ilustraciones,
     )
     user_prompt = construir_prompt_usuario_traduccion(texto_segmentado, glosario_txt)
     encabezado = _DIRECTIVA_CHAT_EXTERNO.format(schema=PROMPT_SCHEMA_VERSION)
@@ -117,8 +120,9 @@ def preparar_prompt_web_bridge(
     nombre_capitulo: str,
     texto_crudo: Optional[str] = None,
     max_vinetas_svg: int = 0,
+    max_ilustraciones: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Ensambla el paquete completo Schema v2.4 listo para copiar hacia un chat web externo ($0 COP)."""
+    """Ensambla el paquete completo Schema v2.5 listo para copiar hacia un chat web externo ($0 COP)."""
     clean_slug = sanitizar_slug(slug)
     clean_cap = sanitizar_nombre_capitulo(nombre_capitulo)
     novel_dir = resolver_directorio_novela(engine.biblioteca_path, clean_slug, debe_existir=True)
@@ -137,7 +141,14 @@ def preparar_prompt_web_bridge(
     with engine._config_lock:
         cfg_snap = copy.deepcopy(engine.config)
 
-    paquete = _construir_paquete_prompt(cfg_snap, texto_segmentado, db_personajes, db_sitios, vinetas_cfg)
+    ilus_cfg = (
+        max(0, min(5, int(max_ilustraciones)))
+        if max_ilustraciones is not None
+        else max(0, min(5, resolver_max_ilustraciones(config=cfg_snap)))
+    )
+    paquete = _construir_paquete_prompt(
+        cfg_snap, texto_segmentado, db_personajes, db_sitios, vinetas_cfg, max_ilustraciones=ilus_cfg
+    )
     chars_fuente = len(texto_segmentado)
     adv_longitud = None
     if chars_fuente > MAX_CHARS_RECOMENDADOS_WEB_BRIDGE:
@@ -151,6 +162,7 @@ def preparar_prompt_web_bridge(
         "nombre_capitulo": clean_cap,
         "prompt_schema_version": PROMPT_SCHEMA_VERSION,
         "max_vinetas_svg": vinetas_cfg,
+        "max_ilustraciones": ilus_cfg,
         "prompt_completo": paquete["prompt_completo"],
         "caracteres_prompt": len(paquete["prompt_completo"]),
         "caracteres_fuente": chars_fuente,

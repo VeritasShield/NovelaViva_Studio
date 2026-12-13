@@ -24,6 +24,8 @@ _RE_PROPUESTA_LINEA = re.compile(r'^\s*⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]
 _RE_COLA_PROPUESTA_INLINE = re.compile(r'\s+⟦PROPUESTA_(?:ENTIDAD|FX):\s*\{[^⟧\n]*\}\s*⟧\s*$')
 _RE_VINETA_SVG_COMPLETA = re.compile(r'⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧', re.IGNORECASE)
 _RE_COLA_VINETA_SVG = re.compile(r'(?:\s|^)⟦VINETA_SVG:\s*<svg\b[\s\S]*?</svg>\s*⟧\s*$', re.IGNORECASE)
+_RE_ILUSTRACION_COMPLETA = re.compile(r'⟦ILUSTRACION\s*:[^\n⟧]*⟧', re.IGNORECASE)
+_RE_COLA_ILUSTRACION = re.compile(r'(?:\s|^)⟦ILUSTRACION\s*:[^\n⟧]*⟧\s*$', re.IGNORECASE)
 _RE_TAG_ABIERTO_FINAL = re.compile(r'⟦[^⟧]*$')
 _RE_PUNTUACION_TERMINAL = re.compile(
     r'(?:[:.!?»”"’\'…\-_#*\]\)\>]|⟦/[A-Z]+⟧|⟦(?:P|FX):[^\n⟧]+⟧)$'
@@ -201,6 +203,10 @@ def diagnosticar_completitud_lote(texto_trad: str, texto_orig: str) -> Optional[
         if m_svg:
             cuerpo = cuerpo[: m_svg.start()].rstrip()
             continue
+        m_ilus = _RE_COLA_ILUSTRACION.search(cuerpo)
+        if m_ilus:
+            cuerpo = cuerpo[: m_ilus.start()].rstrip()
+            continue
         lineas = cuerpo.splitlines()
         while lineas:
             ultima = lineas[-1].strip()
@@ -222,7 +228,8 @@ def diagnosticar_completitud_lote(texto_trad: str, texto_orig: str) -> Optional[
     if _RE_TAG_ABIERTO_FINAL.search(cuerpo_prosa):
         logger_cfg.warning(f"[Completitud] Lote rechazado por marcador sin cerrar: '{cuerpo_prosa[-35:]}'.")
         return f"tag_sin_cerrar ('{cuerpo_prosa[-35:]}')"
-    prosa_sin_svgs = _RE_VINETA_SVG_COMPLETA.sub("", cuerpo_prosa).strip()
+    prosa_sin_svgs = _RE_VINETA_SVG_COMPLETA.sub("", cuerpo_prosa)
+    prosa_sin_svgs = _RE_ILUSTRACION_COMPLETA.sub("", prosa_sin_svgs).strip()
     t_orig = texto_orig.strip()
     if len(t_orig) >= 300 and len(prosa_sin_svgs) < int(len(t_orig) * 0.45):
         logger_cfg.warning(

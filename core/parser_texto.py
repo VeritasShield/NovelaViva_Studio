@@ -18,10 +18,9 @@ from core.parser_dialogo_linea import ProcesadorLineaDialogo
 from core.parser_entidades_badges import GestorEntidadesBadges
 from core.parser_formato_epico import FormateadorEpico
 from core.parser_narrativa_pensamientos import ProcesadorNarrativaPensamientos
+from core.caja_especial_formato import resolver_tema_cajas_novela
+from core.ilustraciones_editorial import resolver_novel_dir_seguro
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
-from core.repositorio_io import leer_json_sin_lock
-from core.sanitizador_html_css import validar_tema_caja_especial
-from core.seguridad_rutas import RutaInseguraError, resolver_directorio_novela, sanitizar_slug
 from core.parser_preprocesador import (
     compilar_patrones_lexico_parser,
     preprocesar_texto_capitulo,
@@ -32,27 +31,6 @@ from core.parser_preprocesador import (
 from core.parser_modelos import *
 
 logger = logging.getLogger("NovelaViva.ParserTexto")
-
-
-def _resolver_tema_cajas_novela(
-    db_sitios_y_sistemas: Optional[Dict[str, Any]],
-    slug: Optional[str],
-    biblioteca_path: Optional[Path],
-) -> str:
-    """Resuelve tema_cajas desde el dict en memoria o leyendo metadata.json sin mutar db_sitios."""
-    if isinstance(db_sitios_y_sistemas, dict) and db_sitios_y_sistemas.get("tema_cajas"):
-        return validar_tema_caja_especial(db_sitios_y_sistemas.get("tema_cajas"), defecto="default")
-    if slug and biblioteca_path:
-        try:
-            novel_dir = resolver_directorio_novela(Path(biblioteca_path), sanitizar_slug(slug), debe_existir=False)
-            meta_file = novel_dir / "metadata.json"
-            if meta_file.exists():
-                meta = leer_json_sin_lock(meta_file, default={})
-                if isinstance(meta, dict):
-                    return validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default")
-        except (RutaInseguraError, OSError, ValueError) as err:
-            logger.debug("No se pudo resolver tema_cajas desde metadata (%s): %s", slug, err)
-    return "default"
 
 
 class ParserTexto:
@@ -66,12 +44,15 @@ class ParserTexto:
     ) -> None:
         self.db_personajes = db_personajes
         self.db_sitios_y_sistemas = db_sitios_y_sistemas
-        self.tema_cajas: str = _resolver_tema_cajas_novela(db_sitios_y_sistemas, slug, biblioteca_path)
+        self.tema_cajas: str = resolver_tema_cajas_novela(db_sitios_y_sistemas, slug, biblioteca_path)
         self.verbos_dialogo = verbos_dialogo
         self.gestor_ia = gestor_ia
         self.slug = slug
         self.biblioteca_path = biblioteca_path
         self.audit = audit
+        self.cap_actual: Optional[str] = None
+        self.ilustraciones_slots_emitidas: List[Dict[str, str]] = []
+        self.mapa_ilustraciones_slots: Dict[str, Dict[str, str]] = {}
         self._ultimo_audit_dialogo: Dict[str, Any] = {}
         self._ultimo_origen_fallback: Optional[Any] = None
         self._ultimo_veto_vocativo: bool = False
@@ -164,17 +145,27 @@ class ParserTexto:
             self.personajes_incapacitados_escena.clear()
             self.personajes_con_accion_fisica_escena.clear()
 
+    def _resolver_novel_dir(self) -> Optional[Path]:
+        """Resuelve con seguridad la carpeta de novela activa para verificar .webp en disco."""
+        return resolver_novel_dir_seguro(self.biblioteca_path, self.slug)
+
     def _preprocesar_texto(self, texto_crudo: str) -> str:
         """Sanitiza ruido de OCR, traduce si es inglés y normaliza propuestas y guiones."""
         return preprocesar_texto_capitulo(self, texto_crudo)
 
-    def parsear_capitulo(self, texto_crudo: str, es_tier_gemini: Optional[bool] = None) -> List[ElementoTexto]:
+    def parsear_capitulo(
+        self,
+        texto_crudo: str,
+        es_tier_gemini: Optional[bool] = None,
+        cap_actual: Optional[str] = None,
+    ) -> List[ElementoTexto]:
         """Analiza el capítulo completo garantizando 100% de preservación de texto."""
         if not texto_crudo or not texto_crudo.strip():
             return []
 
         resetear_estado_parser(self, preservar_contexto_inicial=(self._capitulos_parseados == 0))
         self._capitulos_parseados += 1
+        self.cap_actual = cap_actual
 
         if es_tier_gemini is not None:
             self.es_tier_gemini = es_tier_gemini
@@ -338,4 +329,12 @@ class ParserTexto:
 
             idx = self.narrativa.procesar_parrafo_narrativo(linea, idx, lineas, elementos, estado)
 
-        return self._estructurar_portadas_libro(elementos)
+        resultado = self._estructurar_portadas_libro(elementos)
+        self.cap_actual = None
+        if resultado:
+            novel_dir = self._resolver_novel_dir()
+            if self.ilustraciones_slots_emitidas or novel_dir is not None:
+                resultado[0].metadata["ilustraciones_slots"] = list(self.ilustraciones_slots_emitidas)
+                if novel_dir is not None:
+                    resultado[0].metadata["novel_dir"] = str(novel_dir)
+        return resultado

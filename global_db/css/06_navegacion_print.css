@@ -307,6 +307,27 @@
   .fx-bloque.escala-rugido { font-size: 2.25rem !important; }
   .fx-bloque.escala-colosal { font-size: 2.75rem !important; }
 
+  figure.ilustracion-editorial {
+    margin: 1.2em auto !important;
+    padding: 0.5rem !important;
+    max-width: 100% !important;
+    max-height: 195mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: rgba(100, 116, 139, 0.35) !important;
+  }
+
+  figure.ilustracion-editorial img {
+    max-height: 175mm !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   /* Evitar encabezados huérfanos al pie de página */
   h1, h2, h3 {
     page-break-after: avoid !important;

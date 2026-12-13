@@ -7,13 +7,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Set
 
-from core.parser_modelos import (
-    ElementoTexto,
-    PATRON_INSTITUCION_UNIVERSAL,
-    PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL
-)
+from core.parser_modelos import ElementoTexto, PATRON_INSTITUCION_UNIVERSAL
 from core.caja_especial_formato import normalizar_html_caja_especial
-from core.fx_bloque_climax import es_linea_fx_bloque
+from core.fx_bloque_climax import aplicar_leyes_bloque_impacto, es_linea_fx_bloque
+from core.ilustraciones_editorial import PATRON_SLOT_PENDIENTE, es_linea_ilustracion_editorial
 from core.nota_editor_formato import construir_html_nota_editor, extraer_cabecera_nota_editor
 from core.sanitizador_html_css import escapar_html
 
@@ -66,9 +63,26 @@ class ProcesadorBloquesEstructurales:
             elementos.append(ElementoTexto(tipo="h2" if linea.startswith("<h2") else "h3", contenido_raw=linea, contenido_html=linea))
             return idx + 1
 
-        if es_linea_fx_bloque(linea):
+        if es_linea_fx_bloque(linea) or es_linea_ilustracion_editorial(linea):
             self.ctx.consecutivos_narracion += 1
             elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw=linea, contenido_html=linea))
+            return idx + 1
+
+        m_ilus_slot = PATRON_SLOT_PENDIENTE.match(linea)
+        if m_ilus_slot:
+            slot_id = m_ilus_slot.group(1)
+            mapa_slots = getattr(self.ctx, "mapa_ilustraciones_slots", None) or {}
+            slot_dict = dict(mapa_slots.get(slot_id) or {"id": slot_id, "escena": "", "pie": "", "prompt_nano_banana": ""})
+            meta_slot: Dict[str, Any] = {"ilustracion_slot": slot_dict}
+            novel_dir_ctx = self.ctx._resolver_novel_dir() if hasattr(self.ctx, "_resolver_novel_dir") else None
+            if novel_dir_ctx is not None:
+                meta_slot["novel_dir"] = str(novel_dir_ctx)
+            elementos.append(ElementoTexto(
+                tipo="ilustracion_slot",
+                contenido_raw=slot_dict.get("escena", ""),
+                contenido_html="",
+                metadata=meta_slot,
+            ))
             return idx + 1
 
         if linea.startswith("<div") or linea.startswith("<figure"):
@@ -145,63 +159,17 @@ class ProcesadorBloquesEstructurales:
 
             # Leyes de Escala Tipográfica y Filtros Anti-Eco en bloques de impacto crudos
             if "fx-impacto" in html_completo:
-                texto_puro_impacto = re.sub(r'<[^>]+>', '', html_completo).strip()
-                tokens_echo = re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', texto_puro_impacto.lower())
-                texto_previo = estado.ultimo_parrafo_narrativo or ""
-                tokens_previos = re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', texto_previo.lower())
-
-                # Ley 3: Filtro Anti-Eco
-                if len(tokens_echo) >= 2 and tokens_previos and " ".join(tokens_echo) in " ".join(tokens_previos):
-                    return curr
-
-                # Ley 1: Prohibición absoluta de escalas gigantes en pensamientos internos
-                es_pensamiento_interno = (
-                    "<em>" in html_completo or
-                    bool(re.search(r'\b(?:quiero\s+decir|es\s+decir|para\s+(?:sus|mis)\s+adentros)\b', texto_puro_impacto, re.IGNORECASE))
+                res_impacto = aplicar_leyes_bloque_impacto(
+                    html_completo,
+                    ctx=self.ctx,
+                    lineas=lineas,
+                    curr=curr,
+                    total_lineas=total_lineas,
+                    elementos=elementos,
+                    estado=estado,
                 )
-                if es_pensamiento_interno:
-                    m_em = re.search(r'<em>([\s\S]*?)</em>', html_completo)
-                    texto_pensamiento = m_em.group(1).strip() if m_em else texto_puro_impacto
-                    inline_efecto = "fx-grito" if ("fx-grito" in html_completo or "fx-temblor" in html_completo) else ("fx-luz" if "fx-luz" in html_completo else "")
-                    cuerpo_em = f'<span class="{inline_efecto}">{texto_pensamiento}</span>' if inline_efecto else texto_pensamiento
-                    pensador_id = self.ctx.pov_actual_id or self.ctx.ultimo_pensador_id
-                    badge_html = self.ctx.generar_badge_pensamiento(pensador_id) if pensador_id else ""
-                    prefix = f"{badge_html} " if badge_html else ""
-                    elementos.append(ElementoTexto(
-                        tipo="parrafo",
-                        contenido_raw=texto_puro_impacto,
-                        contenido_html=f'<p>{prefix}<em>{cuerpo_em}</em></p>',
-                        metadata={"es_narracion": True, "pensador_id": pensador_id}
-                    ))
-                    estado.total_parrafos_emitidos += 1
-                    self.ctx.ultimo_pensador_id = pensador_id
-                    estado.ultimo_parrafo_narrativo = texto_puro_impacto
-                    return curr
-
-                palabras_impacto = texto_puro_impacto.split()
-                if len(palabras_impacto) >= 23:
-                    if "escala-solemne" not in html_completo:
-                        html_completo = re.sub(r'class="([^"]*fx-impacto[^"]*)"', r'class="\1 escala-solemne"', html_completo)
-                    elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw=html_completo, contenido_html=html_completo))
-                    estado.total_parrafos_emitidos += 1
-                    estado.ultimo_parrafo_narrativo = texto_puro_impacto
-                    return curr
-
-                # Ley 2: Límites de longitud para .escala-colosal y .escala-rugido
-                if ("escala-colosal" in html_completo or "escala-rugido" in html_completo) and (len(palabras_impacto) > 5 or len(texto_puro_impacto) > 35):
-                    elementos.append(ElementoTexto(tipo="parrafo", contenido_raw=html_completo, contenido_html=f'<p>{texto_puro_impacto}</p>', metadata={"es_narracion": True}))
-                    estado.total_parrafos_emitidos += 1
-                    estado.ultimo_parrafo_narrativo = texto_puro_impacto
-                    return curr
-
-                # Ley 4: Respeto al contexto acústico de calma / voz baja
-                patron_acustica_calma = re.compile(r'\b(tono\s+bajo|voz\s+baja|voz\s+pausada|susurr[oó]|murmur[oó]|con\s+calma|tono\s+suave)\b', re.IGNORECASE)
-                lineas_proximas = [lineas[k].strip() for k in range(curr, min(total_lineas, curr + 3)) if lineas[k].strip()]
-                if (patron_acustica_calma.search(texto_previo) or patron_acustica_calma.search(" ".join(lineas_proximas))) and not PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL.search(texto_puro_impacto):
-                    elementos.append(ElementoTexto(tipo="parrafo", contenido_raw=html_completo, contenido_html=f'<p>{texto_puro_impacto}</p>', metadata={"es_narracion": True}))
-                    estado.total_parrafos_emitidos += 1
-                    estado.ultimo_parrafo_narrativo = texto_puro_impacto
-                    return curr
+                if res_impacto is not None:
+                    return res_impacto
 
             html_completo = normalizar_html_caja_especial(
                 html_completo,

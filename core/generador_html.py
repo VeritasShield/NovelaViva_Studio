@@ -28,9 +28,15 @@ from core.generador_estilos_css import (
     preparar_dom_exportacion,
 )
 from core.gestor_ia import NotaEditor
+from core.ilustraciones_editorial import (
+    guardar_manifest_ilustraciones,
+    obtener_ruta_webp,
+    renderizar_figure_ilustracion,
+)
 from core.parser_texto import ElementoTexto
 from core.repositorio_io import escribir_texto_atomico
 from core.sanitizador_html_css import escapar_html
+from core.seguridad_rutas import RutaInseguraError, sanitizar_nombre_capitulo
 
 logger = logging.getLogger("NovelaViva.GeneradorHTML")
 
@@ -48,6 +54,7 @@ class GeneradorHTML:
         self._css_mtime: float = 0.0
         self._css_count: int = 0
         self.css_base_contenido: str = ""
+        self._pendiente_manifest: Optional[Tuple[Path, str, List[Dict[str, Any]]]] = None
         self._cargar_css_base()
 
     @classmethod
@@ -155,10 +162,26 @@ class GeneradorHTML:
         opciones_ui: Optional[Dict[str, Any]] = None
     ) -> str:
         """Une el texto procesado, efectos, estilos y metadatos en un HTML5 standalone."""
+        self._pendiente_manifest = None
         self._cargar_css_base()
         css_personajes = self.generar_css_personajes(db_personajes)
         css_ui = self.generar_css_opciones_ui(opciones_ui)
         filtro_svg = self.generar_filtro_viscosidad_svg()
+
+        novel_dir_str: str = ""
+        slots_manifest: List[Dict[str, Any]] = []
+        for elem in elementos:
+            meta = getattr(elem, "metadata", None) or {}
+            if not novel_dir_str and meta.get("novel_dir"):
+                novel_dir_str = str(meta["novel_dir"])
+            if not slots_manifest and isinstance(meta.get("ilustraciones_slots"), list):
+                slots_manifest = list(meta["ilustraciones_slots"])
+        if not slots_manifest:
+            slots_manifest = [
+                elem.metadata["ilustracion_slot"]
+                for elem in elementos
+                if elem.tipo == "ilustracion_slot" and isinstance((elem.metadata or {}).get("ilustracion_slot"), dict)
+            ]
 
         mapa_vinetas: Dict[int, List[str]] = {}
         if vinetas_insertar:
@@ -177,13 +200,27 @@ class GeneradorHTML:
             )
 
         for idx, elem in enumerate(elementos):
-            cuerpo_html_partes.append(elem.contenido_html)
+            if elem.tipo == "ilustracion_slot":
+                slot = (elem.metadata or {}).get("ilustracion_slot") or {}
+                slot_id = str(slot.get("id") or "")
+                n_dir_eff = str((elem.metadata or {}).get("novel_dir") or novel_dir_str or "")
+                if slot_id and cap_actual and n_dir_eff:
+                    try:
+                        if obtener_ruta_webp(Path(n_dir_eff), cap_actual, slot_id).is_file():
+                            cuerpo_html_partes.append(renderizar_figure_ilustracion(slot, cap_actual))
+                    except (RutaInseguraError, OSError) as err:
+                        logger.debug("Ilustración pendiente omitida (%s/%s): %s", cap_actual, slot_id, err)
+            else:
+                cuerpo_html_partes.append(elem.contenido_html)
             if idx in mapa_vinetas:
                 for v_html in mapa_vinetas[idx]:
                     cuerpo_html_partes.append(v_html)
             if idx in mapa_notas:
                 for n_html in mapa_notas[idx]:
                     cuerpo_html_partes.append(n_html)
+
+        if cap_actual and novel_dir_str:
+            self._pendiente_manifest = (Path(novel_dir_str), cap_actual, slots_manifest)
 
         if cap_actual:
             cuerpo_html_partes.append(
@@ -224,8 +261,17 @@ class GeneradorHTML:
         ruta_salida: Path
     ) -> Path:
         """Guarda el HTML5 compilado en disco de forma atómica bajo lock por capítulo."""
+        pendiente = self._pendiente_manifest
+        self._pendiente_manifest = None
         try:
             escribir_texto_atomico(ruta_salida, html_contenido, lock_path=ruta_salida.with_name(f"{ruta_salida.name}.lock"))
+            if pendiente is not None:
+                n_dir, cap_p, slots_p = pendiente
+                try:
+                    if sanitizar_nombre_capitulo(ruta_salida.stem) == sanitizar_nombre_capitulo(cap_p):
+                        guardar_manifest_ilustraciones(n_dir, cap_p, slots_p)
+                except (RutaInseguraError, OSError) as err_m:
+                    logger.warning("No se pudo persistir manifest de ilustraciones (%s): %s", cap_p, err_m)
             return ruta_salida
         except Exception as err:
             raise GeneradorHTMLError(

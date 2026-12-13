@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from main import StudioEngine
 from ui.api.novelas import router as novelas_router
+from ui.api.ilustraciones import router as ilustraciones_router
 from ui.api.capitulos import router as capitulos_router
 from ui.api.entidades import router as entidades_router
 from ui.api.compilacion import router as compilacion_router
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
 
     # Registrar routers modulares (SRP)
     app.include_router(novelas_router)
+    app.include_router(ilustraciones_router)
     app.include_router(capitulos_router)
     app.include_router(entidades_router)
     app.include_router(entidades_propuestas_router)

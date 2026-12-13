@@ -32,7 +32,7 @@ def get_engine() -> StudioEngine:
 async def generar_prompt_web_bridge(
     datos: WebBridgePromptRequest, engine: StudioEngine = Depends(get_engine)
 ) -> WebBridgePromptResponse:
-    """Exporta el paquete completo Schema v2.4 listo para copiar en un chat externo."""
+    """Exporta el paquete completo Schema v2.5 listo para copiar en un chat externo."""
     try:
         paquete = preparar_prompt_web_bridge(
             engine=engine,
@@ -40,6 +40,7 @@ async def generar_prompt_web_bridge(
             nombre_capitulo=datos.nombre_capitulo,
             texto_crudo=datos.texto_crudo,
             max_vinetas_svg=datos.max_vinetas_svg,
+            max_ilustraciones=datos.max_ilustraciones,
         )
         return WebBridgePromptResponse(**paquete)
     except RutaInseguraError as err:

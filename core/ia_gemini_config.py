@@ -26,9 +26,10 @@ from core.ia_gemini_reglas import (
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
-PROMPT_SCHEMA_VERSION: str = "2.4"
+PROMPT_SCHEMA_VERSION: str = "2.5"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
 MAX_VINETAS_DEFECTO: int = 0
+MAX_ILUSTRACIONES_DEFECTO: int = 2
 MODOS_DESCUBRIMIENTO_VALIDOS = ("unificado", "dos_llamadas", "offline")
 
 
@@ -89,6 +90,7 @@ def construir_config_defecto() -> Dict[str, Any]:
             "permitir_vinetas_decorativas_genericas": False,
             "max_vinetas_por_capitulo": MAX_VINETAS_DEFECTO,
             "max_notas_editor_por_capitulo": 2,
+            "max_ilustraciones_por_capitulo": MAX_ILUSTRACIONES_DEFECTO,
         },
         "prompts": {
             "descubrir_entidades": PROMPT_DESCUBRIR_ENTIDADES_DEFECTO,

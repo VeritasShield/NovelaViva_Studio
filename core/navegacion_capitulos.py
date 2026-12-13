@@ -17,12 +17,12 @@ def obtener_vecinos_capitulo(
     """Determina los nombres de los capítulos anterior y siguiente ordenados numéricamente."""
     novel_dir = biblioteca_path / slug
     crudos = (
-        {p.stem for p in (novel_dir / "capitulos_crudos").glob("*.txt")}
+        {p.stem for p in (novel_dir / "capitulos_crudos").glob("*.txt") if p.is_file()}
         if (novel_dir / "capitulos_crudos").exists()
         else set()
     )
     htmls = (
-        {p.stem for p in (novel_dir / "capitulos_html").glob("*.html")}
+        {p.stem for p in (novel_dir / "capitulos_html").glob("*.html") if p.is_file()}
         if (novel_dir / "capitulos_html").exists()
         else set()
     )

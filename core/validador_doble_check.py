@@ -197,5 +197,8 @@ class ValidadorDobleCheck:
             elif "editor-note" in (getattr(elem, "contenido_html", "") or ""):
                 if "trascienden la comprensión humana" in elem.contenido_html:
                     elem.contenido_html = ""
-        return [e for e in elementos_curados if e.contenido_html != ""], notas_filtradas, vinetas_filtradas
+        return [
+            e for e in elementos_curados
+            if e.contenido_html != "" or getattr(e, "tipo", "") == "ilustracion_slot"
+        ], notas_filtradas, vinetas_filtradas
 

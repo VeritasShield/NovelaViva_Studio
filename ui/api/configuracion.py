@@ -14,7 +14,6 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.ia_gemini_config import (
     CATALOGO_MODELOS_GEMINI,
-    MAX_VINETAS_DEFECTO,
     MODELO_GEMINI_DEFECTO,
     MODOS_DESCUBRIMIENTO_VALIDOS,
     asegurar_prompts_defecto_config,
@@ -22,6 +21,10 @@ from core.ia_gemini_config import (
     es_modelo_gemini_valido,
     extraer_claves_api,
     resolver_modo_descubrimiento_entidades,
+)
+from core.ia_gemini_prompt import (
+    aplicar_config_compilador,
+    resolver_config_compilador,
 )
 from core.repositorio_io import leer_y_actualizar_json_atomico
 from main import StudioEngine
@@ -274,32 +277,9 @@ async def test_fallback_endpoint(engine: StudioEngine = Depends(get_engine)):
 def obtener_configuracion_compilador(
     engine: StudioEngine = Depends(get_engine)
 ) -> CompiladorConfigResponse:
-    """
-    Retorna la configuración activa del compilador y las viñetas vectoriales.
-    """
-    config = engine.config
-    cfg_comp = config.get("compilador", {})
-    cfg_ia = config.get("ia", {})
-
-    permitir_fallback = cfg_comp.get(
-        "permitir_vinetas_decorativas_genericas",
-        cfg_ia.get("permitir_vinetas_decorativas_genericas", False)
-    )
-    max_vinetas = cfg_comp.get(
-        "max_vinetas_por_capitulo",
-        cfg_ia.get("max_vinetas_por_capitulo", MAX_VINETAS_DEFECTO)
-    )
-    max_notas = cfg_comp.get(
-        "max_notas_editor_por_capitulo",
-        cfg_ia.get("max_notas_editor_por_capitulo", 2)
-    )
-
-    return CompiladorConfigResponse(
-        permitir_vinetas_decorativas_genericas=bool(permitir_fallback),
-        max_vinetas_por_capitulo=int(max_vinetas),
-        max_notas_editor_por_capitulo=int(max_notas),
-        status="ok"
-    )
+    """Retorna la configuración activa del compilador, viñetas e ilustraciones."""
+    resolved = resolver_config_compilador(engine.config)
+    return CompiladorConfigResponse(**resolved, status="ok")
 
 
 @router.put("/compilador", response_model=CompiladorConfigResponse)
@@ -314,11 +294,13 @@ def actualizar_configuracion_compilador(
 
         def _mutar_comp(raw: Any) -> tuple[Dict[str, Any], bool, Dict[str, Any]]:
             cfg = dict(raw) if isinstance(raw, dict) else dict(engine.config)
-            comp = cfg.setdefault("compilador", {})
-            comp["permitir_vinetas_decorativas_genericas"] = datos.permitir_vinetas_decorativas_genericas
-            comp["max_vinetas_por_capitulo"] = datos.max_vinetas_por_capitulo
-            comp["max_notas_editor_por_capitulo"] = datos.max_notas_editor_por_capitulo
-            asegurar_prompts_defecto_config(cfg)
+            aplicar_config_compilador(
+                cfg,
+                permitir_vinetas_decorativas_genericas=datos.permitir_vinetas_decorativas_genericas,
+                max_vinetas_por_capitulo=datos.max_vinetas_por_capitulo,
+                max_notas_editor_por_capitulo=datos.max_notas_editor_por_capitulo,
+                max_ilustraciones_por_capitulo=datos.max_ilustraciones_por_capitulo,
+            )
             return cfg, True, cfg
 
         config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_comp, default_factory=construir_config_defecto)
@@ -326,15 +308,10 @@ def actualizar_configuracion_compilador(
 
         logger.info(
             f"Configuración de compilador actualizada: vinetas_genericas={datos.permitir_vinetas_decorativas_genericas}, "
-            f"max_vinetas={datos.max_vinetas_por_capitulo}, max_notas={datos.max_notas_editor_por_capitulo}."
+            f"max_vinetas={datos.max_vinetas_por_capitulo}, max_notas={datos.max_notas_editor_por_capitulo}, "
+            f"max_ilustraciones={datos.max_ilustraciones_por_capitulo}."
         )
-
-        return CompiladorConfigResponse(
-            permitir_vinetas_decorativas_genericas=datos.permitir_vinetas_decorativas_genericas,
-            max_vinetas_por_capitulo=datos.max_vinetas_por_capitulo,
-            max_notas_editor_por_capitulo=datos.max_notas_editor_por_capitulo,
-            status="ok"
-        )
+        return CompiladorConfigResponse(**resolver_config_compilador(config_data), status="ok")
     except Exception as err:
         logger.error(f"Error al actualizar configuración del compilador: {err}")
         raise HTTPException(status_code=500, detail=f"No se pudo guardar la configuración del compilador: {str(err)}")

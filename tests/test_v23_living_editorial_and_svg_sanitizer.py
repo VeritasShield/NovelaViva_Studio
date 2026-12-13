@@ -103,7 +103,7 @@ def test_02_combinable_3layer_fx_whitelist_and_nested_spans() -> None:
 
 
 def test_03_dynamic_rule6_expressive_rules_and_svg_completitud() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.4"
+    assert PROMPT_SCHEMA_VERSION == "2.5"
     assert resolver_max_vinetas_svg({"compilador": {"max_vinetas_por_capitulo": 2}, "ia": {"max_vinetas_por_capitulo": 0}}) == 2
 
     sys_cero = construir_system_instruction_traduccion({}, max_notas_editor=0, max_vinetas_svg=0)

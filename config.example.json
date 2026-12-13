@@ -29,7 +29,8 @@
   "compilador": {
     "permitir_vinetas_decorativas_genericas": false,
     "max_vinetas_por_capitulo": 0,
-    "max_notas_editor_por_capitulo": 2
+    "max_notas_editor_por_capitulo": 2,
+    "max_ilustraciones_por_capitulo": 2
   },
   "prompts": {
     "descubrir_entidades": "Extrae únicamente personajes y sitios nuevos relevantes que no estén en {conocidos_json} dentro de:\n{texto}",

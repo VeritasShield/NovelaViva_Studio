@@ -84,7 +84,7 @@ def test_01_prompt_endpoint_exports_schema_v24_glossary_fx_and_svg_gating(tmp_pa
         })
         assert res0.status_code == 200
         d0 = res0.json()
-        assert d0["prompt_schema_version"] == PROMPT_SCHEMA_VERSION == "2.4"
+        assert d0["prompt_schema_version"] == PROMPT_SCHEMA_VERSION == "2.5"
         assert d0["max_vinetas_svg"] == 0
         assert "VIÑETAS SVG" not in d0["prompt_completo"]
         assert "```text" in d0["prompt_completo"]

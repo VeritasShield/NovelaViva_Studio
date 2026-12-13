@@ -183,8 +183,8 @@ def obtener_detalle_novela(slug: str, engine: StudioEngine = Depends(get_engine)
     """Obtiene los metadatos completos, lista de capítulos crudos y compilados, y personajes."""
     novel_dir, clean_slug = validar_novela_dir(engine, slug)
     meta, personajes, sitios = engine.cargar_datos_novela(clean_slug)
-    crudos = sorted([f.stem for f in (novel_dir / "capitulos_crudos").glob("*.txt")])
-    compilados = sorted([f.stem for f in (novel_dir / "capitulos_html").glob("*.html")])
+    crudos = sorted([f.stem for f in (novel_dir / "capitulos_crudos").glob("*.txt") if f.is_file()])
+    compilados = sorted([f.stem for f in (novel_dir / "capitulos_html").glob("*.html") if f.is_file()])
     return NovelaDetalle(
         metadata=meta, personajes=personajes, sitios=sitios, capitulos_crudos=crudos, capitulos_compilados=compilados
     )

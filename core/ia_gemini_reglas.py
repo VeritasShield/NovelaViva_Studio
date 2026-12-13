@@ -44,8 +44,9 @@ REGLA_ENTIDAD_TEXTO: str = (
 
 REGLA_BLOQUE_3_DIRECCION: tuple[str, ...] = (
     "DIRECCIÓN DE ESCALA Y FX COMBINABLES (2–4 MOMENTOS): Prioriza activamente de 2 a 4 clímax clave (onomatopeyas, exclamaciones cortas, reacciones de pánico o revelaciones) aplicando combinaciones de 3 capas con `+` (`⟦FX:escala-susurro+fx-susurro+fx-oscuridad|...⟧`, `⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde todo!⟧`, `⟦FX:escala-colosal+fx-revelacion+fx-luz|¡Despierta!⟧`; Capa A `escala-susurro`/`escala-grito`/`escala-rugido`/`escala-colosal`, Capa B `fx-grito`/`fx-terror`/`fx-impacto`/`fx-revelacion`/`fx-locura`/`fx-susurro`, Capa C `fx-sangre`/`fx-corte`/`fx-fuego`/`fx-hielo`/`fx-veneno`/`fx-luz`/`fx-oscuridad`). "
-    "Aplica `escala-grito` y `escala-colosal` SOLO a exclamaciones cortas, onomatopeyas o frases de 1–5 palabras de alto impacto (NUNCA a oraciones largas multi-cláusula). En pensamientos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito` con física/materia; prohíbe `escala-colosal` o `fx-sangre` en pensamientos cotidianos o cómicos y PROHIBIDO duplicar gritos eco. Como complemento secundario usa un estilo de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧` y, solo si surge una estética recurrente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: `⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`.",
+    "Aplica `escala-grito`, `escala-rugido` y `escala-colosal` SOLO a exclamaciones cortas, onomatopeyas o frases de 1–5 palabras de alto impacto (NUNCA a oraciones largas multi-cláusula); si es un estallido independiente de 1–5 palabras, colócalo en su propia línea separada para activarlo como bloque clímax visual. En pensamientos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito` con física/materia; prohíbe `escala-colosal` o `fx-sangre` en pensamientos cotidianos o cómicos y PROHIBIDO duplicar gritos eco. Como complemento secundario usa un estilo de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧` y, solo si surge una estética recurrente nueva no cubierta por `[FX ACTIVOS]`, emite como máximo 1 línea al final: `⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧`.",
     "NOTAS DE EDITOR: Máximo 2 nota(s) (incluye activamente de 1 a 2) de comentario editorial cómplice o irónico con formato `<div class=\"editor-note\"><strong>[🍿] Nota del Editor:</strong> ...</div>`, variando el emoji de apertura (ej. 🍿, 💀, 🕵️‍♂️), tono vivo y sin spoilers ni enciclopedismo, con distancia mínima de 8 párrafos entre ellas.",
+    "ILUSTRACIONES EDITORIALES (1–2 MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada (fuera de cajas y diálogos) de 1 a 2 marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. PROHIBIDO describir texto superpuesto o globos de diálogo.",
 )
 
 REGLAS_MARCADORES_TRADUCCION: str = "\n".join([
@@ -65,7 +66,8 @@ PREAMBULO_EDITORIAL_DEFECTO: str = (
     "corrigiendo errores evidentes de OCR/scraper sin omitir ni resumir hechos, y respetando "
     "el género y tratamiento de cada personaje según el glosario estructurado.\n"
     "2. CAJAS DE SISTEMA (.special-box): Solo usa `<div class=\"special-box\">...</div>` cuando el texto "
-    "original contenga fichas, notificaciones de sistema, inscripciones destacadas o diarios literales."
+    "original contenga fichas, notificaciones de sistema, inscripciones destacadas o diarios literales; "
+    "opcionalmente añade `data-tema=\"sistema|pergamino|expediente\"` según la naturaleza de esa caja."
 )
 
 PROMPT_DESCUBRIR_ENTIDADES_DEFECTO: str = (

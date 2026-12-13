@@ -11,6 +11,10 @@ from typing import Any, Dict, Optional, Tuple
 from core.auditoria_hooks import resumen_texto
 from core.fx_bloque_climax import expandir_fx_bloques_climax
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
+from core.ilustraciones_editorial import (
+    MAX_ILUSTRACIONES_CAPITULO,
+    extraer_y_resolver_ilustraciones,
+)
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_modelos import (
     PATRON_FX_DINAMICO,
@@ -105,6 +109,8 @@ def resetear_estado_parser(ctx: Any, preservar_contexto_inicial: bool = False) -
     ctx.propuestas_entidades_emitidas.clear()
     ctx.ultimos_tokens.clear()
     ctx.es_tier_gemini = False
+    ctx.ilustraciones_slots_emitidas = []
+    ctx.mapa_ilustraciones_slots = {}
 
 
 _ESCALAS_FX_PERMITIDAS = frozenset({
@@ -173,27 +179,35 @@ def formatear_fx_dinamico_match(m: re.Match) -> str:
 _formatear_fx_dinamico_match = formatear_fx_dinamico_match
 
 
-def _resolver_max_vinetas_ctx(ctx: Any) -> int:
-    directo = getattr(ctx, "max_vinetas_por_capitulo", None)
+def _resolver_limite_compilador_ctx(ctx: Any, clave: str, defecto: int) -> int:
+    directo = getattr(ctx, clave, None)
     if directo is not None:
         try:
             return max(0, int(directo))
         except (TypeError, ValueError):
-            return 0
+            return defecto
     gestor = getattr(ctx, "gestor_ia", None)
     for src in (getattr(ctx, "config", None), getattr(gestor, "config", None), getattr(gestor, "ia_config", None)):
         if isinstance(src, dict):
-            val = src.get("compilador", {}).get("max_vinetas_por_capitulo")
+            val = src.get("compilador", {}).get(clave)
             if val is None:
-                val = src.get("ia", {}).get("max_vinetas_por_capitulo")
-            if val is None and "max_vinetas_por_capitulo" in src:
-                val = src.get("max_vinetas_por_capitulo")
+                val = src.get("ia", {}).get(clave)
+            if val is None and clave in src:
+                val = src.get(clave)
             if val is not None:
                 try:
                     return max(0, int(val))
                 except (TypeError, ValueError):
-                    return 0
-    return 0
+                    return defecto
+    return defecto
+
+
+def _resolver_max_vinetas_ctx(ctx: Any) -> int:
+    return _resolver_limite_compilador_ctx(ctx, "max_vinetas_por_capitulo", 0)
+
+
+def _resolver_max_ilustraciones_ctx(ctx: Any) -> int:
+    return _resolver_limite_compilador_ctx(ctx, "max_ilustraciones_por_capitulo", MAX_ILUSTRACIONES_CAPITULO)
 
 
 _RE_LINEA_DIALOGO_TAG = re.compile(r'^(?:⟦H:[^⟧]+⟧\s*)*(?:—|--|[«“"])')
@@ -294,6 +308,17 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(
         texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx)
     )
+    cap_actual_ctx = getattr(ctx, "cap_actual", None)
+    novel_dir_ctx = ctx._resolver_novel_dir() if hasattr(ctx, "_resolver_novel_dir") else None
+    texto_segmentado, slots_ilus = extraer_y_resolver_ilustraciones(
+        texto_segmentado,
+        cap_stem=cap_actual_ctx,
+        novel_dir=novel_dir_ctx,
+        max_ilustraciones=_resolver_max_ilustraciones_ctx(ctx),
+        marcador_pendiente=(cap_actual_ctx is None),
+    )
+    ctx.ilustraciones_slots_emitidas = list(slots_ilus)
+    ctx.mapa_ilustraciones_slots = {s["id"]: s for s in slots_ilus}
     patron_ep = re.compile(r'(^|[\n.!?])\s*(⟦E:(?:Revelacion|Sangre|Locura)⟧[\s\S]*?⟦/E⟧)\s*\.?\s*(?=[.!?\n]|$)', re.IGNORECASE)
     texto_segmentado = patron_ep.sub(r'\1\n\n\2\n\n', texto_segmentado)
     texto_segmentado = re.sub(
@@ -318,6 +343,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
                 "vinetas_svg_aceptadas": svg_stats["aceptadas"],
                 "vinetas_svg_rechazadas": svg_stats["rechazadas_seguridad"],
                 "vinetas_svg_descartadas": svg_stats["descartadas_limite"],
+                "ilustraciones_slots": len(slots_ilus),
             },
         )
     return salida

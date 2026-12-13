@@ -214,7 +214,7 @@ p {{
   orphans: 2 !important;
   widows: 2 !important;
 }}
-figure.vineta-escena, .editor-note, .special-box, .system-box,
+figure.vineta-escena, figure.ilustracion-editorial, .editor-note, .special-box, .system-box,
 .lore-dossier-card, .escala-solemne, .fx-bloque, .fx-impacto, .fx-portada-libro,
 .fx-letania-dogma, .fx-escritura-efimera, .fx-coro-voces, .fx-sonido-ambiente {{
   break-inside: avoid !important;

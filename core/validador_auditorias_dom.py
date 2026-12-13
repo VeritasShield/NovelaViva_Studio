@@ -7,7 +7,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from core.parser_modelos import PATRON_FX_DINAMICO, PATRON_VINETA_SVG
+from core.parser_modelos import PATRON_FX_DINAMICO, PATRON_ILUSTRACION_EDITORIAL, PATRON_VINETA_SVG
 from core.parser_preprocesador import formatear_fx_dinamico_match
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
@@ -210,6 +210,11 @@ class AuditoriasDOM:
         if "⟦VINETA_SVG:" in html:
             html = PATRON_VINETA_SVG.sub('', html)
             html = re.sub(r'⟦VINETA_SVG:[^⟧]*⟧', '', html)
+        if "⟦ILUSTRACION" in html.upper():
+            html = PATRON_ILUSTRACION_EDITORIAL.sub('', html)
+            html = re.sub(r'⟦ILUSTRACION[^⟧]*⟧', '', html, flags=re.IGNORECASE)
+        if "⟦NV_ILUS_SLOT:" in html:
+            html = re.sub(r'⟦NV_ILUS_SLOT:[^⟧]*⟧', '', html)
 
         # Limpieza de ⟦H:...⟧ residual
         if "⟦H:" in html:

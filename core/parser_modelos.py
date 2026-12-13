@@ -131,6 +131,10 @@ PATRON_VINETA_SVG = re.compile(
     r'⟦VINETA_SVG:\s*(?P<svg><svg\b[\s\S]*?</svg>)\s*⟧',
     re.IGNORECASE,
 )
+PATRON_ILUSTRACION_EDITORIAL = re.compile(
+    r'⟦ILUSTRACION\s*:[^⟧]*⟧',
+    re.IGNORECASE,
+)
 PATRON_PROPUESTA_FX = re.compile(
     r'⟦PROPUESTA_FX:\s*(?P<propuesta>\{[^⟧]+\})\s*⟧'
 )
@@ -173,7 +177,7 @@ class TextParserError(Exception):
 @dataclass
 class ElementoTexto:
     """Representa un bloque atómico de texto estructurado."""
-    tipo: str  # 'h1', 'h2', 'h3', 'separador', 'caja_sistema', 'dialogo', 'parrafo', 'html_bloque'
+    tipo: str  # 'h1', 'h2', 'h3', 'separador', 'caja_sistema', 'dialogo', 'parrafo', 'html_bloque', 'ilustracion_slot'
     contenido_raw: str
     contenido_html: str
     personaje_id: Optional[str] = None

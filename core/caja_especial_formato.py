@@ -2,10 +2,37 @@
 core/caja_especial_formato.py - SSOT para normalización de párrafos y temas en cajas temáticas (.special-box / .system-box).
 """
 
+import logging
 import re
-from typing import Optional
+from pathlib import Path
+from typing import Any, Dict, Optional
 
+from core.repositorio_io import leer_json_sin_lock
 from core.sanitizador_html_css import TEMAS_CAJA_ESPECIAL_PERMITIDOS, validar_tema_caja_especial
+from core.seguridad_rutas import RutaInseguraError, resolver_directorio_novela, sanitizar_slug
+
+logger = logging.getLogger("NovelaViva.CajaEspecialFormato")
+
+
+def resolver_tema_cajas_novela(
+    db_sitios_y_sistemas: Optional[Dict[str, Any]],
+    slug: Optional[str],
+    biblioteca_path: Optional[Path],
+) -> str:
+    """Resuelve tema_cajas desde el dict en memoria o leyendo metadata.json sin mutar db_sitios."""
+    if isinstance(db_sitios_y_sistemas, dict) and db_sitios_y_sistemas.get("tema_cajas"):
+        return validar_tema_caja_especial(db_sitios_y_sistemas.get("tema_cajas"), defecto="default")
+    if slug and biblioteca_path:
+        try:
+            novel_dir = resolver_directorio_novela(Path(biblioteca_path), sanitizar_slug(slug), debe_existir=False)
+            meta_file = novel_dir / "metadata.json"
+            if meta_file.exists():
+                meta = leer_json_sin_lock(meta_file, default={})
+                if isinstance(meta, dict):
+                    return validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default")
+        except (RutaInseguraError, OSError, ValueError) as err:
+            logger.debug("No se pudo resolver tema_cajas desde metadata (%s): %s", slug, err)
+    return "default"
 
 _RE_CAJA_TEMATICA = re.compile(
     r'^(\s*<div\b[^>]*\bclass\s*=\s*["\'][^"\']*\b(?:special-box|system-box|victoriano-box)\b[^"\']*["\'][^>]*>)([\s\S]*?)(</div>\s*)$',
