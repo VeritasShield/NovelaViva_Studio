@@ -4,9 +4,11 @@
 
 #modal-visor-webp .modal-box.visor-modal-box,
 #modal-visor-webp .modal-box {
-  max-width: 880px;
-  width: 95%;
-  max-height: 90vh;
+  width: 98vw;
+  max-width: 98vw;
+  height: 96vh;
+  max-height: 96vh;
+  border-radius: var(--radius-md);
 }
 
 .visor-modal-title {
@@ -19,9 +21,11 @@
 }
 
 .visor-modal-body {
-  padding: 1.25rem;
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 1.5rem 2rem;
   overflow-y: auto;
-  max-height: 85vh;
+  max-height: none;
 }
 
 .visor-header-actions {
@@ -81,7 +85,7 @@
 
 .visor-animado-img {
   max-width: 100%;
-  max-height: 440px;
+  max-height: 62vh;
   object-fit: contain;
   border-radius: 4px;
   display: block;
@@ -113,7 +117,7 @@
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   width: 100%;
-  max-width: 794px;
+  max-width: 820px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -323,6 +327,6 @@
 .preview-slot-id { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan); }
 .preview-slot-scene { margin: 0; font-size: 0.74rem; color: var(--text-muted); line-height: 1.35; }
 .preview-fx-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.preview-fx-chip { font-size: 0.72rem; font-family: var(--font-mono); padding: 0.18rem 0.5rem; border-radius: 999px; background: rgba(56, 189, 248, 0.14); border: 1px solid var(--border-glow); color: var(--accent-cyan); }
+.preview-fx-chip { font-size: 0.72rem; font-family: var(--font-mono); padding: 0.18rem 0.5rem; border-radius: 999px; background: rgba(56, 189, 248, 0.14); border: 1px solid var(--border-glow); color: var(--accent-cyan); cursor: pointer; }
 .preview-fx-empty { font-size: 0.75rem; color: var(--text-dim); }
 .preview-estado-texto { margin: 0; font-size: 0.76rem; color: var(--text-muted); padding: 0.25rem 0.1rem; }

@@ -42,7 +42,7 @@ export class EditorWorkbenchController {
     this.webpModal = new WebpViewerModal();
     this.pagePreviewModal = new PagePreviewModal({
       liveReaderCtrl: this.liveReaderCtrl,
-      onExportarWebp: () => this.exportarImagenesCapitulo(),
+      onExportarWebp: (ctx) => this.exportarImagenesCapitulo(ctx),
     });
     this.illustrationsModal = new IllustrationsModal({
       getContextoActivo: () => ({
@@ -295,11 +295,12 @@ export class EditorWorkbenchController {
     await this.liveReaderCtrl.hotReloadLector(this.novelaActual, nombreCap);
   }
 
-  async exportarImagenesCapitulo() {
-    const nombreCap = this.capituloActual || this.inputNombreCapitulo?.value;
+  async exportarImagenesCapitulo({ slug = null, nombreCap = null } = {}) {
+    const slugTarget = slug || this.novelaActual;
+    const capTarget = nombreCap || this.capituloActual || this.inputNombreCapitulo?.value?.trim();
     return await this.webpModal.exportarImagenesCapitulo({
-      slug: this.novelaActual,
-      nombreCap,
+      slug: slugTarget,
+      nombreCap: capTarget,
       opcionesUI: this.liveReaderCtrl.obtenerOpcionesUI(),
     });
   }

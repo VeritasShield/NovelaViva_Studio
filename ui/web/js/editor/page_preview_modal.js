@@ -1,22 +1,25 @@
 /**
- * Real-Time Canonical A4 Page Preview Modal Controller (ES Module).
+ * Real-Time Canonical A4 Page Preview Modal Controller (ES Module, <= 350 LOC).
  * Executes exact same `.nv-hoja-a4` pagination script as PDF & Animated WEBP export.
  */
 
 import { abrirUrlSegura, encodePathSegment, mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
 import {
   PATRON_SLOT_ID,
-  generarCssEscalasSlots,
-  generarCssOverridesPreview,
+  cargarRuntimePaginacionA4,
+  guardarEscalaSlotApi,
+  inyectarEstilosDocumentoPreview,
   normalizarEscalaPct,
   renderizarBadgesPaginasAnimadas,
   renderizarControlesSlots,
 } from "./page_preview_controls.js";
 
 export class PagePreviewModal {
-  constructor({ liveReaderCtrl = null, onExportarWebp = null } = {}) {
+  constructor({ liveReaderCtrl = null, onExportarWebp = null, fetchImpl = null, paginatorLoader = null } = {}) {
     this.liveReaderCtrl = liveReaderCtrl;
     this.onExportarWebp = onExportarWebp;
+    this._fetchImpl = fetchImpl;
+    this._paginatorLoader = paginatorLoader;
     this._assetsPromise = null;
     this._slug = null;
     this._cap = null;
@@ -25,9 +28,13 @@ export class PagePreviewModal {
     this._openSeq = 0;
     this._repaginarTimer = null;
     this._patchTimers = new Map();
+    this._pendingPatchValues = new Map();
     this._onIframeLoad = null;
+    this._exportandoWebp = false;
 
     this.modal = document.getElementById("modal-preview-paginas");
+    this.layout = document.getElementById("preview-paginas-layout");
+    this.btnToggleSidebar = document.getElementById("btn-preview-toggle-sidebar");
     this.btnCerrar = document.getElementById("btn-cerrar-preview-paginas");
     this.btnPdf = document.getElementById("btn-preview-exportar-pdf");
     this.btnWebp = document.getElementById("btn-preview-exportar-webp");
@@ -44,48 +51,54 @@ export class PagePreviewModal {
     this.initEventListeners();
   }
 
+  _fetch(url, init) {
+    return (this._fetchImpl || globalThis.fetch)(url, init);
+  }
+
   initEventListeners() {
     this.btnCerrar?.addEventListener("click", () => this.cerrar());
-    this.modal?.addEventListener("click", (e) => {
-      if (e.target === this.modal) this.cerrar();
-    });
+    this.btnToggleSidebar?.addEventListener("click", () => this.toggleSidebar());
+    this.modal?.addEventListener("click", (e) => { if (e.target === this.modal) this.cerrar(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.modal?.classList.contains("active")) this.cerrar();
     });
-
     this.sliderGlobal?.addEventListener("input", (e) => {
-      const pct = normalizarEscalaPct(e.target.value, 80);
-      this.actualizarGlobalEnVivo(pct);
+      this.actualizarGlobalEnVivo(normalizarEscalaPct(e.target.value, 80));
     });
-    this.btnGlobalReset?.addEventListener("click", () => {
-      this.actualizarGlobalEnVivo(80);
-    });
-
-    this.btnPdf?.addEventListener("click", () => {
-      if (!this._slug || !this._cap) return;
+    this.btnGlobalReset?.addEventListener("click", () => this.actualizarGlobalEnVivo(80));
+    this.btnPdf?.addEventListener("click", async () => {
+      if (!this._slug || !this._cap || this._exportandoWebp) return;
+      await this.flushPendientesEscalas();
       const url = this.liveReaderCtrl?.construirUrlPdf(this._slug, this._cap)
         || `/api/capitulos/${encodePathSegment(this._slug)}/pdf/${encodePathSegment(this._cap)}`;
       abrirUrlSegura(url);
     });
+    this.btnWebp?.addEventListener("click", () => this.exportarWebpDesdePreview());
+  }
 
-    this.btnWebp?.addEventListener("click", async () => {
-      this.cerrar();
-      await this.onExportarWebp?.();
-    });
+  toggleSidebar(forzarColapsado = null) {
+    if (!this.layout) return false;
+    const colapsado = forzarColapsado === null
+      ? this.layout.classList.toggle("is-sidebar-collapsed")
+      : (this.layout.classList.toggle("is-sidebar-collapsed", Boolean(forzarColapsado)), Boolean(forzarColapsado));
+    if (this.btnToggleSidebar) {
+      this.btnToggleSidebar.textContent = colapsado ? "⚙️ Mostrar Panel" : "⚙️ Ocultar Panel";
+      this.btnToggleSidebar.setAttribute("aria-pressed", String(colapsado));
+    }
+    return colapsado;
+  }
+
+  irAPagina(numPagina) {
+    const target = this.iframe?.contentDocument?.querySelector(`section.nv-hoja-a4[data-pagina="${numPagina}"]`);
+    target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }
 
   async obtenerAssetsYModulos() {
     if (!this._assetsPromise) {
-      this._assetsPromise = (async () => {
-        const res = await fetch("/api/capitulos/paginacion-a4/assets");
-        if (!res.ok) throw new Error("No se pudieron cargar los estilos de paginación A4.");
-        const assets = await res.json();
-        const mod = await import("/api/capitulos/paginacion-a4/paginator.js");
-        if (typeof mod.paginarHojasA4 !== "function") {
-          throw new Error("Paginador A4 inválido recibido desde el servidor.");
-        }
-        return { assets, paginarHojasA4: mod.paginarHojasA4 };
-      })().catch((err) => {
+      this._assetsPromise = cargarRuntimePaginacionA4(
+        (u, o) => this._fetch(u, o),
+        this._paginatorLoader,
+      ).catch((err) => {
         this._assetsPromise = null;
         throw err;
       });
@@ -104,7 +117,6 @@ export class PagePreviewModal {
 
     const escalaGlobal = normalizarEscalaPct(this.liveReaderCtrl?.ilustracionEscalaPct, 80);
     this.sincronizarBadgeGlobal(escalaGlobal);
-
     this.modal.classList.remove("hidden");
     this.modal.classList.add("active");
 
@@ -112,7 +124,7 @@ export class PagePreviewModal {
       const slugEnc = encodePathSegment(slug);
       const capEnc = encodePathSegment(nombreCap);
       const [slotsRes, runtime] = await Promise.all([
-        fetch(`/api/capitulos/${slugEnc}/ilustraciones/${capEnc}`),
+        this._fetch(`/api/capitulos/${slugEnc}/ilustraciones/${capEnc}`),
         this.obtenerAssetsYModulos(),
       ]);
       if (seq !== this._openSeq) return;
@@ -164,23 +176,9 @@ export class PagePreviewModal {
   }
 
   inyectarEstilosPreview(assets) {
-    const doc = this.iframe?.contentDocument;
-    if (!doc || !doc.head) return false;
-    const upsertStyle = (id, cssText) => {
-      let el = doc.getElementById(id);
-      if (!el) {
-        el = doc.createElement("style");
-        el.id = id;
-        doc.head.appendChild(el);
-      }
-      el.textContent = cssText;
-    };
     const opts = this.liveReaderCtrl?.obtenerOpcionesUI() || {};
     const glob = normalizarEscalaPct(this.liveReaderCtrl?.ilustracionEscalaPct, 80);
-    upsertStyle("nv-preview-hojas-a4-css", assets.css_hojas_a4);
-    upsertStyle("live-reader-realtime-override", generarCssOverridesPreview(opts, glob));
-    upsertStyle("nv-ilustraciones-escalas", generarCssEscalasSlots(this._mapaEscalas));
-    return true;
+    return inyectarEstilosDocumentoPreview(this.iframe?.contentDocument, assets, opts, glob, this._mapaEscalas);
   }
 
   async aplicarYPaginarIframe(runtimePre = null) {
@@ -191,10 +189,8 @@ export class PagePreviewModal {
       if (!doc || !win) return;
       this.inyectarEstilosPreview(runtime.assets);
       const reporte = await runtime.paginarHojasA4(doc, win);
-      if (this.resumen) {
-        this.resumen.textContent = `${reporte.total_paginas} hojas A4 (${reporte.ancho_px}×${reporte.alto_px} px)`;
-      }
-      renderizarBadgesPaginasAnimadas(this.fxBadges, reporte.paginas || []);
+      if (this.resumen) this.resumen.textContent = `${reporte.total_paginas} hojas A4 (${reporte.ancho_px}×${reporte.alto_px} px)`;
+      renderizarBadgesPaginasAnimadas(this.fxBadges, reporte.paginas || [], { onSelectPage: (num) => this.irAPagina(num) });
       this.setEstado("Paginación A4 sincronizada.");
     } catch (err) {
       console.error("Error al paginar vista previa A4:", err);
@@ -230,6 +226,11 @@ export class PagePreviewModal {
 
   async restablecerSlotAGlobal(slotId) {
     delete this._mapaEscalas[slotId];
+    if (this._patchTimers.has(slotId)) {
+      clearTimeout(this._patchTimers.get(slotId));
+      this._patchTimers.delete(slotId);
+    }
+    this._pendingPatchValues.delete(slotId);
     this.liveReaderCtrl?.aplicarEscalasSlots(this._mapaEscalas);
     this.refrescarControlesSlots();
     this.setEstado(`${slotId} restablecido a escala global.`);
@@ -239,31 +240,70 @@ export class PagePreviewModal {
 
   programarGuardarSlot(slotId, pct) {
     if (this._patchTimers.has(slotId)) clearTimeout(this._patchTimers.get(slotId));
+    this._pendingPatchValues.set(slotId, pct);
     const tid = setTimeout(() => {
       this._patchTimers.delete(slotId);
-      this.persistirEscalaSlot(slotId, pct);
+      const val = this._pendingPatchValues.get(slotId);
+      this._pendingPatchValues.delete(slotId);
+      this.persistirEscalaSlot(slotId, val);
     }, 300);
     this._patchTimers.set(slotId, tid);
+  }
+
+  async flushPendientesEscalas() {
+    for (const tid of this._patchTimers.values()) clearTimeout(tid);
+    this._patchTimers.clear();
+    const pendientes = Array.from(this._pendingPatchValues.entries());
+    this._pendingPatchValues.clear();
+    if (pendientes.length > 0) {
+      await Promise.all(pendientes.map(([slotId, pct]) => this.persistirEscalaSlot(slotId, pct)));
+    }
   }
 
   async persistirEscalaSlot(slotId, escalaPct) {
     if (!this._slug || !this._cap) return;
     try {
-      const slugEnc = encodePathSegment(this._slug);
-      const capEnc = encodePathSegment(this._cap);
-      const slotEnc = encodePathSegment(slotId);
-      const res = await fetch(`/api/capitulos/${slugEnc}/ilustraciones/${capEnc}/${slotEnc}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ escala_pct: escalaPct }),
-      });
-      if (!res.ok) throw new Error(await parseJsonErrorSeguro(res, "Error al guardar escala."));
+      await guardarEscalaSlotApi((u, o) => this._fetch(u, o), this._slug, this._cap, slotId, escalaPct);
       this.setEstado(escalaPct === null ? `${slotId} guardado como Global.` : `${slotId} guardado al ${escalaPct}%.`);
     } catch (err) {
       console.error("Error persistiendo escala de ilustración:", err);
       const msg = err?.message || "No se pudo guardar la escala de la lámina.";
       this.setEstado(msg);
       mostrarToast(msg, "error");
+    }
+  }
+
+  async exportarWebpDesdePreview() {
+    if (this._exportandoWebp || !this._slug || !this._cap) return null;
+    this._exportandoWebp = true;
+    const textoOriginal = this.btnWebp?.textContent || "🖼️ Generar WEBP";
+    if (this.btnWebp) {
+      this.btnWebp.disabled = true;
+      this.btnWebp.textContent = "⏳ Generando WEBP...";
+    }
+    if (this.btnPdf) this.btnPdf.disabled = true;
+    this.setEstado("Guardando escalas y exportando páginas WEBP...");
+    mostrarToast("Generando páginas WEBP animadas...", "info");
+
+    try {
+      await this.flushPendientesEscalas();
+      const res = await this.onExportarWebp?.({ slug: this._slug, nombreCap: this._cap });
+      mostrarToast("¡Páginas e imágenes WEBP generadas con éxito!", "success");
+      this.cerrar();
+      return res;
+    } catch (err) {
+      console.error("Error exportando WEBP desde vista previa:", err);
+      const msg = err?.message || "No se pudieron exportar las imágenes WEBP.";
+      this.setEstado(msg);
+      mostrarToast(msg, "error");
+      return null;
+    } finally {
+      this._exportandoWebp = false;
+      if (this.btnWebp) {
+        this.btnWebp.disabled = false;
+        this.btnWebp.textContent = textoOriginal;
+      }
+      if (this.btnPdf) this.btnPdf.disabled = false;
     }
   }
 
@@ -275,6 +315,7 @@ export class PagePreviewModal {
     }
     for (const tid of this._patchTimers.values()) clearTimeout(tid);
     this._patchTimers.clear();
+    this._pendingPatchValues.clear();
     if (this._onIframeLoad && this.iframe) {
       this.iframe.removeEventListener("load", this._onIframeLoad);
       this._onIframeLoad = null;

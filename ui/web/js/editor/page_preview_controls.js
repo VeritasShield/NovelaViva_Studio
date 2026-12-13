@@ -2,9 +2,35 @@
  * UI Helpers & CSS Generators for Real-Time A4 Page Preview Modal (ES Module).
  */
 
-import { crearNodo, limpiarNodo } from "../dom_utils.js";
+import { crearNodo, encodePathSegment, limpiarNodo, parseJsonErrorSeguro } from "../dom_utils.js";
 
 export const PATRON_SLOT_ID = /^ilus_(0[1-9]|[1-9]\d)$/;
+
+export const CSS_STAGE_PREVIEW_MANHWA = `
+html, body {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 18px 0 36px !important;
+}
+.novela-container {
+  width: 794px !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 24px !important;
+}
+section.nv-hoja-a4 {
+  margin: 0 auto !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 6px !important;
+}
+`;
 
 export function normalizarEscalaPct(valor, defecto = 80) {
   const num = Number(valor);
@@ -42,7 +68,7 @@ export function generarCssEscalasSlots(mapaSlots = {}) {
   return reglas.join("\n");
 }
 
-export function renderizarBadgesPaginasAnimadas(contenedor, paginas = []) {
+export function renderizarBadgesPaginasAnimadas(contenedor, paginas = [], { onSelectPage = null } = {}) {
   if (!contenedor) return;
   limpiarNodo(contenedor);
   const animadas = (paginas || []).filter((p) => p && p.animada);
@@ -54,12 +80,55 @@ export function renderizarBadgesPaginasAnimadas(contenedor, paginas = []) {
     return;
   }
   for (const p of animadas) {
-    contenedor.appendChild(crearNodo("span", {
+    contenedor.appendChild(crearNodo("button", {
       className: "preview-fx-chip",
       text: `⚡ Pág. ${p.pagina}`,
-      attrs: { title: `La hoja ${p.pagina} contiene animaciones CSS para WEBP animado` },
+      attrs: {
+        type: "button",
+        title: `Ir a la hoja ${p.pagina} con animaciones CSS`,
+      },
+      on: { click: () => onSelectPage?.(p.pagina) },
     }));
   }
+}
+
+export function inyectarEstilosDocumentoPreview(doc, assets, opts, escalaGlobalPct, mapaEscalas) {
+  if (!doc || !doc.head) return false;
+  const upsert = (id, cssText) => {
+    let el = doc.getElementById(id);
+    if (!el) {
+      el = doc.createElement("style");
+      el.id = id;
+      doc.head.appendChild(el);
+    }
+    el.textContent = cssText;
+  };
+  upsert("nv-preview-hojas-a4-css", `${assets.css_hojas_a4}\n${CSS_STAGE_PREVIEW_MANHWA}`);
+  upsert("live-reader-realtime-override", generarCssOverridesPreview(opts, escalaGlobalPct));
+  upsert("nv-ilustraciones-escalas", generarCssEscalasSlots(mapaEscalas));
+  return true;
+}
+
+export async function cargarRuntimePaginacionA4(fetchFn, paginatorLoader = null) {
+  const res = await fetchFn("/api/capitulos/paginacion-a4/assets");
+  if (!res.ok) throw new Error("No se pudieron cargar los estilos de paginación A4.");
+  const assets = await res.json();
+  const mod = paginatorLoader ? await paginatorLoader() : await import("/api/capitulos/paginacion-a4/paginator.js");
+  if (typeof mod?.paginarHojasA4 !== "function") {
+    throw new Error("Paginador A4 inválido recibido desde el servidor.");
+  }
+  return { assets, paginarHojasA4: mod.paginarHojasA4 };
+}
+
+export async function guardarEscalaSlotApi(fetchFn, slug, cap, slotId, escalaPct) {
+  const url = `/api/capitulos/${encodePathSegment(slug)}/ilustraciones/${encodePathSegment(cap)}/${encodePathSegment(slotId)}`;
+  const res = await fetchFn(url, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ escala_pct: escalaPct }),
+  });
+  if (!res.ok) throw new Error(await parseJsonErrorSeguro(res, "Error al guardar escala."));
+  return await res.json();
 }
 
 export function renderizarControlesSlots(
@@ -112,9 +181,7 @@ export function renderizarControlesSlots(
       className: "btn btn-secondary btn-sm",
       text: "Usar Global",
       attrs: { type: "button", disabled: !tienePropia },
-      on: {
-        click: () => onReset?.(sid),
-      },
+      on: { click: () => onReset?.(sid) },
     });
     const escena = String(slot.escena || sid).slice(0, 72);
     contenedor.appendChild(crearNodo("div", { className: "preview-slot-slider-card" }, [

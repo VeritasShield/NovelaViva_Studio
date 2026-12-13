@@ -289,3 +289,146 @@ def test_05_higiene_dom_seguro_y_modal_preview() -> None:
     for path in js_targets:
         src = path.read_text(encoding="utf-8")
         assert not patron_inseguro.search(src), f"Patrón DOM inseguro encontrado en {path.name}"
+
+
+def test_06_preview_webp_export_flushes_scales_invokes_callback_and_fullscreen_layout() -> None:
+    index_html = ensamblar_index_html(BASE_DIR / "ui" / "web")
+    assert 'id="btn-preview-toggle-sidebar"' in index_html
+    assert 'id="preview-paginas-layout"' in index_html
+
+    css_02 = (BASE_DIR / "ui" / "web" / "css" / "parts" / "02_base_layout.css").read_text(encoding="utf-8")
+    css_07 = (BASE_DIR / "ui" / "web" / "css" / "parts" / "07_fx_webp.css").read_text(encoding="utf-8")
+    assert "#modal-preview-paginas .modal-box.preview-modal-box" in css_02
+    assert "width: 98vw;" in css_02 and "height: 96vh;" in css_02
+    assert ".preview-paginas-layout.is-sidebar-collapsed" in css_02
+    assert "#modal-visor-webp .modal-box.visor-modal-box" in css_07
+    assert "max-width: 820px;" in css_07
+
+    node_script = """
+import assert from 'node:assert/strict';
+
+const byId = new Map();
+const mkClassList = (init = []) => {
+  const s = new Set(init.filter(Boolean));
+  return {
+    add: (...c) => c.forEach((x) => s.add(x)),
+    remove: (...c) => c.forEach((x) => s.delete(x)),
+    toggle: (x, f) => (f === undefined ? (s.has(x) ? s.delete(x) : s.add(x)) : (f ? s.add(x) : s.delete(x)), s.has(x)),
+    contains: (x) => s.has(x),
+  };
+};
+const mkEl = (tag, id = '', cls = []) => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const el = {
+    tagName: tag.toUpperCase(), id, value: '', textContent: '', children: [], dataset: {},
+    disabled: false, src: '', classList: mkClassList(cls), contentDocument: null, contentWindow: null,
+    appendChild: (c) => { el.children.push(c); return c; },
+    removeChild: (c) => { el.children = el.children.filter((x) => x !== c); },
+    replaceChildren: () => { el.children = []; },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: () => {},
+    click: async () => {
+      for (const fn of (listeners.get('click') || [])) await fn({ target: el });
+    },
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+
+[
+  ['div', 'modal-preview-paginas', ['modal-overlay', 'hidden']],
+  ['div', 'preview-paginas-layout', ['modal-body', 'preview-paginas-layout']],
+  ['button', 'btn-preview-toggle-sidebar', []],
+  ['button', 'btn-cerrar-preview-paginas', []],
+  ['button', 'btn-preview-exportar-pdf', []],
+  ['button', 'btn-preview-exportar-webp', []],
+  ['h3', 'preview-paginas-titulo', []],
+  ['span', 'preview-paginas-resumen', []],
+  ['p', 'preview-paginas-estado', []],
+  ['input', 'preview-ilus-global-slider', []],
+  ['span', 'preview-ilus-global-val', []],
+  ['button', 'btn-preview-ilus-global-reset', []],
+  ['div', 'preview-slots-container', []],
+  ['div', 'preview-fx-badges', []],
+  ['iframe', 'preview-paginas-iframe', []],
+  ['div', 'toast-container', []],
+].forEach(([t, i, c]) => mkEl(t, i, c));
+
+let nextTid = 1;
+const cleared = [];
+globalThis.setTimeout = () => nextTid++;
+globalThis.clearTimeout = (id) => cleared.push(id);
+globalThis.document = {
+  getElementById: (id) => byId.get(id) || null,
+  createElement: (tag) => mkEl(tag),
+  createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
+  addEventListener: () => {},
+};
+
+const timeline = [];
+let shouldFailExport = false;
+const fetchMock = async (url, init = {}) => {
+  timeline.push(`FETCH:${init.method || 'GET'}:${url}:${init.body || ''}`);
+  if (url.includes('/paginacion-a4/assets')) {
+    return { ok: true, status: 200, json: async () => ({ css_hojas_a4: '/*a4*/' }) };
+  }
+  if (init.method === 'PATCH') {
+    return { ok: true, status: 200, json: async () => ({ status: 'success', escala_pct: 66 }) };
+  }
+  return { ok: true, status: 200, json: async () => ({ slots: [] }) };
+};
+
+const liveReaderMock = {
+  ilustracionEscalaPct: 80,
+  obtenerOpcionesUI: () => ({ fontSize: '14pt', fontFamily: 'Lora', themeMode: 'dark', ilustracionEscalaPct: 80 }),
+  setIlustracionEscalaPct: (v) => v,
+  aplicarEscalasSlots: () => {},
+  construirUrlPdf: (s, c) => `/api/capitulos/${s}/pdf/${c}`,
+};
+
+const { PagePreviewModal } = await import('./ui/web/js/editor/page_preview_modal.js');
+const modal = new PagePreviewModal({
+  liveReaderCtrl: liveReaderMock,
+  fetchImpl: fetchMock,
+  paginatorLoader: async () => ({ paginarHojasA4: async () => ({ total_paginas: 1, ancho_px: 794, alto_px: 1123, paginas: [] }) }),
+  onExportarWebp: async (ctx) => {
+    timeline.push(`EXPORT:${ctx.slug}:${ctx.nombreCap}`);
+    if (shouldFailExport) throw new Error('Playwright falló simulado');
+    return { status: 'success', archivos: ['cap_animado.webp'] };
+  },
+});
+
+await modal.abrir({ slug: 'novela_demo', nombreCap: 'capitulo_1' });
+assert.equal(byId.get('modal-preview-paginas').classList.contains('active'), true);
+
+// Toggle sidebar
+await byId.get('btn-preview-toggle-sidebar').click();
+assert.equal(byId.get('preview-paginas-layout').classList.contains('is-sidebar-collapsed'), true);
+assert.equal(byId.get('btn-preview-toggle-sidebar').textContent, '⚙️ Mostrar Panel');
+await byId.get('btn-preview-toggle-sidebar').click();
+assert.equal(byId.get('preview-paginas-layout').classList.contains('is-sidebar-collapsed'), false);
+
+// Slider deja PATCH pendiente -> exportarWebpDesdePreview debe hacer flush ANTES de exportar y mantener abierto si falla
+modal.actualizarSlotEnVivo('ilus_01', 66);
+shouldFailExport = true;
+await byId.get('btn-preview-exportar-webp').click();
+const idxPatch1 = timeline.findIndex((x) => x.startsWith('FETCH:PATCH:/api/capitulos/novela_demo/ilustraciones/capitulo_1/ilus_01:'));
+const idxExp1 = timeline.findIndex((x) => x === 'EXPORT:novela_demo:capitulo_1');
+assert.ok(idxPatch1 >= 0 && idxExp1 > idxPatch1, 'PATCH pendiente debe vaciarse antes de exportar WEBP');
+assert.equal(byId.get('modal-preview-paginas').classList.contains('active'), true, 'No cerrar preview si exportación WEBP falla');
+assert.equal(byId.get('btn-preview-exportar-webp').disabled, false);
+
+// Reintento exitoso cierra preview DESPUES de exportar WEBP
+shouldFailExport = false;
+await byId.get('btn-preview-exportar-webp').click();
+assert.equal(timeline.filter((x) => x === 'EXPORT:novela_demo:capitulo_1').length, 2);
+assert.equal(byId.get('modal-preview-paginas').classList.contains('active'), false);
+assert.equal(byId.get('modal-preview-paginas').classList.contains('hidden'), true);
+"""
+    proc = subprocess.run(["node", "--input-type=module", "-e", node_script], cwd=str(BASE_DIR), capture_output=True, text=True)
+    assert proc.returncode == 0, f"Fallo Node ESM Wave 3.1:\n{proc.stderr}\n{proc.stdout}"
+

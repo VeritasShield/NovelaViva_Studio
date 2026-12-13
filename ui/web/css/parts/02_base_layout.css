@@ -145,12 +145,13 @@ body {
 .hud-message { font-size: 0.8rem; color: var(--text-muted); min-width: 280px; }
 .hud-percent { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-cyan); font-weight: 600; }
 
-/* Real-Time A4 Page Preview Modal Layout */
-.preview-modal-box {
-  max-width: 1260px;
-  width: 96vw;
-  height: 92vh;
-  max-height: 92vh;
+/* Real-Time A4 Page Preview Modal Layout (Fullscreen Manhwa Reader) */
+#modal-preview-paginas .modal-box.preview-modal-box {
+  width: 98vw;
+  max-width: 98vw;
+  height: 96vh;
+  max-height: 96vh;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
 }
@@ -161,10 +162,14 @@ body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 310px 1fr;
-  gap: 1rem;
+  grid-template-columns: 290px 1fr;
+  gap: 0.9rem;
   overflow: hidden;
+  padding: 0.75rem 1rem;
 }
+
+.preview-paginas-layout.is-sidebar-collapsed { grid-template-columns: 1fr; }
+.preview-paginas-layout.is-sidebar-collapsed .preview-controls-panel { display: none; }
 
 .preview-controls-panel {
   display: flex;
@@ -198,14 +203,13 @@ body {
   background: var(--bg-base);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 0.75rem;
+  padding: 0.65rem 1rem;
 }
 
 .preview-paginas-iframe {
-  width: 826px;
-  max-width: 100%;
+  width: min(850px, 100%);
   height: 100%;
-  min-height: 68vh;
+  min-height: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-base);
@@ -216,5 +220,5 @@ body {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
   }
-  .preview-controls-panel { max-height: 230px; }
+  .preview-controls-panel { max-height: 210px; }
 }
