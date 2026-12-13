@@ -394,6 +394,41 @@
         "vacio"
       ],
       "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "escaneo_genetico",
+      "clases_aplicar": [
+        "fx-escaneo-genetico"
+      ],
+      "contexto_previo_requerido": [
+        "escaneo",
+        "emparejamiento genético",
+        "transformación de especie"
+      ],
+      "frases_o_palabras_dialogo": [
+        "escaneo",
+        "compatibilidad genética",
+        "Proyecto de Creación Divina"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "metamorfosis_organica",
+      "clases_aplicar": [
+        "fx-metamorfosis-organica"
+      ],
+      "contexto_previo_requerido": [
+        "masa carnosa",
+        "nervios",
+        "huesos",
+        "escamas"
+      ],
+      "frases_o_palabras_dialogo": [
+        "transformación",
+        "crecer de manera frenética",
+        "fusión"
+      ],
+      "sumar_grito_si_exclamacion": false
     }
   ],
   "escalas_grito": {
