@@ -19,6 +19,9 @@ from core.parser_entidades_badges import GestorEntidadesBadges
 from core.parser_formato_epico import FormateadorEpico
 from core.parser_narrativa_pensamientos import ProcesadorNarrativaPensamientos
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
+from core.repositorio_io import leer_json_sin_lock
+from core.sanitizador_html_css import validar_tema_caja_especial
+from core.seguridad_rutas import RutaInseguraError, resolver_directorio_novela, sanitizar_slug
 from core.parser_preprocesador import (
     compilar_patrones_lexico_parser,
     preprocesar_texto_capitulo,
@@ -29,6 +32,27 @@ from core.parser_preprocesador import (
 from core.parser_modelos import *
 
 logger = logging.getLogger("NovelaViva.ParserTexto")
+
+
+def _resolver_tema_cajas_novela(
+    db_sitios_y_sistemas: Optional[Dict[str, Any]],
+    slug: Optional[str],
+    biblioteca_path: Optional[Path],
+) -> str:
+    """Resuelve tema_cajas desde el dict en memoria o leyendo metadata.json sin mutar db_sitios."""
+    if isinstance(db_sitios_y_sistemas, dict) and db_sitios_y_sistemas.get("tema_cajas"):
+        return validar_tema_caja_especial(db_sitios_y_sistemas.get("tema_cajas"), defecto="default")
+    if slug and biblioteca_path:
+        try:
+            novel_dir = resolver_directorio_novela(Path(biblioteca_path), sanitizar_slug(slug), debe_existir=False)
+            meta_file = novel_dir / "metadata.json"
+            if meta_file.exists():
+                meta = leer_json_sin_lock(meta_file, default={})
+                if isinstance(meta, dict):
+                    return validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default")
+        except (RutaInseguraError, OSError, ValueError) as err:
+            logger.debug("No se pudo resolver tema_cajas desde metadata (%s): %s", slug, err)
+    return "default"
 
 
 class ParserTexto:
@@ -42,6 +66,7 @@ class ParserTexto:
     ) -> None:
         self.db_personajes = db_personajes
         self.db_sitios_y_sistemas = db_sitios_y_sistemas
+        self.tema_cajas: str = _resolver_tema_cajas_novela(db_sitios_y_sistemas, slug, biblioteca_path)
         self.verbos_dialogo = verbos_dialogo
         self.gestor_ia = gestor_ia
         self.slug = slug

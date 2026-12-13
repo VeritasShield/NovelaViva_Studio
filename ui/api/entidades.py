@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.gestor_ia import NuevaEntidad
 from core.repositorio_novela import RepositorioNovela
+from core.sanitizador_html_css import validar_tema_caja_especial
 from core.seguridad_rutas import (
     RutaInseguraError,
     resolver_directorio_novela,
@@ -59,11 +60,14 @@ def obtener_entidades_novela(
     clean_slug, _ = _validar_novela_y_id(engine, novela_slug)
     db_personajes = repo.leer_personajes(clean_slug)
     db_sitios = repo.leer_sitios_y_sistemas(clean_slug)
+    meta = repo.leer_metadata(clean_slug)
+    tema_cajas = validar_tema_caja_especial(meta.get("tema_cajas") if isinstance(meta, dict) else None, defecto="default")
     return {
         "novela_slug": clean_slug,
         "personajes": db_personajes,
         "sitios": db_sitios.get("sitios", {}),
-        "cajas_especiales": db_sitios.get("cajas_especiales", {})
+        "cajas_especiales": db_sitios.get("cajas_especiales", {}),
+        "tema_cajas": tema_cajas,
     }
 
 

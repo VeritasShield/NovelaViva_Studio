@@ -254,6 +254,9 @@
   figure.vineta-escena,
   .editor-note,
   .special-box,
+  .special-box--sistema,
+  .special-box--pergamino,
+  .special-box--expediente,
   .system-box,
   .lore-dossier-card,
   .escala-solemne,
@@ -266,6 +269,30 @@
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     box-shadow: none !important;
+  }
+
+  .special-box--sistema,
+  .special-box--pergamino,
+  .special-box--expediente {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    border-width: 1.5px !important;
+  }
+
+  .special-box--sistema {
+    background: #071622 !important;
+    border-color: #22d3ee !important;
+  }
+
+  .special-box--pergamino {
+    background: #1e160d !important;
+    border-color: #d97706 !important;
+  }
+
+  .special-box--expediente {
+    background: #12141c !important;
+    border-color: #94a3b8 !important;
+    border-left: 4px solid #dc2626 !important;
   }
 
   /* Evitar encabezados huérfanos al pie de página */

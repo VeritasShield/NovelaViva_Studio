@@ -3,6 +3,8 @@
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, AliasChoices, ConfigDict, model_validator
 
+from core.sanitizador_html_css import validar_tema_caja_especial
+
 MAX_GENERO_NOVELA_LENGTH: int = 200
 
 
@@ -54,6 +56,11 @@ class NovelaCrearRequest(BaseModel):
         validation_alias=AliasChoices("estilo", "style", "estilo_visual"),
         description="Tema visual del universo"
     )
+    tema_cajas: str = Field(
+        "default",
+        validation_alias=AliasChoices("tema_cajas", "box_theme"),
+        description="Estilo visual por defecto para cajas especiales (.special-box)"
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -69,6 +76,9 @@ class NovelaCrearRequest(BaseModel):
             for key in ["estilo", "style", "estilo_visual"]:
                 if key in data and (data[key] is None or (isinstance(data[key], str) and not data[key].strip())):
                     data[key] = "holografico_oscuro"
+            for key in ["tema_cajas", "box_theme"]:
+                if key in data and (data[key] is None or (isinstance(data[key], str) and not data[key].strip())):
+                    data[key] = "default"
         return data
 
     @model_validator(mode="after")
@@ -79,6 +89,7 @@ class NovelaCrearRequest(BaseModel):
         self.genero = normalizar_genero_novela(self.genero)
         self.autor = self.autor.strip()
         self.estilo = self.estilo.strip()
+        self.tema_cajas = validar_tema_caja_especial(self.tema_cajas, estricto=True)
         return self
 
 
@@ -89,6 +100,7 @@ class NovelaResumen(BaseModel):
     autor: str = "Autor Desconocido"
     genero: str = "Fantasía"
     estilo_visual: str = "holografico_oscuro"
+    tema_cajas: str = "default"
     capitulos_count: int = 0
     capitulos_crudos_count: int = 0
     capitulos_compilados_count: int = 0
@@ -108,5 +120,6 @@ class NovelaDetalle(BaseModel):
 
 
 class TemaUpdateRequest(BaseModel):
-    """Schema para actualización de tema visual de una novela."""
-    tema: str = Field(..., min_length=1, max_length=60, description="Identificador del tema visual")
+    """Schema para actualización de tema visual o estilo de cajas especiales de una novela."""
+    tema: Optional[str] = Field(default=None, min_length=1, max_length=60, description="Identificador del tema visual")
+    tema_cajas: Optional[str] = Field(default=None, min_length=1, max_length=40, description="Estilo visual de .special-box")

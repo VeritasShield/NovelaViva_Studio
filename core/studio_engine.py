@@ -21,6 +21,7 @@ from core.migraciones import migrar_db_personajes
 from core.navegacion_capitulos import obtener_vecinos_capitulo
 from core.repositorio_global import repositorio_global
 from core.repositorio_novela import RepositorioNovela
+from core.sanitizador_html_css import validar_tema_caja_especial
 from core.seguridad_rutas import RutaInseguraError, generar_slug_novela, resolver_directorio_novela, sanitizar_slug
 
 
@@ -125,6 +126,7 @@ class StudioEngine:
         genero: str,
         autor: str = "Autor Desconocido",
         estilo: str = "holografico_oscuro",
+        tema_cajas: str = "default",
     ) -> str:
         """Paso 1: Crea la estructura y base de datos para una nueva novela con slug sanitizado."""
         slug = generar_slug_novela(titulo)
@@ -138,7 +140,15 @@ class StudioEngine:
         (novel_dir / "capitulos_crudos").mkdir(exist_ok=True)
         (novel_dir / "capitulos_html").mkdir(exist_ok=True)
 
-        metadata = {"id": slug, "titulo": titulo, "autor": autor, "genero": genero, "estilo_visual": estilo}
+        tema_cajas_limpio = validar_tema_caja_especial(tema_cajas, defecto="default")
+        metadata = {
+            "id": slug,
+            "titulo": titulo,
+            "autor": autor,
+            "genero": genero,
+            "estilo_visual": estilo,
+            "tema_cajas": tema_cajas_limpio,
+        }
         if not (novel_dir / "metadata.json").exists():
             self.repositorio.guardar_metadata(slug, metadata)
         if not (novel_dir / "db_personajes.json").exists():

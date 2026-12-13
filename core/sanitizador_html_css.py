@@ -19,6 +19,13 @@ TEMAS_NOVELA_PERMITIDOS: FrozenSet[str] = frozenset({
     "minimalista_tinta",
 })
 
+TEMAS_CAJA_ESPECIAL_PERMITIDOS: FrozenSet[str] = frozenset({
+    "default",
+    "sistema",
+    "pergamino",
+    "expediente",
+})
+
 _PATRON_COLOR_HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 _PATRON_COLOR_FUNC = re.compile(
     r"^(?:rgb|rgba|hsl|hsla)\(\s*[-+0-9.%\s,/]+\s*\)$",
@@ -112,4 +119,15 @@ def validar_tema_novela(tema: Optional[str], estricto: bool = False, defecto: st
         return tema.strip()
     if estricto:
         raise ValueError(f"Tema visual no permitido: '{tema}'.")
+    return defecto
+
+
+def validar_tema_caja_especial(tema: Optional[str], estricto: bool = False, defecto: str = "default") -> str:
+    """Valida el tema visual de .special-box contra la lista blanca SSOT."""
+    if isinstance(tema, str):
+        limpio = tema.strip().lower()
+        if limpio in TEMAS_CAJA_ESPECIAL_PERMITIDOS:
+            return limpio
+    if estricto:
+        raise ValueError(f"Tema de caja especial no permitido: '{tema}'.")
     return defecto

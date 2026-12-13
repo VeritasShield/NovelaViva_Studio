@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
-from core.sanitizador_html_css import validar_tema_novela
+from core.sanitizador_html_css import validar_tema_caja_especial, validar_tema_novela
 from main import StudioEngine
 from ui.api.dependencies import get_engine, validar_novela_dir
 from ui.api.novelas_metricas import calcular_resumen_disco, router as metricas_router
@@ -53,6 +53,7 @@ def listar_novelas(engine: StudioEngine = Depends(get_engine)) -> List[NovelaRes
                 autor=meta.get("autor", "Autor Desconocido"),
                 genero=meta.get("genero", "Fantasía"),
                 estilo_visual=meta.get("estilo_visual", "holografico_oscuro"),
+                tema_cajas=validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default"),
                 capitulos_count=total_caps,
                 capitulos_crudos_count=res["crudos_count"],
                 capitulos_compilados_count=res["compilados_count"],
@@ -72,10 +73,13 @@ def listar_novelas(engine: StudioEngine = Depends(get_engine)) -> List[NovelaRes
 def crear_novela(datos: NovelaCrearRequest, engine: StudioEngine = Depends(get_engine)) -> NovelaResumen:
     """Crea una nueva novela con su árbol de carpetas y bases de datos inicializadas."""
     try:
-        slug = engine.crear_novela(titulo=datos.titulo, genero=datos.genero, autor=datos.autor, estilo=datos.estilo)
+        slug = engine.crear_novela(
+            titulo=datos.titulo, genero=datos.genero, autor=datos.autor, estilo=datos.estilo, tema_cajas=datos.tema_cajas
+        )
         if not slug:
             slug = engine.crear_novela(
-                titulo=f"novela_{int(time.time())}", genero=datos.genero, autor=datos.autor, estilo=datos.estilo
+                titulo=f"novela_{int(time.time())}",
+                genero=datos.genero, autor=datos.autor, estilo=datos.estilo, tema_cajas=datos.tema_cajas,
             )
         meta, personajes, _ = engine.cargar_datos_novela(slug)
         return NovelaResumen(
@@ -84,6 +88,7 @@ def crear_novela(datos: NovelaCrearRequest, engine: StudioEngine = Depends(get_e
             autor=meta.get("autor", datos.autor),
             genero=meta.get("genero", datos.genero),
             estilo_visual=meta.get("estilo_visual", datos.estilo),
+            tema_cajas=validar_tema_caja_especial(meta.get("tema_cajas", datos.tema_cajas), defecto="default"),
             capitulos_count=0,
             capitulos_crudos_count=0,
             capitulos_compilados_count=0,
@@ -133,24 +138,44 @@ def eliminar_novela_endpoint(slug: str, engine: StudioEngine = Depends(get_engin
 def cambiar_tema_novela(
     slug: str,
     tema: Optional[str] = Query(None, description="Tema visual por query string"),
+    tema_cajas: Optional[str] = Query(None, description="Tema de cajas especiales por query string"),
     payload: Optional[TemaUpdateRequest] = Body(None),
     engine: StudioEngine = Depends(get_engine),
 ) -> Dict[str, Any]:
-    """Actualiza atómicamente el estilo visual de la novela aceptando JSON body o query."""
+    """Actualiza atómicamente el estilo visual o tema de .special-box aceptando JSON body o query."""
     _, clean_slug = validar_novela_dir(engine, slug)
-    tema_candidato = (payload.tema if payload and payload.tema else tema) or ""
+    tema_candidato = payload.tema if (payload and payload.tema is not None) else tema
+    tema_cajas_candidato = payload.tema_cajas if (payload and payload.tema_cajas is not None) else tema_cajas
+    if tema_candidato is None and tema_cajas_candidato is None:
+        raise HTTPException(status_code=400, detail="Debe especificar 'tema' o 'tema_cajas'.")
+
     try:
-        tema_limpio = validar_tema_novela(tema_candidato, estricto=True)
+        tema_limpio = validar_tema_novela(tema_candidato, estricto=True) if tema_candidato is not None else None
+        tema_cajas_limpio = (
+            validar_tema_caja_especial(tema_cajas_candidato, estricto=True)
+            if tema_cajas_candidato is not None
+            else None
+        )
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err)) from err
 
-    def _mutar_tema(raw: Any) -> tuple[Dict[str, Any], bool, None]:
+    def _mutar_tema(raw: Any) -> tuple[Dict[str, Any], bool, tuple[str, str]]:
         m = dict(raw) if isinstance(raw, dict) else {}
-        m["estilo_visual"] = tema_limpio
-        return m, True, None
+        if tema_limpio is not None:
+            m["estilo_visual"] = tema_limpio
+        if tema_cajas_limpio is not None:
+            m["tema_cajas"] = tema_cajas_limpio
+        est = validar_tema_novela(m.get("estilo_visual"), defecto="holografico_oscuro")
+        cajas = validar_tema_caja_especial(m.get("tema_cajas"), defecto="default")
+        return m, True, (est, cajas)
 
-    engine.repositorio.actualizar_metadata(clean_slug, _mutar_tema)
-    return {"status": "success", "slug": clean_slug, "estilo_visual": tema_limpio}
+    estilo_final, tema_cajas_final = engine.repositorio.actualizar_metadata(clean_slug, _mutar_tema)
+    return {
+        "status": "success",
+        "slug": clean_slug,
+        "estilo_visual": estilo_final,
+        "tema_cajas": tema_cajas_final,
+    }
 
 
 @router.get("/{slug}", response_model=NovelaDetalle)

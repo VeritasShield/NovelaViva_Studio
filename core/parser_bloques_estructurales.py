@@ -197,7 +197,10 @@ class ProcesadorBloquesEstructurales:
                     estado.ultimo_parrafo_narrativo = texto_puro_impacto
                     return curr
 
-            html_completo = normalizar_html_caja_especial(html_completo)
+            html_completo = normalizar_html_caja_especial(
+                html_completo,
+                tema_novela=getattr(self.ctx, "tema_cajas", "default"),
+            )
             elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw="\n".join(bloque_html_lineas), contenido_html=html_completo))
             return curr
 
@@ -269,6 +272,10 @@ class ProcesadorBloquesEstructurales:
         if caja_detectada:
             self.ctx.consecutivos_narracion += 1
             tipo_caja, html_caja = caja_detectada
+            html_caja = normalizar_html_caja_especial(
+                html_caja,
+                tema_novela=getattr(self.ctx, "tema_cajas", "default"),
+            )
             elementos.append(ElementoTexto(tipo="caja_sistema", contenido_raw=linea, contenido_html=html_caja))
             return idx + 1
 
@@ -277,6 +284,10 @@ class ProcesadorBloquesEstructurales:
         if caja_estructural:
             self.ctx.consecutivos_narracion += 1
             html_caja, lineas_consumidas = caja_estructural
+            html_caja = normalizar_html_caja_especial(
+                html_caja,
+                tema_novela=getattr(self.ctx, "tema_cajas", "default"),
+            )
             elementos.append(ElementoTexto(tipo="caja_sistema", contenido_raw=linea, contenido_html=html_caja))
             return idx + 1 + lineas_consumidas
 

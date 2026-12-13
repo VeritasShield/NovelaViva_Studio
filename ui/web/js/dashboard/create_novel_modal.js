@@ -54,9 +54,11 @@ export class CreateNovelModal {
     const tit = document.getElementById("input-nueva-titulo");
     const gen = document.getElementById("input-nueva-genero");
     const aut = document.getElementById("input-nueva-autor");
+    const temaCajas = document.getElementById("select-nueva-tema-cajas");
     if (tit) tit.value = "";
     if (gen) gen.value = "";
     if (aut) aut.value = "";
+    if (temaCajas) temaCajas.value = "default";
   }
 
   async crearNovela() {
@@ -65,6 +67,7 @@ export class CreateNovelModal {
     const genero = normalizarGenerosCsv(generoRaw);
     const autor = document.getElementById("input-nueva-autor")?.value.trim() || "Autor Desconocido";
     const estilo = document.getElementById("select-nueva-estilo")?.value || "holografico_oscuro";
+    const temaCajas = document.getElementById("select-nueva-tema-cajas")?.value || "default";
 
     if (!titulo) {
       mostrarToast("El título de la novela es obligatorio.", "error");
@@ -92,6 +95,8 @@ export class CreateNovelModal {
         estilo,
         style: estilo,
         estilo_visual: estilo,
+        tema_cajas: temaCajas,
+        box_theme: temaCajas,
       };
 
       const res = await fetch("/api/novelas", {

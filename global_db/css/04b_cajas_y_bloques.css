@@ -1,58 +1,70 @@
 /* ==========================================================================
-   THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX
+   THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX (TOKENIZED SSOT)
    ========================================================================== */
 
 .system-box, .special-box {
+  --box-bg: rgba(10, 17, 34, 0.88);
+  --box-border: rgba(56, 189, 248, 0.45);
+  --box-accent: rgba(56, 189, 248, 0.25);
+  --box-header-color: var(--accent-cyan);
+  --box-text-color: #cbd5e1;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+
   margin: 2.2em 0;
   padding: 22px 26px;
-  background: rgba(10, 17, 34, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: var(--box-bg);
+  border: 1px solid var(--box-border);
   border-radius: 8px;
   box-shadow:
     0 4px 20px rgba(0, 0, 0, 0.5),
-    inset 0 0 15px rgba(56, 189, 248, 0.12);
+    inset 0 0 15px var(--box-accent);
   backdrop-filter: blur(8px);
   position: relative;
   overflow: hidden;
 }
 
-.system-box::before {
+.system-box::before,
+.special-box--sistema::before,
+.special-box--pergamino::before,
+.special-box--expediente::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+  background: var(--box-top-bar);
 }
 
 .system-box .box-header, .special-box .box-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-mono);
+  font-family: var(--box-font-header);
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--accent-cyan);
+  color: var(--box-header-color);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   margin-bottom: 14px;
-  border-bottom: 1px dashed rgba(56, 189, 248, 0.25);
+  border-bottom: 1px dashed var(--box-accent);
   padding-bottom: 8px;
 }
 
 .system-box .box-content, .special-box .box-content {
-  font-family: var(--font-mono);
+  font-family: var(--box-font-body);
   font-size: 0.92rem;
   line-height: 1.7;
-  color: #cbd5e1;
+  color: var(--box-text-color);
 }
 
 .system-box p, .special-box p {
-  font-family: var(--font-mono);
+  font-family: var(--box-font-body);
   font-size: 0.92rem;
   line-height: 1.65;
-  color: #cbd5e1;
+  color: var(--box-text-color);
   text-align: left;
   hyphens: none;
   margin: 0 0 0.75em 0;
@@ -65,10 +77,50 @@
 .system-box ul, .system-box ol, .special-box ul, .special-box ol {
   margin: 8px 0;
   padding-left: 24px;
+  color: var(--box-text-color);
+  font-family: var(--box-font-body);
 }
 
 .system-box li, .special-box li {
   margin-bottom: 6px;
+}
+
+/* Variantes temáticas .special-box--* por tokens CSS locales (DRY) */
+.special-box--sistema {
+  --box-bg: rgba(7, 22, 34, 0.92);
+  --box-border: rgba(34, 211, 238, 0.55);
+  --box-accent: rgba(16, 185, 129, 0.28);
+  --box-header-color: #22d3ee;
+  --box-text-color: #cffafe;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #06b6d4, #10b981, #38bdf8);
+}
+
+.special-box--pergamino {
+  --box-bg: rgba(30, 22, 13, 0.94);
+  --box-border: rgba(217, 119, 6, 0.55);
+  --box-accent: rgba(245, 158, 11, 0.24);
+  --box-header-color: var(--accent-gold);
+  --box-text-color: #fef3c7;
+  --box-font-body: var(--font-serif);
+  --box-font-header: var(--font-epic);
+  --box-top-bar: linear-gradient(90deg, #92400e, #f59e0b, #fde68a, #92400e);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 22px rgba(180, 83, 9, 0.18);
+}
+
+.special-box--expediente {
+  --box-bg: rgba(18, 20, 28, 0.95);
+  --box-border: rgba(148, 163, 184, 0.42);
+  --box-accent: rgba(220, 38, 38, 0.26);
+  --box-header-color: #f87171;
+  --box-text-color: #e2e8f0;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #dc2626, #64748b, #dc2626);
+  border-left: 4px solid #dc2626;
 }
 
 /* Variante victoriana / arcana para estética gótica clásica */
