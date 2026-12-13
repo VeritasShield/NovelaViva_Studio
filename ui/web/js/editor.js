@@ -5,6 +5,12 @@
 
 import { ejecutarAccionBoton, mostrarToast } from "./dom_utils.js";
 import { AuditViewerModal } from "./editor/audit_viewer.js";
+import {
+  actualizarDomEstadisticas,
+  calcularSiguienteCapitulo as calcularCapituloSiguiente,
+  guardarCapituloCrudo,
+  poblarSelectCapitulos,
+} from "./editor/chapter_navigator.js";
 import { CompilerPanel } from "./editor/compiler_panel.js";
 import { IllustrationsModal } from "./editor/illustrations_modal.js";
 import { LiveReaderController } from "./editor/live_reader.js";
@@ -140,18 +146,11 @@ export class EditorWorkbenchController {
 
   poblarCapitulos(capituloASeleccionar = null) {
     if (!this.selectCapitulo || !this.novelaData) return;
-    this.selectCapitulo.innerHTML = `<option value="">-- Nuevo Capítulo --</option>`;
-
-    const todos = Array.from(
-      new Set([...this.novelaData.capitulos_crudos, ...this.novelaData.capitulos_compilados])
-    ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-
-    todos.forEach((cap) => {
-      const opt = document.createElement("option");
-      opt.value = cap;
-      opt.textContent = cap;
-      this.selectCapitulo.appendChild(opt);
-    });
+    const todos = poblarSelectCapitulos(
+      this.selectCapitulo,
+      this.novelaData.capitulos_crudos,
+      this.novelaData.capitulos_compilados,
+    );
 
     const objetivo = capituloASeleccionar || this.capituloActual || this.inputNombreCapitulo?.value?.trim() || todos[0];
     if (todos.includes(objetivo)) {
@@ -168,31 +167,8 @@ export class EditorWorkbenchController {
   }
 
   calcularSiguienteCapitulo(capitulosExistentes) {
-    if (!capitulosExistentes || capitulosExistentes.length === 0) return "capitulo_1";
-
     const actual = this.inputNombreCapitulo?.value?.trim() || this.capituloActual || "";
-    const matchActual = actual.match(/^(.*?)(\d+)$/);
-    if (matchActual) {
-      const prefix = matchActual[1];
-      const digits = matchActual[2];
-      const nextNum = parseInt(digits, 10) + 1;
-      return `${prefix}${String(nextNum).padStart(digits.length, "0")}`;
-    }
-
-    let maxNum = 0;
-    let bestPrefix = "capitulo_";
-    capitulosExistentes.forEach((cap) => {
-      const m = cap.match(/^(.*?)(\d+)$/);
-      if (m) {
-        const n = parseInt(m[2], 10);
-        if (n > maxNum) {
-          maxNum = n;
-          bestPrefix = m[1];
-        }
-      }
-    });
-
-    return maxNum > 0 ? `${bestPrefix}${maxNum + 1}` : `capitulo_${capitulosExistentes.length + 1}`;
+    return calcularCapituloSiguiente(capitulosExistentes, actual);
   }
 
   avanzarSiguienteCapitulo() {
@@ -250,46 +226,25 @@ export class EditorWorkbenchController {
   }
 
   actualizarEstadisticas() {
-    const texto = this.rawTextarea?.value || "";
-    const palabras = texto.trim() ? texto.trim().split(/\s+/).length : 0;
-    const parrafos = texto.trim() ? texto.split(/\n\s*\n/).filter((p) => p.trim()).length : 0;
-    const minutos = palabras === 0 ? 0 : Math.max(1, Math.round(palabras / 200));
-
-    if (this.statPalabras) this.statPalabras.textContent = palabras.toLocaleString();
-    if (this.statParrafos) this.statParrafos.textContent = parrafos.toLocaleString();
-    if (this.statTiempo) this.statTiempo.textContent = `${minutos} min`;
+    actualizarDomEstadisticas(this.rawTextarea?.value || "", {
+      statPalabras: this.statPalabras,
+      statParrafos: this.statParrafos,
+      statTiempo: this.statTiempo,
+    });
   }
 
   async guardarCrudo() {
     const nombre = this.inputNombreCapitulo?.value.trim() || "capitulo_1";
-    const texto = this.rawTextarea?.value || "";
-
-    if (!texto.trim()) {
-      mostrarToast("El texto crudo está vacío.", "error");
-      return;
-    }
-
-    try {
-      const res = await fetch("/api/capitulos/guardar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          novela_slug: this.novelaActual,
-          nombre_capitulo: nombre,
-          texto_crudo: texto,
-        }),
-      });
-      if (!res.ok) throw new Error("Fallo al guardar archivo");
-      mostrarToast(`Capítulo '${nombre}' guardado exitosamente.`, "success");
-
-      if (this.novelaData && !this.novelaData.capitulos_crudos.includes(nombre)) {
-        this.novelaData.capitulos_crudos.push(nombre);
+    await guardarCapituloCrudo({
+      novelaSlug: this.novelaActual,
+      nombre,
+      texto: this.rawTextarea?.value || "",
+      novelaData: this.novelaData,
+      onNuevoCrudo: (cap) => {
         this.poblarCapitulos();
-        if (this.selectCapitulo) this.selectCapitulo.value = nombre;
-      }
-    } catch (err) {
-      mostrarToast(err.message, "error");
-    }
+        if (this.selectCapitulo) this.selectCapitulo.value = cap;
+      },
+    });
   }
 
   async compilar() {

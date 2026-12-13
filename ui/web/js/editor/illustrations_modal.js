@@ -4,6 +4,7 @@
  */
 
 import { crearNodo, encodePathSegment, limpiarNodo, mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
+import { construirTarjetaSlotIlustracion } from "./illustrations_card.js";
 
 export class IllustrationsModal {
   constructor({ getContextoActivo = null, onCambioIlustraciones = null, fetchImpl = null, clipboardImpl = null } = {}) {
@@ -183,93 +184,11 @@ export class IllustrationsModal {
   }
 
   _construirTarjetaSlot(slot) {
-    const existe = Boolean(slot?.existe_webp);
-    const tamKb = slot?.tamano_bytes ? `${Math.max(1, Math.round(slot.tamano_bytes / 1024))} KB` : "";
-    const statusText = existe ? `✓ .webp adjunta${tamKb ? ` (${tamKb})` : ""}` : "⏳ Pendiente .webp";
-
-    const header = crearNodo("div", { className: "ilus-slot-header" }, [
-      crearNodo("span", { className: "visor-pagina-badge", text: slot.id || "ilus" }),
-      crearNodo("span", {
-        className: `ilus-status-pill ${existe ? "is-attached" : "is-pending"}`,
-        text: statusText,
-      }),
-    ]);
-
-    const descNodes = [
-      crearNodo("p", { className: "ilus-scene-text", text: `Escena: ${slot.escena || ""}` }),
-    ];
-    if (slot.pie) {
-      descNodes.push(crearNodo("p", { className: "ilus-caption-text", text: `Pie: ${slot.pie}` }));
-    }
-
-    const promptArea = crearNodo("textarea", {
-      className: "ilus-prompt-box",
-      attrs: { readonly: true, rows: "3", "aria-label": `Prompt Nano Banana para ${slot.id}` },
+    return construirTarjetaSlotIlustracion(slot, {
+      onCopiarPrompt: (area, texto) => this._copiarPrompt(area, texto),
+      onSubirImagen: (slotId, archivo) => this._subirImagen(slotId, archivo),
+      onEliminarImagen: (slotId) => this._eliminarImagen(slotId),
     });
-    promptArea.value = slot.prompt_nano_banana || "";
-
-    const btnCopiar = crearNodo("button", {
-      className: "btn btn-secondary btn-sm",
-      text: "📋 Copiar Prompt Nano Banana",
-      attrs: { type: "button" },
-      on: { click: () => this._copiarPrompt(promptArea, slot.prompt_nano_banana || "") },
-    });
-
-    const inputId = `ilus-file-${slot.id}`;
-    const fileInput = crearNodo("input", {
-      className: "ilus-file-input",
-      attrs: {
-        id: inputId,
-        type: "file",
-        accept: "image/webp,image/png,image/jpeg,image/gif",
-        "aria-label": `Subir imagen para ${slot.id}`,
-      },
-      on: {
-        change: (e) => {
-          const archivo = e.target?.files?.[0];
-          if (archivo) this._subirImagen(slot.id, archivo);
-        },
-      },
-    });
-
-    const dropzone = crearNodo("label", {
-      className: "ilus-dropzone",
-      attrs: { for: inputId },
-      on: {
-        dragover: (e) => { e.preventDefault(); dropzone.classList.add("is-dragover"); },
-        dragleave: () => dropzone.classList.remove("is-dragover"),
-        drop: (e) => {
-          e.preventDefault();
-          dropzone.classList.remove("is-dragover");
-          const archivo = e.dataTransfer?.files?.[0];
-          if (archivo) this._subirImagen(slot.id, archivo);
-        },
-      },
-    }, [
-      crearNodo("span", {
-        text: existe ? "🖼️ Arrastra otra imagen o haz clic para reemplazar (.webp)" : "🖼️ Arrastra aquí tu imagen de Nano Banana o haz clic (PNG/JPG/WEBP)",
-      }),
-      fileInput,
-    ]);
-
-    const mediaChildren = [];
-    if (existe && slot.url_imagen) {
-      mediaChildren.push(crearNodo("img", { className: "ilus-thumb", attrs: { src: `${slot.url_imagen}?t=${Date.now()}`, alt: slot.escena || slot.id, loading: "lazy" } }));
-    }
-    mediaChildren.push(dropzone);
-
-    const actions = [btnCopiar];
-    if (existe) {
-      actions.push(crearNodo("button", { className: "btn btn-secondary btn-sm", text: "🗑️ Eliminar .webp", attrs: { type: "button" }, on: { click: () => this._eliminarImagen(slot.id) } }));
-    }
-
-    return crearNodo("article", { className: "ilus-slot-card", dataset: { slotId: slot.id || "" } }, [
-      header,
-      ...descNodes,
-      promptArea,
-      crearNodo("div", { className: "ilus-media-row" }, mediaChildren),
-      crearNodo("div", { className: "ilus-actions" }, actions),
-    ]);
   }
 
   async _copiarPrompt(textareaEl, texto) {

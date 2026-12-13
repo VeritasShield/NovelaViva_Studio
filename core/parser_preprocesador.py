@@ -10,19 +10,26 @@ from typing import Any, Dict, Optional, Tuple
 
 from core.auditoria_hooks import resumen_texto
 from core.fx_bloque_climax import expandir_fx_bloques_climax
-from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
 from core.ilustraciones_editorial import (
     MAX_ILUSTRACIONES_CAPITULO,
     extraer_y_resolver_ilustraciones,
 )
 from core.motor_traduccion import MotorTraduccionLiteraria
+from core.parser_fx_tokens import (
+    _CAPA_B_FX_PERMITIDAS,
+    _CAPA_C_FX_PERMITIDAS,
+    _ESCALAS_FX_PERMITIDAS,
+    _clasificar_token_fx,
+    _formatear_fx_dinamico_match,
+    clasificar_capas_fx,
+    formatear_fx_dinamico_match,
+)
 from core.parser_modelos import (
     PATRON_FX_DINAMICO,
     PATRON_PROPUESTA_ENTIDAD,
     PATRON_PROPUESTA_FX,
 )
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
-from core.sanitizador_html_css import escapar_html, validar_identificador_css
 from core.sanitizador_literario import SanitizadorLiterario
 from core.sanitizador_svg import procesar_vinetas_svg_en_texto
 
@@ -111,72 +118,6 @@ def resetear_estado_parser(ctx: Any, preservar_contexto_inicial: bool = False) -
     ctx.es_tier_gemini = False
     ctx.ilustraciones_slots_emitidas = []
     ctx.mapa_ilustraciones_slots = {}
-
-
-_ESCALAS_FX_PERMITIDAS = frozenset({
-    "escala-susurro", "escala-fuerte", "escala-grito",
-    "escala-solemne", "escala-rugido", "escala-colosal",
-})
-_CAPA_B_FX_PERMITIDAS = frozenset({
-    "fx-grito", "fx-terror", "fx-impacto",
-    "fx-revelacion", "fx-locura", "fx-susurro",
-})
-_CAPA_C_FX_PERMITIDAS = frozenset({
-    "fx-sangre", "fx-corte", "fx-fuego",
-    "fx-hielo", "fx-veneno", "fx-luz", "fx-oscuridad",
-}) | frozenset(
-    item["clase"] for item in ESTILOS_DINAMICOS_ATOMICOS
-    if isinstance(item, dict) and isinstance(item.get("clase"), str)
-)
-
-
-def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
-    tok = validar_identificador_css(raw_tok, "dinamico")
-    if tok in _ESCALAS_FX_PERMITIDAS:
-        return "AB", tok
-    if not raw_tok.lower().startswith(("fx-", "escala-")):
-        pref = f"fx-{tok}"
-        if pref in _CAPA_B_FX_PERMITIDAS:
-            return "AB", pref
-        if pref in _CAPA_C_FX_PERMITIDAS:
-            return "C", pref
-    if tok in _CAPA_B_FX_PERMITIDAS:
-        return "AB", tok
-    if tok in _CAPA_C_FX_PERMITIDAS:
-        return "C", tok
-    return None, None
-
-
-def clasificar_capas_fx(style_str: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]] | Any:
-    """Resuelve tokens combinables ⟦FX:...⟧ por lista blanca SSOT separando Capa A/B y Capa C."""
-    raw_tokens = [t for t in re.split(r'[+\s]+', str(style_str or "").strip()) if t]
-    capa_ab = []
-    capa_c = []
-    for raw_tok in raw_tokens:
-        capa, cls_val = _clasificar_token_fx(raw_tok)
-        if capa == "AB" and cls_val and cls_val not in capa_ab:
-            capa_ab.append(cls_val)
-        elif capa == "C" and cls_val and cls_val not in capa_c:
-            capa_c.append(cls_val)
-    return capa_ab, capa_c
-
-
-def formatear_fx_dinamico_match(m: re.Match) -> str:
-    """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
-    capa_ab, capa_c = clasificar_capas_fx(m.group("style"))
-    texto_seguro = escapar_html(m.group("text"))
-    if not capa_ab and not capa_c:
-        return texto_seguro
-    if capa_ab and capa_c:
-        return (
-            f'<span class="fx-dinamico {" ".join(capa_ab)}">'
-            f'<span class="{" ".join(capa_c)}">{texto_seguro}</span></span>'
-        )
-    clases = " ".join(capa_ab or capa_c)
-    return f'<span class="fx-dinamico {clases}">{texto_seguro}</span>'
-
-
-_formatear_fx_dinamico_match = formatear_fx_dinamico_match
 
 
 def _resolver_limite_compilador_ctx(ctx: Any, clave: str, defecto: int) -> int:

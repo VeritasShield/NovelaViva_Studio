@@ -103,3 +103,44 @@ body {
     gap: 0.5rem;
   }
 }
+
+/* Persistent Bottom Telemetry HUD */
+.telemetry-hud {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(10, 10, 14, 0.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-subtle);
+  padding: 0.6rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  z-index: var(--z-hud);
+}
+
+.hud-progress-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent-gradient);
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+.hud-stage-chips { display: flex; gap: 0.5rem; }
+.hud-chip { font-size: 0.7rem; font-family: var(--font-mono); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.05); color: var(--text-dim); }
+.hud-chip.active { background: rgba(56, 189, 248, 0.2); color: var(--accent-cyan); font-weight: 700; }
+.hud-chip.done { background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald); }
+.hud-status-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.hud-message { font-size: 0.8rem; color: var(--text-muted); min-width: 280px; }
+.hud-percent { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-cyan); font-weight: 600; }
