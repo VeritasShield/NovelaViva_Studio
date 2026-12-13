@@ -285,3 +285,30 @@
   font-family: var(--font-mono);
   font-weight: 600;
 }
+
+.badge-counter.hidden { display: none; }
+.config-group-spaced { margin-top: 1rem; }
+.config-label-strong { font-weight: 600; }
+.config-help-block { display: block; margin-top: 0.25rem; white-space: normal; }
+
+/* Nano Banana Local .webp Illustrations Modal */
+.ilus-modal-box { max-width: 820px; width: 95vw; max-height: 90vh; display: flex; flex-direction: column; }
+.ilus-body { display: flex; flex-direction: column; gap: 0.85rem; }
+.ilus-summary-bar { padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); background: var(--bg-panel-dark); border: 1px solid var(--border-subtle); font-size: 0.8rem; color: var(--text-muted); }
+.ilus-empty-state { padding: 1.1rem; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px dashed var(--border-subtle); text-align: center; color: var(--text-muted); font-size: 0.84rem; line-height: 1.5; }
+.ilus-empty-hint { margin-top: 0.45rem; font-size: 0.76rem; color: var(--text-dim); }
+.ilus-slots-list { display: flex; flex-direction: column; gap: 0.9rem; }
+.ilus-slot-card { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.9rem; border-radius: var(--radius-md); background: var(--bg-card); border: 1px solid var(--border-subtle); }
+.ilus-slot-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.ilus-status-pill { font-size: 0.72rem; font-weight: 600; padding: 0.16rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-subtle); }
+.ilus-status-pill.is-attached { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); }
+.ilus-status-pill.is-pending { color: var(--accent-amber); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); }
+.ilus-scene-text { margin: 0; font-size: 0.84rem; color: var(--text-main); line-height: 1.45; }
+.ilus-caption-text { margin: 0; font-size: 0.76rem; color: var(--text-muted); font-style: italic; }
+.ilus-prompt-box { width: 100%; resize: vertical; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.5rem 0.65rem; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.4; }
+.ilus-media-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ilus-thumb { width: 92px; height: 118px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-glow); background: var(--bg-panel-dark); flex-shrink: 0; }
+.ilus-dropzone { flex: 1 1 220px; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 76px; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1.5px dashed var(--border-subtle); background: var(--bg-panel-dark); color: var(--text-muted); font-size: 0.78rem; cursor: pointer; transition: border-color var(--transition-fast), background var(--transition-fast); }
+.ilus-dropzone:hover, .ilus-dropzone.is-dragover { border-color: var(--accent-cyan); background: var(--bg-hover); color: var(--text-main); }
+.ilus-file-input { display: none; }
+.ilus-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }

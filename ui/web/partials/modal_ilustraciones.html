@@ -1,0 +1,30 @@
+<!-- MODAL: ILUSTRACIONES EDITORIALES LOCALES (NANO BANANA / .WEBP) -->
+<div id="modal-ilustraciones" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ilus-modal-title">
+  <div class="modal-box ilus-modal-box">
+    <div class="modal-header">
+      <div class="wb-header-title-group">
+        <h3 id="ilus-modal-title" class="modal-title">🎨 Ilustraciones Editoriales (Nano Banana / .webp)</h3>
+        <span id="ilus-modal-chapter" class="modal-header-tag"></span>
+      </div>
+      <button id="btn-cerrar-modal-ilustraciones" class="btn btn-secondary modal-close-compact" type="button" aria-label="Cerrar gestor de ilustraciones">&times;</button>
+    </div>
+
+    <div class="modal-body-scroll ilus-body">
+      <div id="ilus-summary-bar" class="ilus-summary-bar" role="status" aria-live="polite">
+        Cargando ranuras de ilustración del capítulo...
+      </div>
+
+      <div id="ilus-empty-state" class="ilus-empty-state hidden">
+        <p>Este capítulo aún no tiene marcadores <code>⟦ILUSTRACION: escena | pie⟧</code> detectados en su última compilación.</p>
+        <p class="ilus-empty-hint">Compila primero el capítulo (vía Gemini o 🌐 Puente Web con ilustraciones activas) o inserta un marcador <code>⟦ILUSTRACION: ...⟧</code> en su propia línea.</p>
+      </div>
+
+      <div id="ilus-slots-list" class="ilus-slots-list"></div>
+    </div>
+
+    <div class="modal-footer modal-footer-split">
+      <button id="btn-ilus-refrescar" class="btn btn-secondary btn-sm" type="button">↻ Actualizar</button>
+      <button id="btn-ilus-cerrar" class="btn btn-secondary btn-sm" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>

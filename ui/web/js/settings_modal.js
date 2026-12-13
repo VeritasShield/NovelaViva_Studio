@@ -137,21 +137,16 @@ export class SettingsModalController {
       const data = await res.json();
       if (resBox) {
         resBox.style.display = "block";
-        if (data.status === "ok") {
-          resBox.style.color = "var(--accent-emerald)";
-          resBox.textContent = `✓ [${data.latencia_ms}ms] ${data.mensaje} -> "${data.muestra_traducida}"`;
-          if (pill) {
-            pill.className = "fallback-pill pill-active";
-            pill.innerHTML = `<span class="cb-dot" style="width: 7px; height: 7px; background: #10b981; border-radius: 50%; display: inline-block;"></span> Operativo (${data.latencia_ms}ms)`;
-          }
-        } else {
-          resBox.style.color = "var(--accent-crimson)";
-          resBox.textContent = `✕ [${data.latencia_ms}ms] ${data.mensaje}`;
-          if (pill) {
-            pill.className = "fallback-pill pill-error";
-            pill.innerHTML = `<span class="cb-dot" style="width: 7px; height: 7px; background: #ef4444; border-radius: 50%; display: inline-block;"></span> Falla de Conexión`;
-          }
-        }
+        resBox.style.color = data.status === "ok" ? "var(--accent-emerald)" : "var(--accent-crimson)";
+        resBox.textContent = data.status === "ok"
+          ? `✓ [${data.latencia_ms}ms] ${data.mensaje} -> "${data.muestra_traducida}"`
+          : `✕ [${data.latencia_ms}ms] ${data.mensaje}`;
+      }
+      if (pill) {
+        const ok = data.status === "ok";
+        pill.className = `fallback-pill ${ok ? "pill-active" : "pill-error"}`;
+        const dotColor = ok ? "#10b981" : "#ef4444";
+        pill.innerHTML = `<span class="cb-dot" style="width: 7px; height: 7px; background: ${dotColor}; border-radius: 50%; display: inline-block;"></span> ${ok ? `Operativo (${data.latencia_ms}ms)` : "Falla de Conexión"}`;
       }
     } catch (err) {
       if (resBox) {
@@ -221,10 +216,12 @@ export class SettingsModalController {
       const checkGenericas = document.getElementById("check-permitir-vinetas-genericas");
       const inputMaxVinetas = document.getElementById("input-max-vinetas");
       const inputMaxNotas = document.getElementById("input-max-notas");
+      const inputMaxIlus = document.getElementById("input-max-ilustraciones");
 
       if (checkGenericas) checkGenericas.checked = !!data.permitir_vinetas_decorativas_genericas;
       if (inputMaxVinetas) inputMaxVinetas.value = data.max_vinetas_por_capitulo ?? 0;
       if (inputMaxNotas) inputMaxNotas.value = data.max_notas_editor_por_capitulo ?? 2;
+      if (inputMaxIlus) inputMaxIlus.value = data.max_ilustraciones_por_capitulo ?? 2;
     } catch (e) {
       console.warn("No se pudo cargar configuración del compilador:", e);
     }
@@ -267,24 +264,17 @@ export class SettingsModalController {
   }
 
   async guardarConfigCompilador() {
-    const checkGenericas = document.getElementById("check-permitir-vinetas-genericas");
-    const inputMaxVinetas = document.getElementById("input-max-vinetas");
-    const inputMaxNotas = document.getElementById("input-max-notas");
-    const rawVinetas = parseInt(inputMaxVinetas?.value ?? "0", 10);
-    const rawNotas = parseInt(inputMaxNotas?.value ?? "2", 10);
-
-    const payload = {
-      permitir_vinetas_decorativas_genericas: !!checkGenericas?.checked,
-      max_vinetas_por_capitulo: Math.min(10, Math.max(0, Number.isNaN(rawVinetas) ? 0 : rawVinetas)),
-      max_notas_editor_por_capitulo: Math.min(5, Math.max(0, Number.isNaN(rawNotas) ? 2 : rawNotas)),
+    const num = (id, min, max, def) => {
+      const v = parseInt(document.getElementById(id)?.value ?? String(def), 10);
+      return Math.min(max, Math.max(min, Number.isNaN(v) ? def : v));
     };
-
-    const res = await fetch("/api/config/compilador", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
+    const payload = {
+      permitir_vinetas_decorativas_genericas: !!document.getElementById("check-permitir-vinetas-genericas")?.checked,
+      max_vinetas_por_capitulo: num("input-max-vinetas", 0, 10, 0),
+      max_notas_editor_por_capitulo: num("input-max-notas", 0, 5, 2),
+      max_ilustraciones_por_capitulo: num("input-max-ilustraciones", 0, 5, 2),
+    };
+    const res = await fetch("/api/config/compilador", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
       throw new Error(parseJsonErrorSeguro(errData, "Error al guardar configuración del compilador."));

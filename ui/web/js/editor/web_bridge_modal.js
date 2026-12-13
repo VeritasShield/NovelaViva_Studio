@@ -20,6 +20,8 @@ export class WebBridgeModal {
     this.modal = document.getElementById("modal-web-bridge");
     this.chapterTag = document.getElementById("wb-modal-chapter");
     this.selectVinetas = document.getElementById("wb-select-vinetas");
+    this.selectIlustraciones = document.getElementById("wb-select-ilustraciones");
+    this._ilustracionesOverride = null;
     this.btnRegenerar = document.getElementById("btn-wb-regenerar-prompt");
     this.btnCopiar = document.getElementById("btn-wb-copiar-prompt");
     this.statsBox = document.getElementById("wb-prompt-stats");
@@ -54,6 +56,10 @@ export class WebBridgeModal {
     });
 
     this.selectVinetas?.addEventListener("change", () => this.cargarPrompt());
+    this.selectIlustraciones?.addEventListener("change", () => {
+      this._ilustracionesOverride = Number(this.selectIlustraciones.value);
+      this.cargarPrompt();
+    });
     this.btnRegenerar?.addEventListener("click", () => this.cargarPrompt());
     this.btnCopiar?.addEventListener("click", () => this.copiarPrompt());
     this.responseInput?.addEventListener("input", () => {
@@ -82,6 +88,7 @@ export class WebBridgeModal {
     this.currentNombre = nombre;
     this.currentTexto = texto || "";
     this.currentOpcionesUI = opcionesUI || {};
+    this._ilustracionesOverride = null;
     this._openerEl = document.activeElement || null;
 
     if (this.chapterTag) {
@@ -149,6 +156,7 @@ export class WebBridgeModal {
       limpiarNodo(this.statsBox);
       const chips = [
         `Schema v${data.prompt_schema_version}`,
+        `Ilustraciones: ${data.max_ilustraciones ?? 2}`,
         `Prompt: ${(data.caracteres_prompt || 0).toLocaleString()} chars`,
         `Fuente: ${(data.caracteres_fuente || 0).toLocaleString()} chars`,
         `Glosario: ${data.personajes_en_glosario ?? 0} pers. / ${data.sitios_en_glosario ?? 0} sitios`,
@@ -171,19 +179,23 @@ export class WebBridgeModal {
   async cargarPrompt() {
     if (!this.currentSlug || !this.currentNombre) return;
     const maxV = Number(this.selectVinetas?.value || 0);
-    if (this.promptOutput) this.promptOutput.value = "Ensamblando paquete de prompt Schema v2.4...";
+    if (this.promptOutput) this.promptOutput.value = "Ensamblando paquete de prompt Schema v2.5...";
     if (this.btnRegenerar) this.btnRegenerar.disabled = true;
 
     try {
+      const payload = {
+        novela_slug: this.currentSlug,
+        nombre_capitulo: this.currentNombre,
+        texto_crudo: this.currentTexto.trim() ? this.currentTexto : null,
+        max_vinetas_svg: maxV,
+      };
+      if (this._ilustracionesOverride !== null && !Number.isNaN(this._ilustracionesOverride)) {
+        payload.max_ilustraciones = this._ilustracionesOverride;
+      }
       const res = await this._fetch("/api/web-bridge/prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          novela_slug: this.currentSlug,
-          nombre_capitulo: this.currentNombre,
-          texto_crudo: this.currentTexto.trim() ? this.currentTexto : null,
-          max_vinetas_svg: maxV,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const errData = await res.json().catch((e) => {
@@ -194,6 +206,9 @@ export class WebBridgeModal {
       }
       const data = await res.json();
       if (this.promptOutput) this.promptOutput.value = data.prompt_completo || "";
+      if (data.max_ilustraciones !== undefined && this.selectIlustraciones) {
+        this.selectIlustraciones.value = String(data.max_ilustraciones);
+      }
       this._renderizarEstadisticasPrompt(data);
     } catch (err) {
       console.error("Fallo cargando prompt Web Bridge:", err);
@@ -220,7 +235,7 @@ export class WebBridgeModal {
         const ok = document.execCommand("copy");
         if (!ok) throw new Error("document.execCommand('copy') devolvió false");
       }
-      this._mostrarEstadoCopia("✓ Prompt Schema v2.4 copiado al portapapeles.", false);
+      this._mostrarEstadoCopia("✓ Prompt Schema v2.5 copiado al portapapeles.", false);
       mostrarToast("Prompt copiado. Pégalo en tu chat externo.", "success");
     } catch (err) {
       console.error("Error copiando prompt Web Bridge:", err);

@@ -22,7 +22,7 @@ from core.ia_gemini_config import (
     extraer_claves_api,
     resolver_modo_descubrimiento_entidades,
 )
-from core.ia_gemini_prompt import (
+from core.compilador_config import (
     aplicar_config_compilador,
     resolver_config_compilador,
 )

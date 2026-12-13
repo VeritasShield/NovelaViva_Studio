@@ -281,3 +281,230 @@ def test_04_dom_purge_completitud_config_api_web_bridge_schema_v25_and_css(tmp_p
     assert "figure.ilustracion-editorial" in css_04b
     assert "figure.ilustracion-editorial" in css_06 and "max-height: 175mm" in css_06
     assert re.search(r"https?://", css_04b, re.IGNORECASE) is None
+
+
+def test_05_compilador_config_srp_and_ia_gemini_prompt_headroom() -> None:
+    import ast
+    from core import compilador_config, ia_gemini_prompt
+
+    root = Path(__file__).resolve().parent.parent
+    comp_path = root / "core/compilador_config.py"
+    prompt_path = root / "core/ia_gemini_prompt.py"
+    assert comp_path.is_file()
+    assert len(comp_path.read_text(encoding="utf-8").splitlines()) <= 350
+    assert len(prompt_path.read_text(encoding="utf-8").splitlines()) < 300
+
+    for nombre in (
+        "_resolver_entero_config",
+        "resolver_max_notas_editor",
+        "resolver_max_vinetas_svg",
+        "resolver_max_ilustraciones",
+        "resolver_config_compilador",
+        "aplicar_config_compilador",
+    ):
+        assert getattr(ia_gemini_prompt, nombre) is getattr(compilador_config, nombre)
+
+    tree = ast.parse(comp_path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            assert not node.module.startswith("ui")
+            assert node.module != "core.ia_gemini_prompt"
+
+
+def test_06_phase3b_ui_hygiene_css_tokens_and_node_esm() -> None:
+    import subprocess
+
+    root = Path(__file__).resolve().parent.parent
+    ilus_js = (root / "ui/web/js/editor/illustrations_modal.js").read_text(encoding="utf-8")
+    assert len(ilus_js.splitlines()) <= 350
+    for prohibido in ("innerHTML", "outerHTML", "insertAdjacentHTML", "window.", ".style."):
+        assert prohibido not in ilus_js
+
+    modal_ilus_html = (root / "ui/web/partials/modal_ilustraciones.html").read_text(encoding="utf-8")
+    modal_wb_html = (root / "ui/web/partials/modal_web_bridge.html").read_text(encoding="utf-8")
+    modal_cfg_html = (root / "ui/web/partials/modal_config_sistema.html").read_text(encoding="utf-8")
+    index_html = (root / "ui/web/index.html").read_text(encoding="utf-8")
+
+    for html_clean in (modal_ilus_html, modal_wb_html):
+        assert re.search(r'\s(?:style|on[a-z]+)\s*=', html_clean, re.IGNORECASE) is None
+    assert re.search(r'\son[a-z]+\s*=', modal_cfg_html, re.IGNORECASE) is None
+    assert re.search(r'\son[a-z]+\s*=', index_html, re.IGNORECASE) is None
+    assert 'id="btn-ilustraciones-cap"' in index_html
+    assert 'id="badge-ilustraciones-count"' in index_html
+    assert "style=" not in index_html.split('id="btn-ilustraciones-cap"')[1].split("</button>")[0]
+    assert "<!-- @include:partials/modal_ilustraciones.html -->" in index_html
+    assert 'id="input-max-ilustraciones"' in modal_cfg_html
+    assert "style=" not in modal_cfg_html.split('id="input-max-ilustraciones"')[1].split("</div>")[0]
+    assert 'id="wb-select-ilustraciones"' in modal_wb_html
+
+    parts_dir = root / "ui/web/css/parts"
+    assert len(list(parts_dir.glob("*.css"))) == 8
+    tokens_css = (parts_dir / "01_tokens.css").read_text(encoding="utf-8")
+    fx_webp_css = (parts_dir / "07_fx_webp.css").read_text(encoding="utf-8")
+    assert len(fx_webp_css.splitlines()) <= 350
+    assert "@import" not in fx_webp_css.lower()
+    assert re.search(r"https?://", fx_webp_css, re.IGNORECASE) is None
+    definidas = set(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", tokens_css))
+    usadas = set(re.findall(r"var\(\s*(--[a-zA-Z0-9_-]+)", fx_webp_css))
+    assert sorted(usadas - definidas) == []
+
+    for js_file in sorted((root / "ui/web/js").rglob("*.js")):
+        chk = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+        assert chk.returncode == 0, f"Syntax error en {js_file}: {chk.stderr}"
+
+    node_harness = """
+import assert from 'node:assert/strict';
+
+const elementsById = new Map();
+const makeClassList = (initial = []) => {
+  const set = new Set(initial.filter(Boolean));
+  return {
+    add: (...c) => c.forEach((x) => set.add(x)),
+    remove: (...c) => c.forEach((x) => set.delete(x)),
+    toggle: (x, force) => (force === undefined ? (set.has(x) ? set.delete(x) : set.add(x)) : (force ? set.add(x) : set.delete(x))),
+    contains: (x) => set.has(x),
+  };
+};
+const makeEl = (tag, id = null, cls = []) => {
+  const listeners = new Map();
+  const attrs = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    id: id || '',
+    value: '',
+    textContent: '',
+    children: [],
+    dataset: {},
+    disabled: false,
+    isConnected: true,
+    classList: makeClassList(cls),
+    set className(v) { el.classList = makeClassList(String(v).split(/\\s+/)); },
+    get firstChild() { return el.children[0] || null; },
+    appendChild: (c) => { el.children.push(c); return c; },
+    removeChild: (c) => { el.children = el.children.filter((x) => x !== c); },
+    replaceChildren: () => { el.children = []; },
+    focus: () => {},
+    select: () => {},
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    addEventListener: (evt, fn) => {
+      if (!listeners.has(evt)) listeners.set(evt, []);
+      listeners.get(evt).push(fn);
+    },
+    dispatchEvent: async (evt) => {
+      for (const fn of (listeners.get(evt.type) || [])) await fn(evt);
+    },
+  };
+  if (id) elementsById.set(id, el);
+  return el;
+};
+
+[
+  ['div', 'modal-ilustraciones', ['modal-overlay', 'hidden']],
+  ['span', 'ilus-modal-chapter', []],
+  ['div', 'ilus-summary-bar', []],
+  ['div', 'ilus-empty-state', ['hidden']],
+  ['div', 'ilus-slots-list', []],
+  ['span', 'badge-ilustraciones-count', ['badge-counter', 'hidden']],
+  ['button', 'btn-cerrar-modal-ilustraciones', []],
+  ['button', 'btn-ilus-cerrar', []],
+  ['button', 'btn-ilus-refrescar', []],
+  ['div', 'toast-container', []],
+].forEach(([t, i, c]) => makeEl(t, i, c));
+
+globalThis.FormData = class {
+  constructor() { this.fields = new Map(); }
+  append(k, v) { this.fields.set(k, v); }
+};
+globalThis.setTimeout = () => 0;
+globalThis.clearTimeout = () => {};
+globalThis.document = {
+  activeElement: null,
+  getElementById: (id) => elementsById.get(id) || null,
+  createElement: (tag) => makeEl(tag),
+  createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
+  addEventListener: () => {},
+};
+
+let slotAttached = false;
+let reloadCalls = 0;
+const copied = [];
+const fetchMock = async (url, init = {}) => {
+  if ((init.method || 'GET') === 'POST') { slotAttached = true; return { ok: true, status: 200, json: async () => ({ status: 'success' }) }; }
+  if (init.method === 'DELETE') { slotAttached = false; return { ok: true, status: 200, json: async () => ({ eliminado: true }) }; }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      slots: [{
+        id: 'ilus_01',
+        escena: 'Dragón en acantilado',
+        pie: 'El despertar',
+        prompt_nano_banana: 'Prompt NB 3:4',
+        existe_webp: slotAttached,
+        url_imagen: slotAttached ? '/api/capitulos/n/html/ilustraciones/capitulo_1/ilus_01.webp' : null,
+        tamano_bytes: slotAttached ? 20480 : 0,
+      }],
+    }),
+  };
+};
+
+const { IllustrationsModal } = await import('./ui/web/js/editor/illustrations_modal.js');
+const modal = new IllustrationsModal({
+  getContextoActivo: () => ({ slug: 'novela_demo', capitulo: 'capitulo_1' }),
+  onCambioIlustraciones: async () => { reloadCalls += 1; },
+  fetchImpl: fetchMock,
+  clipboardImpl: { writeText: async (txt) => copied.push(txt) },
+});
+
+await modal.abrir();
+const badge = elementsById.get('badge-ilustraciones-count');
+assert.equal(badge.textContent, '0/1');
+assert.equal(badge.classList.contains('hidden'), false);
+await modal._copiarPrompt(makeEl('textarea'), 'Prompt NB 3:4');
+assert.deepEqual(copied, ['Prompt NB 3:4']);
+await modal._subirImagen('ilus_01', { name: 'escena.png' });
+assert.equal(badge.textContent, '1/1');
+assert.equal(reloadCalls, 1);
+await modal._eliminarImagen('ilus_01');
+assert.equal(badge.textContent, '0/1');
+assert.equal(reloadCalls, 2);
+"""
+    proc = subprocess.run(["node", "--input-type=module", "-e", node_harness], cwd=str(root), capture_output=True, text=True)
+    assert proc.returncode == 0, f"Fallo Node ESM IllustrationsModal:\\n{proc.stderr}\\n{proc.stdout}"
+
+
+def test_07_config_compilador_and_web_bridge_max_ilustraciones_contract(tmp_path: Path, monkeypatch) -> None:
+    eng, slug, novel_dir, _ = _crear_engine_hermetico(tmp_path, "Puente Web Ilustraciones v2.5")
+    (novel_dir / "capitulos_crudos" / "capitulo_1.txt").write_text("The obsidian dragon roared.", encoding="utf-8")
+    monkeypatch.setattr(app_state, "_engine", eng)
+    client = TestClient(app)
+
+    assert client.put("/api/config/compilador", json={
+        "permitir_vinetas_decorativas_genericas": False,
+        "max_vinetas_por_capitulo": 0,
+        "max_notas_editor_por_capitulo": 2,
+        "max_ilustraciones_por_capitulo": 6,
+    }).status_code == 422
+    assert client.put("/api/config/compilador", json={
+        "permitir_vinetas_decorativas_genericas": False,
+        "max_vinetas_por_capitulo": 0,
+        "max_notas_editor_por_capitulo": 2,
+        "max_ilustraciones_por_capitulo": -1,
+    }).status_code == 422
+
+    r_wb_0 = client.post("/api/web-bridge/prompt", json={
+        "novela_slug": slug, "nombre_capitulo": "capitulo_1", "max_vinetas_svg": 0, "max_ilustraciones": 0,
+    })
+    assert r_wb_0.status_code == 200
+    assert r_wb_0.json()["max_ilustraciones"] == 0
+    assert "ILUSTRACIONES EDITORIALES: (DESACTIVADAS) PROHIBIDO" in r_wb_0.json()["prompt_completo"]
+
+    r_wb_3 = client.post("/api/web-bridge/prompt", json={
+        "novela_slug": slug, "nombre_capitulo": "capitulo_1", "max_vinetas_svg": 0, "max_ilustraciones": 3,
+    })
+    assert r_wb_3.status_code == 200
+    assert r_wb_3.json()["max_ilustraciones"] == 3
+    assert "1 a 3 marcadores ligeros" in r_wb_3.json()["prompt_completo"]
+

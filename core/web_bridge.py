@@ -15,12 +15,14 @@ from core.gestor_ia_orquestador import guardar_traduccion_cache_gestor
 from core.ia_entidades_unificadas import aplicar_deltas_entidades_lote
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.ia_gemini_diagnostico import diagnosticar_completitud_lote
+from core.compilador_config import (
+    resolver_max_ilustraciones,
+    resolver_max_notas_editor,
+)
 from core.ia_gemini_prompt import (
     construir_prompt_usuario_traduccion,
     construir_system_instruction_traduccion,
     formatear_micro_glosario_estructurado,
-    resolver_max_ilustraciones,
-    resolver_max_notas_editor,
 )
 from core.repositorio_global import repositorio_global
 from core.sanitizador_literario import SanitizadorLiterario

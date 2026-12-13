@@ -13,7 +13,7 @@
       <section class="wb-step-card">
         <div class="wb-step-header">
           <span class="wb-step-badge">Paso 1</span>
-          <strong>Copia el paquete Schema v2.4 para tu chat externo</strong>
+          <strong>Copia el paquete Schema v2.5 para tu chat externo</strong>
         </div>
 
         <div class="wb-controls-row">
@@ -25,6 +25,17 @@
               <option value="2">2 — Hasta 2 viñetas solo-imagen</option>
             </select>
           </label>
+          <label for="wb-select-ilustraciones" class="wb-control-label">
+            Ilustraciones (.webp):
+            <select id="wb-select-ilustraciones" class="select-custom wb-select-compact">
+              <option value="0">0 — Desactivadas</option>
+              <option value="1">1 — Hasta 1 escena</option>
+              <option value="2" selected>2 — Hasta 2 escenas (Recomendado)</option>
+              <option value="3">3 — Hasta 3 escenas</option>
+              <option value="4">4 — Hasta 4 escenas</option>
+              <option value="5">5 — Hasta 5 escenas</option>
+            </select>
+          </label>
           <button id="btn-wb-regenerar-prompt" class="btn btn-secondary btn-sm" type="button">↻ Actualizar Prompt</button>
           <button id="btn-wb-copiar-prompt" class="btn btn-primary btn-sm" type="button">📋 Copiar Prompt</button>
         </div>
@@ -33,7 +44,7 @@
         <div id="wb-length-warning" class="wb-alert-box wb-alert-warning hidden" role="status"></div>
         <div id="wb-copy-status" class="wb-copy-status hidden" role="status" aria-live="polite"></div>
 
-        <textarea id="wb-prompt-output" class="wb-textarea wb-prompt-textarea" readonly placeholder="Generando paquete de prompt Schema v2.4..."></textarea>
+        <textarea id="wb-prompt-output" class="wb-textarea wb-prompt-textarea" readonly placeholder="Generando paquete de prompt Schema v2.5..."></textarea>
       </section>
 
       <section class="wb-step-card">
