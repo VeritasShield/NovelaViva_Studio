@@ -215,7 +215,7 @@ p {{
   widows: 2 !important;
 }}
 figure.vineta-escena, .editor-note, .special-box, .system-box,
-.lore-dossier-card, .escala-solemne, .fx-impacto, .fx-portada-libro,
+.lore-dossier-card, .escala-solemne, .fx-bloque, .fx-impacto, .fx-portada-libro,
 .fx-letania-dogma, .fx-escritura-efimera, .fx-coro-voces, .fx-sonido-ambiente {{
   break-inside: avoid !important;
   page-break-inside: avoid !important;

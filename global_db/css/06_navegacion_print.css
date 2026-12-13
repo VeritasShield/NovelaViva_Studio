@@ -260,6 +260,7 @@
   .system-box,
   .lore-dossier-card,
   .escala-solemne,
+  .fx-bloque,
   .fx-impacto,
   .fx-portada-libro,
   .fx-letania-dogma,
@@ -294,6 +295,17 @@
     border-color: #94a3b8 !important;
     border-left: 4px solid #dc2626 !important;
   }
+
+  .fx-bloque {
+    margin: 1.1em auto !important;
+    max-width: 100% !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .fx-bloque.escala-grito { font-size: 1.75rem !important; }
+  .fx-bloque.escala-rugido { font-size: 2.25rem !important; }
+  .fx-bloque.escala-colosal { font-size: 2.75rem !important; }
 
   /* Evitar encabezados huérfanos al pie de página */
   h1, h2, h3 {

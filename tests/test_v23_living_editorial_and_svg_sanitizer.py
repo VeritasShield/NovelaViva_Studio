@@ -88,10 +88,10 @@ def test_02_combinable_3layer_fx_whitelist_and_nested_spans() -> None:
     parser = ParserTexto({}, {}, repositorio_global.get_verbos_dialogo())
 
     raw = (
-        "⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde en silencio!⟧\n\n"
+        "La llama rugió ⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde en silencio!⟧ al instante.\n\n"
         "⟦FX:aura-oscura|Bruma etérea⟧\n\n"
         "⟦FX:clase-invalida+fx-xss|Texto plano protegido⟧\n\n"
-        "⟦FX:escala-rugido+clase-no-autorizada+fx-sangre|¡Estruendo!⟧"
+        "Sonó ⟦FX:escala-rugido+clase-no-autorizada+fx-sangre|¡Estruendo!⟧ en la sala."
     )
     pre = parser._preprocesar_texto(raw)
     assert '<span class="fx-dinamico escala-grito fx-terror"><span class="fx-fuego">¡Arde en silencio!</span></span>' in pre

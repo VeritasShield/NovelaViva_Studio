@@ -13,6 +13,7 @@ from core.parser_modelos import (
     PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL
 )
 from core.caja_especial_formato import normalizar_html_caja_especial
+from core.fx_bloque_climax import es_linea_fx_bloque
 from core.nota_editor_formato import construir_html_nota_editor, extraer_cabecera_nota_editor
 from core.sanitizador_html_css import escapar_html
 
@@ -63,6 +64,11 @@ class ProcesadorBloquesEstructurales:
         if linea.startswith("<h2") or linea.startswith("<h3"):
             self.ctx.reiniciar_cola_ping_pong(reset_interlocutores=True)
             elementos.append(ElementoTexto(tipo="h2" if linea.startswith("<h2") else "h3", contenido_raw=linea, contenido_html=linea))
+            return idx + 1
+
+        if es_linea_fx_bloque(linea):
+            self.ctx.consecutivos_narracion += 1
+            elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw=linea, contenido_html=linea))
             return idx + 1
 
         if linea.startswith("<div") or linea.startswith("<figure"):

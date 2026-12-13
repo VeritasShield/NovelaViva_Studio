@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, Optional, Tuple
 
 from core.auditoria_hooks import resumen_texto
+from core.fx_bloque_climax import expandir_fx_bloques_climax
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
 from core.motor_traduccion import MotorTraduccionLiteraria
 from core.parser_modelos import (
@@ -140,9 +141,9 @@ def _clasificar_token_fx(raw_tok: str) -> Tuple[Optional[str], Optional[str]]:
     return None, None
 
 
-def formatear_fx_dinamico_match(m: re.Match) -> str:
-    """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
-    raw_tokens = [t for t in re.split(r'[+\s]+', m.group("style").strip()) if t]
+def clasificar_capas_fx(style_str: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]] | Any:
+    """Resuelve tokens combinables ⟦FX:...⟧ por lista blanca SSOT separando Capa A/B y Capa C."""
+    raw_tokens = [t for t in re.split(r'[+\s]+', str(style_str or "").strip()) if t]
     capa_ab = []
     capa_c = []
     for raw_tok in raw_tokens:
@@ -151,7 +152,12 @@ def formatear_fx_dinamico_match(m: re.Match) -> str:
             capa_ab.append(cls_val)
         elif capa == "C" and cls_val and cls_val not in capa_c:
             capa_c.append(cls_val)
+    return capa_ab, capa_c
 
+
+def formatear_fx_dinamico_match(m: re.Match) -> str:
+    """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
+    capa_ab, capa_c = clasificar_capas_fx(m.group("style"))
     texto_seguro = escapar_html(m.group("text"))
     if not capa_ab and not capa_c:
         return texto_seguro
@@ -280,6 +286,10 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
         texto_segmentado = pat.sub('', texto_segmentado)
 
     fx_din = len(PATRON_FX_DINAMICO.findall(texto_segmentado)) if aud_on else 0
+    texto_segmentado, fx_bloques = expandir_fx_bloques_climax(
+        texto_segmentado,
+        resolver_clases_fn=clasificar_capas_fx,
+    )
     texto_segmentado = PATRON_FX_DINAMICO.sub(formatear_fx_dinamico_match, texto_segmentado)
     texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(
         texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx)
@@ -304,6 +314,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
                 "propuestas_entidad": prop_ent,
                 "propuestas_malformadas": prop_err,
                 "fx_dinamicos": fx_din,
+                "fx_bloques": fx_bloques,
                 "vinetas_svg_aceptadas": svg_stats["aceptadas"],
                 "vinetas_svg_rechazadas": svg_stats["rechazadas_seguridad"],
                 "vinetas_svg_descartadas": svg_stats["descartadas_limite"],
