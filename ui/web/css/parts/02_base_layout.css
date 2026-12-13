@@ -154,29 +154,37 @@ body {
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .preview-header-meta { display: flex; flex-direction: column; gap: 0.2rem; }
 
-.preview-paginas-layout {
-  flex: 1;
+#modal-preview-paginas #preview-paginas-layout.preview-paginas-layout {
+  flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 290px 1fr;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
   gap: 0.9rem;
   overflow: hidden;
   padding: 0.75rem 1rem;
 }
 
-.preview-paginas-layout.is-sidebar-collapsed { grid-template-columns: 1fr; }
-.preview-paginas-layout.is-sidebar-collapsed .preview-controls-panel { display: none; }
+#modal-preview-paginas #preview-paginas-layout.preview-paginas-layout.is-sidebar-collapsed .preview-controls-panel {
+  display: none;
+}
 
-.preview-controls-panel {
+#modal-preview-paginas .preview-controls-panel {
+  flex: 0 0 290px;
+  width: 290px;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
   overflow-y: auto;
-  padding-right: 0.25rem;
+  padding-right: 0.35rem;
 }
 
 .preview-control-card {
@@ -195,30 +203,39 @@ body {
 .preview-range-slider { width: 100%; accent-color: var(--accent-cyan); cursor: pointer; }
 .preview-control-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
-.preview-stage-wrap {
+#modal-preview-paginas .preview-stage-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  overflow: auto;
+  height: 100%;
+  overflow: hidden;
   display: flex;
   justify-content: center;
+  align-items: stretch;
   background: var(--bg-base);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 0.65rem 1rem;
+  padding: 0.5rem 0.75rem;
 }
 
-.preview-paginas-iframe {
+#modal-preview-paginas .preview-paginas-iframe {
   width: min(850px, 100%);
   height: 100%;
   min-height: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-base);
+  display: block;
 }
 
-@media (max-width: 980px) {
-  .preview-paginas-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+@media (max-width: 899px) {
+  #modal-preview-paginas #preview-paginas-layout.preview-paginas-layout {
+    flex-direction: column;
   }
-  .preview-controls-panel { max-height: 210px; }
+  #modal-preview-paginas .preview-controls-panel {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    max-height: 210px;
+  }
 }
