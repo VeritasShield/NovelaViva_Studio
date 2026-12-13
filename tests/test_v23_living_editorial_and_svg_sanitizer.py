@@ -323,7 +323,7 @@ def test_06_editor_note_single_header_ssot() -> None:
     assert nota_obj_html.count("Nota del Editor:") == 1
     assert nota_obj_html.count("💀") == 1
 
-    for css_name in ("04_efectos_dinamicos.css", "05_contenedores_vinetas.css"):
+    for css_name in ("04_efectos_dinamicos.css", "04b_cajas_y_bloques.css", "05_contenedores_vinetas.css"):
         css_txt = (global_dir / "css" / css_name).read_text(encoding="utf-8")
         assert (
             re.search(
@@ -430,9 +430,14 @@ def test_08_special_box_plain_text_multiline_paragraphs_and_html_idempotency() -
     assert "<p></p>" not in elems_vacia[0].contenido_html
 
     # 4. Contrato CSS para párrafos dentro de .special-box / .system-box / .victoriano-box
+    from core.generador_html import GeneradorHTML
     css_04 = (global_dir / "css" / "04_efectos_dinamicos.css").read_text(encoding="utf-8")
-    assert len(css_04.splitlines()) <= 350
-    assert ".system-box p, .special-box p" in css_04
-    assert ".system-box p:last-child, .special-box p:last-child" in css_04
-    assert ".victoriano-box p" in css_04
+    css_04b = (global_dir / "css" / "04b_cajas_y_bloques.css").read_text(encoding="utf-8")
+    css_ensamblado = GeneradorHTML.leer_css_base_texto(global_dir / "css")
+    assert len(css_04.splitlines()) <= 215
+    assert len(css_04b.splitlines()) <= 350
+    for target_css in (css_04b, css_ensamblado):
+        assert ".system-box p, .special-box p" in target_css
+        assert ".system-box p:last-child, .special-box p:last-child" in target_css
+        assert ".victoriano-box p" in target_css
 

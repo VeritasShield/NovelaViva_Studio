@@ -72,6 +72,7 @@ class TestP2ABackendAndReaderCSS(unittest.TestCase):
             "02_badges_escalas.css",
             "03_efectos_capas_bc.css",
             "04_efectos_dinamicos.css",
+            "04b_cajas_y_bloques.css",
             "05_contenedores_vinetas.css",
             "06_navegacion_print.css",
         ]
@@ -83,12 +84,13 @@ class TestP2ABackendAndReaderCSS(unittest.TestCase):
         self.assertNotIn("fonts.gstatic.com", ensamblado.lower())
         self.assertIsNone(re.search(r"https?://", ensamblado, re.IGNORECASE))
 
-        # Orden estricto de cascada (tokens -> escalas -> capas B/C -> dinámicos -> contenedores -> print)
+        # Orden estricto de cascada (tokens -> escalas -> capas B/C -> dinámicos -> cajas/bloques -> contenedores -> print)
         indices = [
             ensamblado.index("--bg-deep:"),
             ensamblado.index(".escala-solemne"),
             ensamblado.index("@keyframes pulso-sangre"),
             ensamblado.index(".fx-aura-oscura"),
+            ensamblado.index(".special-box"),
             ensamblado.index("figure.vineta-escena"),
             ensamblado.index("@media print"),
         ]
