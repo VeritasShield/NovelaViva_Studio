@@ -85,7 +85,7 @@ def convertir_comillas_a_rayas(texto: str) -> str:
 
     # Desacoplar acotación narrativa terminada en raya-punto pegada a pensamiento o nuevo turno de diálogo
     texto = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto)
-    texto = re.sub(r'—\.\s*(?=⟦H:|[“"«¿¡]|[A-ZÁÉÍÓÚ][^—\n]+—)', '.\n\n—', texto)
+    texto = re.sub(r'—\.[ \t]+(?=⟦H:|[“"«¿¡]|[A-ZÁÉÍÓÚ][^—\n]+—)', '.\n\n—', texto)
 
     lineas = texto.splitlines()
     lineas_convertidas: List[str] = []

@@ -271,7 +271,7 @@ def normalizar_linea_dialogo_comillas(
         es_citado = m_em.group(1) is not None
         v_acot = m_em.group(3).strip()
         if not es_citado:
-            if re.search(r'—\s*[a-záéíóúñ]', v_acot):
+            if re.search(r'—\s*(?:[,;:]|[A-Za-zÁÉÍÓÚÑáéíóúñ]|[.!?]\s*$|$)', v_acot):
                 return None
             v_acot_ini = v_acot.split("—", 1)[0].strip()
             if re.match(
@@ -281,7 +281,10 @@ def normalizar_linea_dialogo_comillas(
             ):
                 return None
             v_head = " ".join(v_acot_ini.split()[:4])
-            es_verbo_acot = bool(regex_verbos_acotacion.search(v_head) or es_texto_acotacion_fn(v_head))
+            es_verbo_habla = bool(regex_verbos_acotacion.search(v_head))
+            if not tag_pre and "—" in v_acot and not es_verbo_habla:
+                return None
+            es_verbo_acot = bool(es_verbo_habla or es_texto_acotacion_fn(v_head))
             if (
                 es_verbo_acot
                 and not regex_verbos_percepcion.search(v_acot_ini)

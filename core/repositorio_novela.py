@@ -127,13 +127,33 @@ class RepositorioNovela:
                 return datos_limpios, True, None
 
             datos_p_limpio = datos_limpios.get(pid, datos_p)
-            if pid in datos and proteger_existente:
-                existente = datos[pid]
-                alias_actuales = set(existente.get("alias", []))
+            pid_destino = pid
+            if proteger_existente:
+                from core.ia_entidades_dedup import buscar_personaje_canonico, normalizar_slug_entidad
+                if pid not in datos:
+                    canon_pid = buscar_personaje_canonico(
+                        normalizar_slug_entidad(pid),
+                        str(datos_p_limpio.get("nombre_mostrar") or ""),
+                        list(datos_p_limpio.get("alias") or []),
+                        datos,
+                        permitir_difuso=False,
+                    )
+                    if canon_pid and canon_pid in datos:
+                        pid_destino = canon_pid
+            if pid_destino in datos and proteger_existente:
+                existente = datos[pid_destino]
+                alias_lista = list(existente.get("alias", []))
+                vistos_low = {str(x).strip().lower() for x in alias_lista if str(x).strip()}
+                vistos_norm = {normalizar_slug_entidad(x) for x in alias_lista if normalizar_slug_entidad(x)}
                 for a in datos_p_limpio.get("alias", []):
-                    if a:
-                        alias_actuales.add(a)
-                existente["alias"] = sorted(list(alias_actuales))
+                    a_str = str(a).strip()
+                    a_norm = normalizar_slug_entidad(a_str)
+                    if a_str and a_str.lower() not in vistos_low and (not a_norm or a_norm not in vistos_norm):
+                        alias_lista.append(a_str)
+                        vistos_low.add(a_str.lower())
+                        if a_norm:
+                            vistos_norm.add(a_norm)
+                existente["alias"] = sorted(alias_lista)
                 if not existente.get("nombre_mostrar") and datos_p_limpio.get("nombre_mostrar"):
                     existente["nombre_mostrar"] = datos_p_limpio["nombre_mostrar"]
             else:

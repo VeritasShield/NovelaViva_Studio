@@ -48,10 +48,6 @@ class ProcesadorNarrativaPensamientos:
             texto_p = normalizar_comillas_texto_p(texto_p)
             pid = self.ctx.resolver_entidad_por_nombre_o_fuzzy(autor_raw) or (autor_raw.lower() if autor_raw.lower() in self.ctx.db_personajes else None)
             p_tag_resuelto = pid
-            incap = getattr(self.ctx, "personajes_incapacitados_escena", set())
-            if pid and pid in incap:
-                interlocs = getattr(self.ctx.dialogo_nlp, "interlocutores_activos", [])
-                pid = next((p for p in reversed(interlocs) if p not in incap), None) or next((p for p in getattr(self.ctx, "personajes_en_escena_actual", set()) if p not in incap), None) or pid
             badge_html = "" if (pid and pid == self.ctx.ultimo_pensador_id) else (self.ctx.generar_badge_pensamiento(pid) if pid else "")
             if pid:
                 self.ctx.pov_actual_id = self.ctx.ultimo_pensador_id = pid
@@ -126,6 +122,8 @@ class ProcesadorNarrativaPensamientos:
             linea = self.ctx.pensamientos_cajas_nlp._desacoplar_narrador_de_em(linea)
 
         pensador_parrafo = self.sincronizador_pov.resolver_pensador_y_actualizar_pov(linea, idx, lineas, estado.total_parrafos_emitidos)
+        if p_tag_resuelto:
+            pensador_parrafo = self.ctx.pov_actual_id = p_tag_resuelto
         intro_detectada = self.ctx.dialogo_nlp.detectar_introduccion_habla(linea, pov_actual_id=self.ctx.pov_actual_id)
         self.ctx.hablante_pendiente_intro = self.ctx.ultimo_hablante_introducido = intro_detectada
 
@@ -205,7 +203,7 @@ class ProcesadorNarrativaPensamientos:
             parrafo_em = m_antes.group(2).strip()
             menciones_ini = self.ctx.dialogo_nlp.buscar_menciones_personajes(p_ini)
             sujs_ini = [p for _, _, _, p, es_o in menciones_ini if not es_o] or [p for _, _, _, p, _ in menciones_ini]
-            if sujs_ini:
+            if sujs_ini and not p_tag_resuelto:
                 self.ctx.pov_actual_id = pensador_parrafo = sujs_ini[0]
             intro_ini = self.ctx.dialogo_nlp.detectar_introduccion_habla(p_ini, pov_actual_id=self.ctx.pov_actual_id)
             if intro_ini:
@@ -220,7 +218,7 @@ class ProcesadorNarrativaPensamientos:
         es_enfasis = es_enfasis_lexico_breve(parrafo_em, p_tag_raw)
         if "<em>" in parrafo_em and pensador_parrafo and not es_enfasis:
             incap = getattr(self.ctx, "personajes_incapacitados_escena", set())
-            if pensador_parrafo in incap:
+            if not p_tag_resuelto and pensador_parrafo in incap:
                 interlocs = getattr(self.ctx.dialogo_nlp, "interlocutores_activos", [])
                 pensador_parrafo = next((p for p in reversed(interlocs) if p not in incap), None) or next((p for p in getattr(self.ctx, "personajes_en_escena_actual", set()) if p not in incap), None) or pensador_parrafo
             es_distinto = (pensador_parrafo != self.ctx.ultimo_pensador_id)

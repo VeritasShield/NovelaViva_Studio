@@ -84,24 +84,61 @@ def remover_entidad_rechazada(novel_dir: Optional[Path], ent_id: str) -> bool:
     return bool(leer_y_actualizar_json_atomico(ruta, ruta.with_name(f"{ARCHIVO_RECHAZADOS}.lock"), _mutar, default_factory=list))
 
 
+def _es_snake_crudo(texto: str) -> bool:
+    """Indica si una cadena corresponde a un identificador snake_case en minúsculas sin formato legible."""
+    return bool(texto and "_" in texto and texto == texto.lower())
+
+
+def elegir_nombre_legible_sitio(item: Dict[str, Any], sid: str, claves: List[str]) -> str:
+    """Selecciona un título legible para un sitio evitando caer en IDs snake_case crudos."""
+    for campo in ("nombre_mostrar", "nombre"):
+        cand = str(item.get(campo) or "").strip()
+        if cand and not _es_snake_crudo(cand):
+            return cand
+    cands = [str(c).strip() for c in claves if str(c).strip() and "_" not in str(c) and not _es_snake_crudo(str(c).strip())]
+    con_mayus = [c for c in cands if any(ch.isupper() for ch in c)]
+    if con_mayus:
+        exactos_sid = [c for c in con_mayus if normalizar_slug_entidad(c) == sid]
+        if exactos_sid:
+            return exactos_sid[0]
+        return min(con_mayus, key=len)
+    if cands:
+        return cands[0]
+    if sid:
+        return " ".join(w.capitalize() for w in sid.split("_") if w)
+    return str(item.get("id") or "").strip()
+
+
 def buscar_personaje_canonico(
     slug_norm: str, nombre: str, aliases: List[str], db_personajes: Dict[str, Any],
+    *, permitir_difuso: bool = True,
 ) -> Optional[str]:
-    """Resuelve un personaje existente por slug, nombre/alias exacto, apodo honorífico o Levenshtein."""
+    """Resuelve un personaje existente por slug, nombre/alias exacto o normalizado, apodo o Levenshtein."""
     if not db_personajes:
         return None
     for pid in db_personajes:
         if slug_norm and normalizar_slug_entidad(pid) == slug_norm:
             return pid
     candidatos_low = {s.strip().lower() for s in [nombre, *aliases] if s and s.strip()}
+    candidatos_norm = {normalizar_slug_entidad(s) for s in [slug_norm, nombre, *aliases] if normalizar_slug_entidad(s)}
     for pid, pdata in db_personajes.items():
         if not isinstance(pdata, dict):
             continue
-        existentes = {str(pdata.get("nombre_mostrar") or "").strip().lower()} | {
-            str(a).strip().lower() for a in (pdata.get("alias") or []) if str(a).strip()
-        }
-        if candidatos_low & existentes:
+        existentes_low = {
+            str(pdata.get("nombre_mostrar") or "").strip().lower(),
+            str(pdata.get("nombre") or "").strip().lower(),
+        } | {str(a).strip().lower() for a in (pdata.get("alias") or []) if str(a).strip()}
+        existentes_low.discard("")
+        existentes_norm = {
+            normalizar_slug_entidad(pid),
+            normalizar_slug_entidad(pdata.get("nombre_mostrar") or ""),
+            normalizar_slug_entidad(pdata.get("nombre") or ""),
+        } | {normalizar_slug_entidad(a) for a in (pdata.get("alias") or []) if normalizar_slug_entidad(a)}
+        existentes_norm.discard("")
+        if (candidatos_low & existentes_low) or (candidatos_norm & existentes_norm):
             return pid
+    if not permitir_difuso:
+        return None
     for pref in PREFIJOS_APODO:
         if slug_norm.startswith(f"{pref}_"):
             raiz = slug_norm[len(pref) + 1:]
@@ -120,22 +157,27 @@ def buscar_personaje_canonico(
 
 
 def buscar_sitio_canonico(slug_norm: str, nombre: str, claves: List[str], db_sitios: Dict[str, Any]) -> Optional[str]:
-    """Resuelve un sitio existente por ID normalizado, título o claves."""
+    """Resuelve un sitio existente por ID normalizado, título o claves (case/accent-insensitive)."""
     sitios = db_sitios.get("sitios", {}) if isinstance(db_sitios, dict) else {}
     if not isinstance(sitios, dict):
         return None
     for sid in sitios:
         if slug_norm and normalizar_slug_entidad(sid) == slug_norm:
             return sid
-    cands = {s.strip().lower() for s in [nombre, *claves] if s and s.strip()}
+    cands_low = {s.strip().lower() for s in [nombre, *claves] if s and s.strip()}
+    cands_norm = {normalizar_slug_entidad(s) for s in [slug_norm, nombre, *claves] if normalizar_slug_entidad(s)}
     for sid, sdata in sitios.items():
         if not isinstance(sdata, dict):
             continue
-        refs = {
-            str(sdata.get("subtitulo_escena") or "").strip().lower(),
-            str(sdata.get("titulo_ornamental") or "").strip().lower(),
-        } | {str(c).strip().lower() for c in (sdata.get("nombres_clave") or []) if str(c).strip()}
-        if cands & (refs - {""}):
+        refs_raw = [
+            str(sdata.get("subtitulo_escena") or "").strip(),
+            str(sdata.get("titulo_ornamental") or "").strip(),
+            str(sdata.get("nombre") or "").strip(),
+            *(str(c).strip() for c in (sdata.get("nombres_clave") or []) if str(c).strip()),
+        ]
+        refs_low = {r.lower() for r in refs_raw if r}
+        refs_norm = {normalizar_slug_entidad(sid)} | {normalizar_slug_entidad(r) for r in refs_raw if normalizar_slug_entidad(r)}
+        if (cands_low & refs_low) or (cands_norm & refs_norm):
             return sid
     return None
 
@@ -157,12 +199,22 @@ def es_propuesta_entidad_duplicada_o_rechazada(
     rech_norm = {normalizar_slug_entidad(r) for r in (rechazados or ()) if normalizar_slug_entidad(r)}
     if slug_norm in rech_norm or normalizar_slug_entidad(nom) in rech_norm:
         return True, "rechazado"
+    extras = limpiar_lista_cadenas(prop_data.get("claves") or prop_data.get("alias"))
+    cands_norm = {normalizar_slug_entidad(x) for x in [slug_norm, nom, *extras] if normalizar_slug_entidad(x)}
     for pend in pendientes or ():
-        if isinstance(pend, dict) and normalizar_slug_entidad(pend.get("id") or pend.get("nombre_mostrar")) == slug_norm:
+        if not isinstance(pend, dict):
+            continue
+        pend_extras = limpiar_lista_cadenas(pend.get("claves") or pend.get("alias"))
+        pend_norm = {
+            normalizar_slug_entidad(x)
+            for x in [pend.get("id"), pend.get("nombre_mostrar"), pend.get("nombre"), *pend_extras]
+            if normalizar_slug_entidad(x)
+        }
+        if cands_norm & pend_norm:
             return True, "pendiente"
     tipo = str(prop_data.get("tipo") or "personaje").strip().lower()
     if tipo == "sitio":
-        if buscar_sitio_canonico(slug_norm, nom, limpiar_lista_cadenas(prop_data.get("claves") or prop_data.get("alias")), db_sitios or {}):
+        if buscar_sitio_canonico(slug_norm, nom, extras, db_sitios or {}):
             return True, "sitio_existente"
     else:
         if buscar_personaje_canonico(slug_norm, nom, limpiar_lista_cadenas(prop_data.get("alias")), db_personajes or {}):

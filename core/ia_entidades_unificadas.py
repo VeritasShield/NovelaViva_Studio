@@ -13,6 +13,7 @@ from core.ia_arquetipos_paleta import asignar_arquetipo_unico, generar_css_alias
 from core.ia_entidades_dedup import (
     buscar_personaje_canonico,
     buscar_sitio_canonico,
+    elegir_nombre_legible_sitio,
     es_propuesta_entidad_duplicada_o_rechazada,
     leer_entidades_rechazadas,
     limpiar_lista_cadenas,
@@ -99,10 +100,9 @@ def _procesar_delta_sitio(
     slug: Optional[str], repositorio: Optional[Any], rechazados: Iterable[str],
     stats: Dict[str, int], rech_norm: Set[str], falsos: Set[str], texto_limpio: str = "",
 ) -> None:
-    nombre = str(item.get("nombre_mostrar") or item.get("nombre") or item.get("id") or "").strip()
-    claves = limpiar_lista_cadenas(item.get("claves") or item.get("alias"))
-    if nombre and nombre not in claves:
-        claves = [nombre, *claves]
+    claves_raw = limpiar_lista_cadenas(item.get("claves") or item.get("alias"))
+    nombre = elegir_nombre_legible_sitio(item, sid, claves_raw)
+    claves = list(dict.fromkeys([nombre, *claves_raw])) if nombre else claves_raw
     accion = str(item.get("accion") or "").strip().lower()
     if not nombre or sid in rech_norm or normalizar_slug_entidad(nombre) in rech_norm or nombre.lower() in falsos or len(nombre) < 3:
         stats["descartadas"] += 1
@@ -112,12 +112,23 @@ def _procesar_delta_sitio(
         sitio_act = db_sitios.setdefault("sitios", {}).get(canon_sid, {})
         claves_act = list(sitio_act.get("nombres_clave") or [])
         exist_low = {str(c).lower() for c in claves_act}
-        nuevas_c = [c for c in claves if c.lower() not in exist_low]
+        exist_norm = {normalizar_slug_entidad(c) for c in claves_act if normalizar_slug_entidad(c)}
+        nuevas_c = [
+            c for c in claves
+            if c.lower() not in exist_low and (not normalizar_slug_entidad(c) or normalizar_slug_entidad(c) not in exist_norm)
+        ]
+        modificado = False
         if nuevas_c:
             sitio_act["nombres_clave"] = [*claves_act, *nuevas_c]
-            if repositorio and slug:
-                repositorio.actualizar_o_crear_sitio(slug, canon_sid, sitio_act)
+            modificado = True
             stats["alias_fusionados"] += 1
+        for campo in ("subtitulo_escena", "titulo_ornamental"):
+            val_act = str(sitio_act.get(campo) or "").strip()
+            if (not val_act or ("_" in val_act and val_act == val_act.lower())) and "_" not in nombre:
+                sitio_act[campo] = nombre
+                modificado = True
+        if modificado and repositorio and slug:
+            repositorio.actualizar_o_crear_sitio(slug, canon_sid, sitio_act)
         return
     cita_sitio = item.get("cita_impacto") or _extraer_cita_sitio(texto_limpio, claves)
     datos_s = {
@@ -187,9 +198,19 @@ def procesar_deltas_entidades(
         canon_pid = buscar_personaje_canonico(ent_id, nombre, aliases, db_personajes)
         if canon_pid:
             pdata = db_personajes.setdefault(canon_pid, {})
-            exist_low = {str(a).strip().lower() for a in (pdata.get("alias") or [])}
-            candidatos_alias = [a for a in ([nombre, *aliases] if nombre != canon_pid else aliases) if a and a.strip().lower() not in exist_low]
-            alias_validos = [a for a in candidatos_alias if a.strip().lower() not in falsos]
+            exist_low = {str(a).strip().lower() for a in (pdata.get("alias") or []) if str(a).strip()}
+            exist_norm = {normalizar_slug_entidad(a) for a in (pdata.get("alias") or []) if normalizar_slug_entidad(a)}
+            brutos = [nombre, *aliases] if normalizar_slug_entidad(nombre) != normalizar_slug_entidad(canon_pid) else aliases
+            alias_validos: List[str] = []
+            for raw_a in brutos:
+                cand_a = str(raw_a or "").strip()
+                cand_low, cand_norm = cand_a.lower(), normalizar_slug_entidad(cand_a)
+                if not cand_a or cand_low in falsos or cand_low in exist_low or (cand_norm and cand_norm in exist_norm):
+                    continue
+                exist_low.add(cand_low)
+                if cand_norm:
+                    exist_norm.add(cand_norm)
+                alias_validos.append(cand_a)
             if alias_validos:
                 pdata["alias"] = [*list(pdata.get("alias") or []), *alias_validos]
                 if repositorio and slug:

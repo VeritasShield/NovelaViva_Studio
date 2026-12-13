@@ -37,9 +37,11 @@ REGLA_ENTIDAD_TEXTO: str = (
     "ENTIDADES NUEVAS Y ALIAS (DELTA ESTRICTO AL FINAL): Si aparece un personaje con nombre propio o sitio escénico relevante "
     "AUSENTE en `[GLOSARIO ESTRUCTURADO]`, úsalo con slug snake_case consistente en `⟦H:id⟧`/`⟦P:id|...⟧` y añade al FINAL 1 línea por entidad: "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"slug\",\"tipo\":\"personaje\",\"nombre_mostrar\":\"Nombre\",\"alias\":[\"Alias\"],\"genero\":\"M\",\"rol\":\"Rol breve\"}⟧` "
-    "(o `\"tipo\":\"sitio\",\"claves\":[\"Nombre\"]`). Si descubres un alias nuevo para un personaje YA listado, usa su id existente y añade "
-    "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧`. "
-    "PROHIBIDO re-declarar entidades listadas o roles genéricos sin nombre (guardia, transeúnte). Si no hay novedades, no emitas nada."
+    "(o `\"tipo\":\"sitio\",\"nombre_mostrar\":\"Nombre Legible\",\"claves\":[\"Nombre Legible\"]`). "
+    "Si descubres una forma evolutiva, título, epíteto o apodo nuevo para un personaje YA listado, usa su id existente y añade "
+    "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧` (NUNCA lo declares como personaje separado). "
+    "PROHIBIDO re-declarar entidades listadas, proponer facciones/civilizaciones/imperios/organizaciones colectivas que no hablan como individuos, "
+    "especies o formas evolutivas genéricas, o roles genéricos sin nombre (guardia, transeúnte). Si no hay novedades, no emitas nada."
 )
 
 def formatear_regla_notas_editor(limite: int) -> str:
