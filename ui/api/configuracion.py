@@ -26,6 +26,7 @@ from core.compilador_config import (
     aplicar_config_compilador,
     resolver_config_compilador,
 )
+from core.ia_imagenes_diagnostico import resetear_circuit_breakers_imagenes
 from core.repositorio_io import leer_y_actualizar_json_atomico
 from main import StudioEngine
 from ui.schemas.configuracion_schema import (
@@ -122,6 +123,7 @@ def reiniciar_circuit_breaker(engine: StudioEngine = Depends(get_engine)) -> IAC
         cb.reset()
     if hasattr(engine.gestor_ia, "ultimo_error_gemini"):
         engine.gestor_ia.ultimo_error_gemini = None
+    resetear_circuit_breakers_imagenes()
     logger.info("CircuitBreaker reiniciado manualmente vía endpoint /api/config/ia/reset-cb.")
     return obtener_configuracion_ia(engine)
 
@@ -196,6 +198,7 @@ def actualizar_configuracion_ia(
         cb = getattr(engine.gestor_ia, "circuit_breaker", None)
         if cb is not None and hasattr(cb, "reset"):
             cb.reset()
+        resetear_circuit_breakers_imagenes()
 
         modelo_activo = config_data["ia"]["gemini"].get("model", MODELO_GEMINI_DEFECTO)
         fallbacks_activos = [
@@ -307,6 +310,7 @@ def actualizar_configuracion_compilador(
 
         config_data = leer_y_actualizar_json_atomico(config_path, lock_path, _mutar_comp, default_factory=construir_config_defecto)
         engine.recargar_configuracion(config_data)
+        resetear_circuit_breakers_imagenes()
 
         logger.info(
             f"Configuración de compilador actualizada: vinetas_genericas={datos.permitir_vinetas_decorativas_genericas}, "

@@ -31,6 +31,11 @@ from core.ia_generador_imagenes import (
     generar_imagen_bytes_api,
     generar_y_guardar_ilustracion_api,
 )
+from core.ia_imagenes_diagnostico import (
+    consultar_modelos_imagen_disponibles,
+    obtener_cb_modelo_imagen,
+    resetear_circuit_breakers_imagenes,
+)
 from core.ilustraciones_editorial import MAX_BYTES_ILUSTRACION, guardar_manifest_ilustraciones, obtener_ruta_webp
 from core.repositorio_global import repositorio_global
 from core.studio_engine import StudioEngine
@@ -77,9 +82,14 @@ class _FakeClientSession:
     async def __aexit__(self, *args: Any) -> None:
         return None
 
+    def get(self, url: str, headers: Any = None) -> _FakeResp:
+        idx = len(self._calls)
+        self._calls.append({"method": "GET", "url": url, "json": None, "headers": dict(headers or {})})
+        return self._responder(idx, url, None, headers)
+
     def post(self, url: str, json: Any = None, headers: Any = None) -> _FakeResp:
         idx = len(self._calls)
-        self._calls.append({"url": url, "json": json, "headers": dict(headers or {})})
+        self._calls.append({"method": "POST", "url": url, "json": json, "headers": dict(headers or {})})
         return self._responder(idx, url, json, headers)
 
 
@@ -148,7 +158,7 @@ def test_01_generate_content_gemini_header_hygiene_and_webp_persistence(tmp_path
         assert fake_secret not in c["url"]
         assert c["headers"].get("x-goog-api-key") == fake_secret
         gen_cfg = c["json"]["generationConfig"]
-        assert gen_cfg["responseModalities"] == ["IMAGE"]
+        assert gen_cfg["responseModalities"] == ["TEXT", "IMAGE"]
         assert gen_cfg["imageConfig"]["aspectRatio"] == "16:9"
 
 
@@ -391,6 +401,9 @@ def test_07_frontend_hygiene_settings_ceiling_and_node_esm_modal() -> None:
     assert len(settings_js.read_text(encoding="utf-8").splitlines()) <= 317
     for p in (compiler_form_js, card_js, modal_js, api_js, css_07):
         assert len(p.read_text(encoding="utf-8").splitlines()) <= 350
+    assert len((BASE_DIR / "core/ia_generador_imagenes.py").read_text(encoding="utf-8").splitlines()) < 295
+    assert len(modal_js.read_text(encoding="utf-8").splitlines()) < 295
+    assert len((BASE_DIR / "ui/api/ilustraciones.py").read_text(encoding="utf-8").splitlines()) <= 330
 
     assert len(list((BASE_DIR / "ui/web/css/parts").glob("*.css"))) == 8
 
@@ -402,6 +415,7 @@ def test_07_frontend_hygiene_settings_ceiling_and_node_esm_modal() -> None:
     modal_html = (BASE_DIR / "ui/web/partials/modal_ilustraciones.html").read_text(encoding="utf-8")
     assert re.search(r'\s(?:style|on[a-z]+)\s*=', modal_html, re.IGNORECASE) is None
     assert 'id="btn-ilus-generar-faltantes"' in modal_html
+    assert 'id="ilus-diag-bar"' in modal_html
     assert 'id="ilus-error-banner"' in modal_html
 
     cfg_html = (BASE_DIR / "ui/web/partials/modal_config_sistema.html").read_text(encoding="utf-8")
@@ -447,6 +461,7 @@ const mkEl = (tag, id = '', cls = []) => {
   ['div', 'modal-ilustraciones', ['modal-overlay', 'hidden']],
   ['span', 'ilus-modal-chapter', []],
   ['div', 'ilus-summary-bar', []],
+  ['div', 'ilus-diag-bar', ['ilus-diag-bar', 'hidden']],
   ['div', 'ilus-error-banner', ['hidden']],
   ['div', 'ilus-empty-state', ['hidden']],
   ['div', 'ilus-slots-list', []],
@@ -475,7 +490,24 @@ let reloadCount = 0;
 let failMode = false;
 
 const fetchMock = async (url, init = {}) => {
+  if (url.startsWith('/api/capitulos/ilustraciones/diagnostico-api')) {
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: 'ok',
+        claves_configuradas: 1,
+        tiene_claves: true,
+        modelo_imagen_api: 'gemini-2.5-flash-image',
+        circuit_breaker_modelo: { estado: 'CLOSED', fallos: 0 },
+        probe: { ok: true, modelo_activo_visible: true, cache_hit: false, error: null },
+      }),
+    };
+  }
   if (url.endsWith('/ilus_01/generar') && init.method === 'POST') {
+    if (failMode === 'billing') {
+      return { ok: false, status: 429, json: async () => ({ detail: 'Tu clave Free Tier reporta límite 0 (billing requerido). Copiar Prompt Nano Banana.' }) };
+    }
     if (failMode) {
       return { ok: false, status: 429, json: async () => ({ detail: 'Cuota agotada. Usa Copiar Prompt Nano Banana.' }) };
     }
@@ -510,10 +542,19 @@ await modal.abrir();
 const btnFalt = byId.get('btn-ilus-generar-faltantes');
 assert.equal(btnFalt.classList.contains('hidden'), false);
 assert.equal(btnFalt.textContent, '✨ Generar faltantes (2)');
+assert.equal(byId.get('ilus-diag-bar').classList.contains('hidden'), false);
+
+failMode = 'billing';
+await modal._generarSlotApi('ilus_01');
+assert.equal(byId.get('ilus-error-banner').classList.contains('hidden'), false);
+assert.equal(byId.get('ilus-error-banner').classList.contains('is-billing'), true);
+assert.ok(byId.get('ilus-error-banner').textContent.includes('Free Tier'));
+assert.ok(byId.get('ilus-error-banner').textContent.includes('Copiar Prompt Nano Banana'));
 
 failMode = true;
 await modal._generarSlotApi('ilus_01');
 assert.equal(byId.get('ilus-error-banner').classList.contains('hidden'), false);
+assert.equal(byId.get('ilus-error-banner').classList.contains('is-quota'), true);
 assert.ok(byId.get('ilus-error-banner').textContent.includes('Copiar Prompt Nano Banana'));
 assert.equal(reloadCount, 0);
 
@@ -530,3 +571,161 @@ assert.equal(byId.get('badge-ilustraciones-count').textContent, '2/2');
 """
     proc = subprocess.run(["node", "--input-type=module", "-e", node_script], cwd=str(BASE_DIR), capture_output=True, text=True)
     assert proc.returncode == 0, f"Fallo Node ESM Phase 2:\n{proc.stderr}\n{proc.stdout}"
+
+
+def test_08_http_429_limit_zero_fast_fail_per_model_cb_and_prompt_feedback(tmp_path: Path, monkeypatch, caplog) -> None:
+    resetear_circuit_breakers_imagenes()
+    calls: List[Dict[str, Any]] = []
+    timeouts: List[Any] = []
+    k1 = "AIza" + "FreeLimitZeroKey0000111122223333"
+    k2 = "AIza" + "UnusedSecondKey9999888877776666"
+
+    # 1) limit: 0 / free_tier hace fast-fail sin rotar ni abrir CB de otros modelos
+    def resp_limit_zero(idx: int, url: str, payload: Any, headers: Any) -> _FakeResp:
+        return _FakeResp(
+            429,
+            text_data='{"error":{"code":429,"message":"Quota exceeded: free_tier_requests, limit: 0. Enable billing.","status":"RESOURCE_EXHAUSTED"}}',
+        )
+
+    monkeypatch.setattr("core.ia_generador_imagenes.aiohttp.ClientSession", lambda **kw: _FakeClientSession(resp_limit_zero, calls, timeouts, **kw))
+    with pytest.raises(ErrorGeneracionImagenAPI) as exc_bill:
+        asyncio.run(generar_imagen_bytes_api(
+            "Dragón celestial", claves=[k1, k2], modelo="gemini-2.5-flash-image", pacing_dict={}, pacing_seg=0.0,
+        ))
+    assert len(calls) == 1
+    assert exc_bill.value.status_code == 429
+    assert exc_bill.value.codigo == "cuota_billing_limit_0"
+    assert exc_bill.value.abortar_lote is True
+    assert "límite 0" in exc_bill.value.mensaje_usuario.lower()
+    assert "Copiar Prompt Nano Banana" in exc_bill.value.mensaje_usuario
+
+    # 2) Con 1/1 clave y 429 transitorio: registra detalle sanitizado y NO imprime "; rotando"
+    calls.clear()
+    caplog.clear()
+    def resp_429_transient_1k(idx: int, url: str, payload: Any, headers: Any) -> _FakeResp:
+        return _FakeResp(429, text_data=f"PerMinute quota reached key={k1}")
+
+    monkeypatch.setattr("core.ia_generador_imagenes.aiohttp.ClientSession", lambda **kw: _FakeClientSession(resp_429_transient_1k, calls, timeouts, **kw))
+    with caplog.at_level("INFO", logger="NovelaViva.GeneradorImagenes"):
+        for _ in range(3):
+            with pytest.raises(ErrorGeneracionImagenAPI) as exc_t:
+                asyncio.run(generar_imagen_bytes_api(
+                    "Dragón celestial", claves=[k1], modelo="gemini-2.5-flash-image", pacing_dict={}, pacing_seg=0.0,
+                ))
+            assert exc_t.value.codigo == "cuota"
+
+    logs_429 = "\n".join(r.getMessage() for r in caplog.records if "ImgAPI-429" in r.getMessage())
+    assert "PerMinute quota reached" in logs_429
+    assert "; rotando" not in logs_429
+    assert k1 not in logs_429
+
+    # 3) CB de gemini-2.5-flash-image quedó OPEN, pero imagen-4.0-fast-generate-001 sigue CLOSED y funciona
+    assert obtener_cb_modelo_imagen("gemini-2.5-flash-image").state == CircuitState.OPEN
+    cb_fast = obtener_cb_modelo_imagen("imagen-4.0-fast-generate-001")
+    assert cb_fast.state == CircuitState.CLOSED and cb_fast.can_execute()
+
+    _, b64_ok = _png_b64()
+    def resp_ok_fast(idx: int, url: str, payload: Any, headers: Any) -> _FakeResp:
+        return _FakeResp(200, json_data={"predictions": [{"bytesBase64Encoded": b64_ok}]})
+
+    monkeypatch.setattr("core.ia_generador_imagenes.aiohttp.ClientSession", lambda **kw: _FakeClientSession(resp_ok_fast, calls, timeouts, **kw))
+    img_fast, mod_fast = asyncio.run(generar_imagen_bytes_api(
+        "Torre dorada", claves=[k1], modelo="imagen-4.0-fast-generate-001", pacing_dict={}, pacing_seg=0.0,
+    ))
+    assert len(img_fast) > 0 and mod_fast == "imagen-4.0-fast-generate-001"
+
+    # 4) 200 OK sin bytes extrae promptFeedback.blockReason y finishReason
+    def resp_blocked(idx: int, url: str, payload: Any, headers: Any) -> _FakeResp:
+        return _FakeResp(200, json_data={
+            "promptFeedback": {"blockReason": "SAFETY", "blockReasonMessage": "Blocked by policy"},
+            "candidates": [{"finishReason": "IMAGE_SAFETY", "content": {"parts": [{"text": "Refused image"}]}}],
+        })
+
+    monkeypatch.setattr("core.ia_generador_imagenes.aiohttp.ClientSession", lambda **kw: _FakeClientSession(resp_blocked, calls, timeouts, **kw))
+    with pytest.raises(ErrorGeneracionImagenAPI) as exc_blk:
+        asyncio.run(generar_imagen_bytes_api(
+            "Escena", claves=[k1], modelo="gemini-3.1-flash-image-preview", pacing_dict={}, pacing_seg=0.0,
+        ))
+    assert "promptFeedback.blockReason=SAFETY" in exc_blk.value.mensaje_usuario
+    assert "finishReason=IMAGE_SAFETY" in exc_blk.value.mensaje_usuario
+    assert "Refused image" in exc_blk.value.mensaje_usuario
+
+    # 5) Migración de imagen-3.0-generate-002 -> imagen-4.0-fast-generate-001 en catálogo y HTML
+    assert "imagen-4.0-fast-generate-001" in MODELOS_IMAGEN_GEMINI
+    assert "imagen-3.0-generate-002" not in MODELOS_IMAGEN_GEMINI
+    cfg_html = (BASE_DIR / "ui/web/partials/modal_config_sistema.html").read_text(encoding="utf-8")
+    assert "imagen-4.0-fast-generate-001" in cfg_html
+    assert "imagen-3.0-generate-002" not in cfg_html
+    resetear_circuit_breakers_imagenes()
+
+
+def test_09_probe_cached_models_diagnostico_api_and_config_reset(tmp_path: Path, monkeypatch) -> None:
+    resetear_circuit_breakers_imagenes()
+    secret_k = "AIza" + "ProbeSecretKey1234567890ABCDEF"
+    eng, _, _ = _crear_engine_aislado(tmp_path, claves=secret_k)
+    monkeypatch.setattr(app_state, "_engine", eng)
+
+    probe_calls: List[Dict[str, Any]] = []
+    timeouts: List[Any] = []
+
+    def resp_models(idx: int, url: str, payload: Any, headers: Any) -> _FakeResp:
+        return _FakeResp(200, json_data={
+            "models": [
+                {"name": "models/gemini-2.5-flash"},
+                {"name": "models/gemini-2.5-flash-image"},
+                {"name": "models/imagen-4.0-fast-generate-001"},
+            ]
+        })
+
+    monkeypatch.setattr("core.ia_imagenes_diagnostico.aiohttp.ClientSession", lambda **kw: _FakeClientSession(resp_models, probe_calls, timeouts, **kw))
+    client = TestClient(app)
+
+    r1 = client.get("/api/capitulos/ilustraciones/diagnostico-api")
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["tiene_claves"] is True
+    assert d1["claves_configuradas"] == 1
+    assert d1["probe"]["ok"] is True
+    assert d1["probe"]["cache_hit"] is False
+    assert d1["probe"]["modelo_activo_visible"] is True
+    assert d1["probe"]["modelos_imagen"] == ["gemini-2.5-flash-image", "imagen-4.0-fast-generate-001"]
+    assert len(probe_calls) == 1
+    assert probe_calls[0]["headers"].get("x-goog-api-key") == secret_k
+    assert "?key=" not in probe_calls[0]["url"]
+    assert secret_k not in json.dumps(d1) and secret_k[:8] not in json.dumps(d1)
+
+    # Segunda lectura inmediata golpea caché TTL ($0 COP, cero llamadas extra)
+    r2 = client.get("/api/capitulos/ilustraciones/diagnostico-api")
+    assert r2.status_code == 200 and r2.json()["probe"]["cache_hit"] is True
+    assert len(probe_calls) == 1
+
+    # Abrir CB de modelo e invalidar tanto CBs como caché del probe al guardar config de compilador / IA
+    cb_def = obtener_cb_modelo_imagen("gemini-2.5-flash-image")
+    for _ in range(3):
+        cb_def.record_failure("simulado")
+    assert cb_def.state == CircuitState.OPEN
+
+    p_comp = client.put("/api/config/compilador", json={
+        "permitir_vinetas_decorativas_genericas": False,
+        "max_vinetas_por_capitulo": 0, "max_notas_editor_por_capitulo": 2, "max_ilustraciones_por_capitulo": 2,
+        "modelo_imagen_api": "imagen-4.0-fast-generate-001", "aspect_ratio_ilustraciones": "3:4",
+    })
+    assert p_comp.status_code == 200
+    assert cb_def.state == CircuitState.CLOSED
+
+    # Caché del probe fue invalidado por resetear_circuit_breakers_imagenes()
+    r3 = client.get("/api/capitulos/ilustraciones/diagnostico-api")
+    assert r3.status_code == 200 and r3.json()["probe"]["cache_hit"] is False
+    assert r3.json()["modelo_imagen_api"] == "imagen-4.0-fast-generate-001"
+    assert len(probe_calls) == 2
+
+    cb_fast = obtener_cb_modelo_imagen("imagen-4.0-fast-generate-001")
+    for _ in range(3):
+        cb_fast.record_failure("simulado")
+    assert cb_fast.state == CircuitState.OPEN
+    assert client.post("/api/config/ia/reset-cb").status_code == 200
+    assert cb_fast.state == CircuitState.CLOSED
+
+    probe_sin_clave = asyncio.run(consultar_modelos_imagen_disponibles([]))
+    assert probe_sin_clave["ok"] is False and probe_sin_clave["motivo"] == "sin_claves"
+    resetear_circuit_breakers_imagenes()

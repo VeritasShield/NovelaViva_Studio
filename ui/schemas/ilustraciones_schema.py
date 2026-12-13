@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import re
 import threading
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -81,6 +81,36 @@ def serializar_resultado_webp(
         salida["slug"] = clean_slug
         salida["capitulo"] = clean_cap
     return salida
+
+
+def serializar_diagnostico_api_imagenes(
+    *,
+    num_claves: int,
+    modelo_activo: str,
+    aspect_ratio: str,
+    cb_modelo: Dict[str, Any],
+    estado_cbs: Dict[str, Dict[str, Any]],
+    probe_info: Dict[str, Any],
+    catalogo_modelos: Sequence[Dict[str, str]],
+) -> Dict[str, Any]:
+    """Construye respuesta de diagnóstico $0 COP sin exponer credenciales ni prefijos."""
+    modelos_visibles = list(probe_info.get("modelos_imagen") or [])
+    modelo_visible = bool(probe_info.get("ok")) and (modelo_activo in modelos_visibles)
+    return {
+        "status": "ok",
+        "claves_configuradas": int(num_claves),
+        "tiene_claves": bool(num_claves > 0),
+        "modelo_imagen_api": modelo_activo,
+        "aspect_ratio_ilustraciones": aspect_ratio,
+        "modelos_catalogo": [dict(m) for m in catalogo_modelos],
+        "circuit_breaker_modelo": dict(cb_modelo),
+        "circuit_breakers": estado_cbs,
+        "probe": {
+            **probe_info,
+            "modelos_imagen": modelos_visibles,
+            "modelo_activo_visible": modelo_visible,
+        },
+    }
 
 
 _LOCK_SLOTS_GENERACION = threading.Lock()

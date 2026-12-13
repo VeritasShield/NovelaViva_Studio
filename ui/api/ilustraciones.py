@@ -16,8 +16,14 @@ from core.compilador_config import (
 )
 from core.ia_gemini_config import extraer_claves_api
 from core.ia_generador_imagenes import (
+    CATALOGO_MODELOS_IMAGEN,
     ErrorGeneracionImagenAPI,
     generar_y_guardar_ilustracion_api,
+)
+from core.ia_imagenes_diagnostico import (
+    consultar_modelos_imagen_disponibles,
+    estado_circuit_breakers_imagenes,
+    obtener_cb_modelo_imagen,
 )
 from core.ilustraciones_editorial import (
     MAX_BYTES_ILUSTRACION,
@@ -41,6 +47,7 @@ from ui.schemas.ilustraciones_schema import (
     GenerarIlustracionRequest,
     adquirir_slot_generacion as _adquirir_slot_generacion,
     refrescar_style_escalas_html as _refrescar_style_escalas_html,
+    serializar_diagnostico_api_imagenes,
     serializar_resultado_webp as _serializar_resultado_webp,
 )
 
@@ -78,6 +85,28 @@ def _validar_cap_y_slot(cap: str, slot_id: Optional[str] = None) -> tuple[str, O
         return clean_cap, clean_slot
     except RutaInseguraError as err:
         raise HTTPException(status_code=400, detail=str(err)) from err
+
+
+@router.get("/ilustraciones/diagnostico-api")
+async def diagnosticar_api_imagenes(
+    forzar_refresh: bool = False,
+    engine: StudioEngine = Depends(get_engine),
+) -> Dict[str, Any]:
+    """Probe $0 COP de claves y modelos de imagen visibles sin exponer credenciales."""
+    cfg = getattr(engine, "config", None) or {}
+    claves = extraer_claves_api(ia_config=cfg.get("ia"), config=cfg)
+    modelo = resolver_modelo_imagen_api(config=cfg)
+    ratio = resolver_aspect_ratio_ilustraciones(config=cfg)
+    probe = await consultar_modelos_imagen_disponibles(claves, forzar_refresh=forzar_refresh)
+    return serializar_diagnostico_api_imagenes(
+        num_claves=len(claves),
+        modelo_activo=modelo,
+        aspect_ratio=ratio,
+        cb_modelo=obtener_cb_modelo_imagen(modelo).snapshot(),
+        estado_cbs=estado_circuit_breakers_imagenes(),
+        probe_info=probe,
+        catalogo_modelos=CATALOGO_MODELOS_IMAGEN,
+    )
 
 
 @router.get("/{slug}/ilustraciones/{cap}")

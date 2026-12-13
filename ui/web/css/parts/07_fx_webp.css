@@ -306,7 +306,14 @@
 .ilus-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .ilus-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .ilus-error-banner { padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: var(--accent-crimson-soft); font-size: 0.8rem; line-height: 1.45; }
+.ilus-error-banner.is-billing { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: var(--accent-amber-light); }
+.ilus-error-banner.is-quota { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.35); color: var(--accent-amber); }
 .ilus-error-banner.hidden { display: none; }
+.ilus-diag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0.4rem 0.65rem; border-radius: var(--radius-sm); background: var(--bg-panel-dark); border: 1px solid var(--border-subtle); }
+.ilus-diag-bar.hidden { display: none; }
+.ilus-diag-pill { font-size: 0.72rem; font-family: var(--font-mono); padding: 0.14rem 0.5rem; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-muted); }
+.ilus-diag-pill.is-ok { color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.1); }
+.ilus-diag-pill.is-warn { color: var(--accent-amber-light); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.1); }
 .ilus-slot-card.is-generating { border-color: var(--accent-cyan); box-shadow: var(--shadow-glow); }
 .ilus-btn-api[disabled] { opacity: 0.7; cursor: wait; }
 
