@@ -243,7 +243,7 @@
 figure.ilustracion-editorial {
   margin: 2.2em auto;
   padding: 0.75rem;
-  max-width: min(640px, 100%);
+  max-width: min(calc(640px * var(--ilus-escala, var(--ilus-escala-global, 1))), 100%);
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(15, 23, 42, 0.55);
@@ -255,8 +255,10 @@ figure.ilustracion-editorial {
 
 figure.ilustracion-editorial img {
   display: block;
-  width: 100%;
-  max-height: 76vh;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(68vh * var(--ilus-escala, var(--ilus-escala-global, 1)));
   object-fit: contain;
   margin: 0 auto;
   border-radius: 8px;

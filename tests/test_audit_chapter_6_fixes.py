@@ -120,18 +120,28 @@ class TestAuditChapter6Fixes(unittest.TestCase):
         self.assertIsNotNone(motor.PATRON_AURA_TABU_UNIVERSAL)
 
     def test_06_intra_paragraph_somatic_veto(self) -> None:
-        """Verifica Rule 1: el sujeto experimentador somático en el párrafo tiene soberanía sobre ⟦P:...⟧."""
-        parser = ParserTexto(self.db_personajes, self.db_sitios, self.studio.verbos_dialogo)
-        parser.dialogo_nlp.interlocutores_activos = ["lin_jie", "frank_wilde"]
-        parser.pov_actual_id = "lin_jie"
+        """Verifica Rule 1: veto somático implícito sobre POV activo y precedencia explícita de ⟦P:...⟧."""
+        parser_imp = ParserTexto(self.db_personajes, self.db_sitios, self.studio.verbos_dialogo)
+        parser_imp.dialogo_nlp.interlocutores_activos = ["lin_jie", "frank_wilde"]
+        parser_imp.pov_actual_id = "lin_jie"
 
-        linea = "⟦P:lin_jie⟧ <em>Parece que quiere que le ayude a propagar su obra...</em> El corazón de Frank Wilde se aligeró."
-        elementos = parser.parsear_capitulo(linea)
-        parrafos = [e for e in elementos if e.tipo == "parrafo"]
-        self.assertTrue(len(parrafos) >= 1)
-        # El badge de pensamiento debe pertenecer a Frank Wilde, NO a Lin Jie
-        self.assertIn("c-frank", parrafos[0].contenido_html)
-        self.assertIn("Frank Wilde", parrafos[0].contenido_html)
+        linea_imp = "<em>Parece que quiere que le ayude a propagar su obra...</em> El corazón de Frank Wilde se aligeró."
+        elems_imp = parser_imp.parsear_capitulo(linea_imp)
+        parrafos_imp = [e for e in elems_imp if e.tipo == "parrafo"]
+        self.assertTrue(len(parrafos_imp) >= 1)
+        self.assertIn("c-frank", parrafos_imp[0].contenido_html)
+        self.assertIn("Frank Wilde", parrafos_imp[0].contenido_html)
+
+        parser_exp = ParserTexto(self.db_personajes, self.db_sitios, self.studio.verbos_dialogo)
+        parser_exp.dialogo_nlp.interlocutores_activos = ["lin_jie", "frank_wilde"]
+        parser_exp.pov_actual_id = "lin_jie"
+
+        linea_exp = "⟦P:lin_jie⟧ <em>Parece que quiere que le ayude a propagar su obra...</em> El corazón de Frank Wilde se aligeró."
+        elems_exp = parser_exp.parsear_capitulo(linea_exp)
+        parrafos_exp = [e for e in elems_exp if e.tipo == "parrafo"]
+        self.assertTrue(len(parrafos_exp) >= 1)
+        self.assertIn("c-lin", parrafos_exp[0].contenido_html)
+        self.assertIn("Lin Jie", parrafos_exp[0].contenido_html)
 
     def test_07_echo_question_and_cognitive_lookahead(self) -> None:
         """Verifica Rule 2: el pensamiento eco-pregunta no se atribuye al hablante previo sino al oyente."""

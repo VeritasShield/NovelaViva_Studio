@@ -12,6 +12,13 @@ import logging
 from typing import Any, Dict, List, Optional, Set
 
 from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
+from core.paginacion_hojas import (
+    HOJA_A4_ALTO_PX,
+    HOJA_A4_ANCHO_PX,
+    ILUSTRACION_ESCALA_A4_DEFECTO,
+    generar_css_hojas_a4,
+    normalizar_escala_ilustracion_pct,
+)
 from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import (
     escapar_html,
@@ -23,8 +30,24 @@ from core.sanitizador_html_css import (
 
 logger = logging.getLogger("NovelaViva.GeneradorEstilosCSS")
 
-A4_VIEWPORT_WIDTH_PX: int = 794
-A4_VIEWPORT_HEIGHT_PX: int = 1123
+A4_VIEWPORT_WIDTH_PX: int = HOJA_A4_ANCHO_PX
+A4_VIEWPORT_HEIGHT_PX: int = HOJA_A4_ALTO_PX
+
+_CSS_EXTRA_PAGINACION_A4: str = """
+section.nv-hoja-a4 .fx-bloque {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+body > svg {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+"""
 
 
 def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
@@ -48,6 +71,18 @@ def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
     else:
         bg_color, text_color = "#070a12", "#e2e8f0"
 
+    raw_ilus = (
+        opciones_ui.get("ilustracionEscalaPct")
+        if "ilustracionEscalaPct" in opciones_ui
+        else opciones_ui.get("ilustracion_escala_pct")
+    )
+    linea_ilus_screen = ""
+    bloque_ilus_print = ""
+    if raw_ilus is not None:
+        escala_ilus = normalizar_escala_ilustracion_pct(raw_ilus, defecto=100)
+        linea_ilus_screen = f"\n  --ilus-escala-global: {escala_ilus:.2f};"
+        bloque_ilus_print = f"\n  :root {{\n    --ilus-escala-global: {escala_ilus:.2f} !important;\n  }}"
+
     return f"""
 /* OVERRIDES DINÁMICOS DE UI (SINCRONIZACIÓN LECTOR / PDF / IMÁGENES) */
 :root {{
@@ -55,7 +90,7 @@ def generar_css_opciones_ui(opciones_ui: Optional[Dict[str, Any]]) -> str:
   --bg-deep: {bg_color} !important;
   --text-main: {text_color} !important;
   --text-bone: {text_color} !important;
-  --font-serif: '{font_family}', Georgia, serif !important;
+  --font-serif: '{font_family}', Georgia, serif !important;{linea_ilus_screen}
 }}
 html, body {{
   background-color: {bg_color} !important;
@@ -63,7 +98,7 @@ html, body {{
   font-size: {font_size};
   font-family: '{font_family}', Georgia, serif !important;
 }}
-@media print {{
+@media print {{{bloque_ilus_print}
   html, body {{
     background-color: {bg_color} !important;
     color: {text_color} !important;
@@ -196,71 +231,13 @@ def generar_barra_navegacion(
     )
 
 
-def inyectar_paginacion_a4_screen(page: Any) -> None:
-    """Inyecta reglas CSS de paginación A4 para capturas Playwright en pantalla."""
-    ancho_columna = A4_VIEWPORT_WIDTH_PX - 60
-    css_paginacion = f"""
-html, body {{
-  margin: 0 !important;
-  padding: 0 !important;
-  width: {A4_VIEWPORT_WIDTH_PX}px !important;
-  height: {A4_VIEWPORT_HEIGHT_PX}px !important;
-  min-width: {A4_VIEWPORT_WIDTH_PX}px !important;
-  max-width: {A4_VIEWPORT_WIDTH_PX}px !important;
-  min-height: {A4_VIEWPORT_HEIGHT_PX}px !important;
-  max-height: {A4_VIEWPORT_HEIGHT_PX}px !important;
-  overflow: hidden !important;
-  background-color: var(--bg-deep, #070a12) !important;
-}}
-.novela-container, body.paginated-container {{
-  margin: 0 !important;
-  padding: 40px 30px !important;
-  box-sizing: border-box !important;
-  width: {A4_VIEWPORT_WIDTH_PX}px !important;
-  height: {A4_VIEWPORT_HEIGHT_PX}px !important;
-  max-width: {A4_VIEWPORT_WIDTH_PX}px !important;
-  columns: {ancho_columna}px !important;
-  column-gap: 60px !important;
-  column-fill: auto !important;
-  overflow-x: hidden !important;
-  overflow-y: hidden !important;
-  word-break: break-word !important;
-  overflow-wrap: break-word !important;
-}}
-p {{
-  break-inside: auto !important;
-  page-break-inside: auto !important;
-  orphans: 2 !important;
-  widows: 2 !important;
-}}
-figure.vineta-escena, figure.ilustracion-editorial, .editor-note, .special-box, .system-box,
-.lore-dossier-card, .escala-solemne, .fx-bloque, .fx-impacto, .fx-portada-libro,
-.fx-letania-dogma, .fx-escritura-efimera, .fx-coro-voces, .fx-sonido-ambiente {{
-  break-inside: avoid !important;
-  page-break-inside: avoid !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}}
-h1, h2, h3 {{
-  break-after: avoid !important;
-  page-break-after: avoid !important;
-}}
-img, svg {{
-  max-width: 100% !important;
-  height: auto !important;
-  box-sizing: border-box !important;
-}}
-body > svg {{
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-  pointer-events: none !important;
-  z-index: -1 !important;
-}}
-"""
-    page.add_style_tag(content=css_paginacion)
+def inyectar_paginacion_a4_screen(
+    page: Any,
+    escala_ilustracion_default: float = ILUSTRACION_ESCALA_A4_DEFECTO,
+) -> None:
+    """Inyecta las reglas CSS canónicas `.nv-hoja-a4` y svg oculto para Playwright."""
+    css_hojas = generar_css_hojas_a4(escala_ilustracion_default=escala_ilustracion_default)
+    page.add_style_tag(content=f"{css_hojas}\n{_CSS_EXTRA_PAGINACION_A4}")
 
 
 def preparar_dom_exportacion(page: Any, opciones_ui: Optional[Dict[str, Any]] = None) -> None:

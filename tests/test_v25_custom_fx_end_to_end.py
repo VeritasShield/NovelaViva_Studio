@@ -350,4 +350,21 @@ def test_06_gitignore_y_no_contaminacion_workspace() -> None:
     gitignore = (BASE_DIR / ".gitignore").read_text(encoding="utf-8")
     assert "global_db/lexico_efectos_usuario.json" in gitignore
     assert "global_db/lexico_efectos_usuario.json.lock" in gitignore
-    assert not (REAL_GLOBAL_DB / "lexico_efectos_usuario.json").exists()
+    assert os.environ.get("NOVELAVIVA_TESTING") == "1"
+    assert debe_cargar_sidecar_usuario(REAL_GLOBAL_DB) is False
+
+    sidecar = REAL_GLOBAL_DB / "lexico_efectos_usuario.json"
+    existe_pre = sidecar.exists()
+    sha_pre = _sha256_archivo(sidecar) if existe_pre else None
+
+    repositorio_global.inicializar(REAL_GLOBAL_DB, force_reload=True)
+    lex_cargado = repositorio_global.get_lexico_efectos()
+    base_data = json.loads((REAL_GLOBAL_DB / "lexico_efectos.json").read_text(encoding="utf-8"))
+
+    ids_cargados = {r.get("id_efecto") for r in (lex_cargado.get("reglas_combinadas") or []) if isinstance(r, dict)}
+    ids_base = {r.get("id_efecto") for r in (base_data.get("reglas_combinadas") or []) if isinstance(r, dict)}
+    assert ids_cargados == ids_base
+
+    existe_post = sidecar.exists()
+    sha_post = _sha256_archivo(sidecar) if existe_post else None
+    assert (existe_post, sha_post) == (existe_pre, sha_pre)
