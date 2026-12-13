@@ -229,7 +229,14 @@ def ejecutar_ingesta_web_bridge(
     max_vinetas_svg = _clamping_vinetas(traduccion_externa.get("max_vinetas_svg", 0))
     with engine._config_lock:
         cfg_snap = copy.deepcopy(engine.config)
-    paquete = _construir_paquete_prompt(cfg_snap, texto_segmentado, db_personajes, db_sitios, max_vinetas_svg)
+    paquete = _construir_paquete_prompt(
+        cfg_snap,
+        texto_segmentado,
+        db_personajes,
+        db_sitios,
+        max_vinetas_svg,
+        max_ilustraciones=resolver_max_ilustraciones(config=cfg_snap),
+    )
 
     if callback_progreso:
         callback_progreso("LEXICO", 35, "Ingestando deltas de entidades y cajas del universo ($0 COP)...")

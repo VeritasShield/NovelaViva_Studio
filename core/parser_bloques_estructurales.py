@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Set
 
-from core.parser_modelos import ElementoTexto, PATRON_INSTITUCION_UNIVERSAL
+from core.parser_modelos import ElementoTexto, PATRON_INSTITUCION_UNIVERSAL, es_linea_separador_escena
 from core.caja_especial_formato import normalizar_html_caja_especial
 from core.fx_bloque_climax import aplicar_leyes_bloque_impacto, es_linea_fx_bloque
 from core.ilustraciones_editorial import PATRON_SLOT_PENDIENTE, es_linea_ilustracion_editorial
@@ -186,14 +186,14 @@ class ProcesadorBloquesEstructurales:
             )
 
         # 2. Separador de escena
-        if re.match(r'^(?:\*\*\*|\-\-\-|\*\s\*\s\*|\=\=\=|——|<hr\s*/?>|\.{3,}|\.\s\.\s\.|…)$', linea, re.IGNORECASE):
+        if es_linea_separador_escena(linea):
             self.ctx.reiniciar_cola_ping_pong(reset_interlocutores=True)
             sitios_cfg = self.ctx.db_sitios_y_sistemas.get("sitios", {})
             subtitulo_encontrado: Optional[str] = None
             parrafos_narrativos_proximos: List[str] = []
             for k in range(idx + 1, min(total_lineas, idx + 8)):
                 cand = lineas[k].strip()
-                if not cand or cand.startswith(('—', '--', '***', '——', '---', '...', '…', '<h', '<div')):
+                if not cand or cand.startswith(('—', '--', '<h', '<div')) or es_linea_separador_escena(cand):
                     continue
                 cand_sin_marcador = re.sub(r'^(?:⟦[HP]:[^⟧]+⟧\s*)+', '', cand).strip()
                 if cand_sin_marcador.startswith(('—', '--')):

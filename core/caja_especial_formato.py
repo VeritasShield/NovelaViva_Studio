@@ -51,10 +51,73 @@ _RE_ATTR_DATA_TEMA = re.compile(
     re.IGNORECASE,
 )
 _RE_ATTR_CLASS = re.compile(r'(\bclass\s*=\s*)(["\'])([^"\']*)\2', re.IGNORECASE)
+_RE_ETIQUETAS_HTML = re.compile(r'<[^>]+>')
+
+_SENALES_TEMATICAS_CAJA = {
+    "sistema": (
+        re.compile(
+            r'(?:compatibilidad\s+gen[eé]tica|transformaci[oó]n\s+de\s+especie|notificaci[oó]n\s+del\s+sistema|'
+            r'alerta\s+del\s+sistema|ventana\s+de\s+estado|escaneo\s+completado|criatura\s+desconocida\s+detectada|'
+            r'habilidad\s+(?:adquirida|desbloqueada)|misi[oó]n\s+(?:completada|actualizada|fallida|aceptada)|'
+            r'solicitud\s+aprobada|iniciando\s+(?:escaneo|protocolo|transformaci[oó]n|secuencia)|proyecto\s+creaci[oó]n)',
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r'\b(?:escaneo|solicitando|sistema|nivel\s+\d+|hp|mp|xp|estado\s*:|criterio|estad[ií]sticas?|rango\s+[sabcde])\b',
+            re.IGNORECASE,
+        ),
+    ),
+    "pergamino": (
+        re.compile(
+            r'(?:decreto\s+real|edicto\s+imperial|sello\s+antiguo|pergamino\s+(?:antiguo|sagrado|sellado)|'
+            r'profec[ií]a\s+(?:antigua|sagrada|olvidada)|juramento\s+de\s+sangre|manuscrito\s+antiguo|'
+            r'cr[oó]nica\s+antigua|escrituras?\s+sagradas?|querido\s+diario)',
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r'\b(?:pergamino|profec[ií]a|runas?|edicto|decreto|grimorio|altar|bendici[oó]n|maldici[oó]n|atentamente)\b',
+            re.IGNORECASE,
+        ),
+    ),
+    "expediente": (
+        re.compile(
+            r'(?:expediente\s*(?:n[°º.#]|#|\d|confidencial|clasificado|secreto)|informe\s+confidencial|'
+            r'documento\s+clasificado|registro\s+forense|caso\s*(?:n[°º.#]|#|\d)|'
+            r'archivo\s*(?:clasificado|confidencial|secreto|#\d)|nivel\s+de\s+acceso|autopsia|'
+            r'sujeto\s*(?:n[°º.#]|#|\d|[a-z]-?\d))',
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r'\b(?:expediente|clasificado|confidencial|forense|evidencia|sospechoso|testigo|incidente|investigaci[oó]n|informe\s+policial)\b',
+            re.IGNORECASE,
+        ),
+    ),
+}
 
 
-def _aplicar_tema_apertura_caja(apertura: str, tema_novela: str = "default") -> str:
-    """Aplica precedencia SSOT (data-tema / clase explícita > tema_novela > default) sin inyecciones."""
+def detectar_tema_caja_por_contenido(html_interno: str) -> str:
+    """Clasifica de forma conservadora el tema de una .special-box sin tema explícito (sistema/pergamino/expediente)."""
+    texto_plano = re.sub(r'\s+', ' ', _RE_ETIQUETAS_HTML.sub(' ', html_interno or "")).strip()
+    if len(texto_plano) < 12:
+        return "default"
+
+    puntajes: Dict[str, int] = {}
+    for tema, (re_fuerte, re_media) in _SENALES_TEMATICAS_CAJA.items():
+        fuertes = len(re_fuerte.findall(texto_plano))
+        medias = len(re_media.findall(texto_plano))
+        total = (fuertes * 2) + medias
+        if total >= 2:
+            puntajes[tema] = total
+
+    if not puntajes:
+        return "default"
+    max_pts = max(puntajes.values())
+    ganadores = [t for t, pts in puntajes.items() if pts == max_pts]
+    return ganadores[0] if len(ganadores) == 1 else "default"
+
+
+def _aplicar_tema_apertura_caja(apertura: str, tema_novela: str = "default", interior: str = "") -> str:
+    """Aplica precedencia SSOT (data-tema / clase explícita > tema_novela > detección léxica > default)."""
     m_cls = _RE_ATTR_CLASS.search(apertura)
     if not m_cls:
         return apertura
@@ -88,12 +151,15 @@ def _aplicar_tema_apertura_caja(apertura: str, tema_novela: str = "default") -> 
         None,
     )
 
+    tema_novela_norm = validar_tema_caja_especial(tema_novela, defecto="default")
     if tema_explicito is not None:
         tema_final = tema_explicito
     elif tema_clase is not None:
         tema_final = tema_clase
+    elif tema_novela_norm != "default":
+        tema_final = tema_novela_norm
     else:
-        tema_final = validar_tema_caja_especial(tema_novela, defecto="default")
+        tema_final = detectar_tema_caja_por_contenido(interior)
 
     tokens_limpios = [t for t in tokens if not t.lower().startswith("special-box--")]
     if tema_final in ("sistema", "pergamino", "expediente"):
@@ -125,7 +191,7 @@ def normalizar_html_caja_especial(html_bloque: str, tema_novela: str = "default"
         return html_bloque
 
     apertura_orig, interior, cierre = m.group(1).strip(), m.group(2), m.group(3).strip()
-    apertura = _aplicar_tema_apertura_caja(apertura_orig, tema_novela=tema_novela)
+    apertura = _aplicar_tema_apertura_caja(apertura_orig, tema_novela=tema_novela, interior=interior)
     if not _RE_ETIQUETA_BLOQUE.search(interior):
         envuelto = _envolver_lineas_en_parrafos(interior)
         if envuelto:

@@ -167,6 +167,17 @@ PATRON_SALIDA_SALA = re.compile(
 PATRON_CONECTORES_ACOTACION_MAYUS = re.compile(
     r'(\b[a-záéíóúñ]+(?:[oó]|i[oó]|ba|aron|óse|iose)\b\s+)(Con|Sin|En|Por|Para|Tras|Bajo|Sobre|Entre|Hacia|Desde|Mientras|Al|Como|Casi|Apenas|Luego|Después|Despues|Antes|Dando|Mirando|Haciendo|Sintiendo|Tratando)\b'
 )
+PATRON_SEPARADOR_ESCENA_LINEA = re.compile(
+    r'^(?:\*{3,}|(?:\*\s+){2,}\*|-{3,}|(?:-\s+){2,}-|={3,}|~{3,}|——+|(?:—\s+){2,}—|<hr\b[^>]*\/?>|\.{3,}|(?:\.\s+){2,}\.|…+|(?:…\s+)+…)$',
+    re.IGNORECASE,
+)
+
+
+def es_linea_separador_escena(linea: str) -> bool:
+    """Retorna True solo cuando la línea completa es un divisor de escena aislado (……, ..., ***, ---, etc.)."""
+    if not linea:
+        return False
+    return bool(PATRON_SEPARADOR_ESCENA_LINEA.match(linea.strip()))
 
 
 class TextParserError(Exception):

@@ -22,6 +22,7 @@ from core.ia_gemini_reglas import (
     asegurar_prompts_defecto_config,
     construir_payload_descubrimiento_json,
     construir_payload_traduccion,
+    formatear_regla_notas_editor,
 )
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")

@@ -6,7 +6,7 @@
 import { crearNodo, encodePathSegment, limpiarNodo, mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
 
 const OPCIONES_TEMA_CAJAS = [
-  { value: "default", label: "Estándar (Predeterminado)" },
+  { value: "default", label: "Automático (IA / Detección)" },
   { value: "sistema", label: "Sistema / Sci-Fi" },
   { value: "pergamino", label: "Pergamino / Fantasía" },
   { value: "expediente", label: "Expediente / Misterio" },

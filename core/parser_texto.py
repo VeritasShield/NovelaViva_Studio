@@ -180,7 +180,7 @@ class ParserTexto:
             l_strip = l.strip()
             if not l_strip:
                 continue
-            if re.match(r'^[.!?—,;:*]+$', l_strip) and l_strip not in ('***', '——', '---', '...', '…', '. . .') and not re.match(r'^—\s*[¿?¡!…\.]+\s*$', l_strip):
+            if re.match(r'^[.!?—,;:*]+$', l_strip) and not es_linea_separador_escena(l_strip) and not re.match(r'^—\s*[¿?¡!…\.]+\s*$', l_strip):
                 continue
             if l_strip.startswith('—'):
                 if l_strip.endswith('</em>') and l_strip.count('</em>') > l_strip.count('<em>'):

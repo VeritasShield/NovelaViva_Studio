@@ -23,7 +23,9 @@ from core.ia_gemini_config import (
     REGLA_BLOQUE_3_DIRECCION,
     REGLA_ENTIDAD_TEXTO,
     construir_payload_traduccion,
+    formatear_regla_notas_editor,
 )
+from core.parser_modelos import es_linea_separador_escena
 
 _RE_LINEA_VINETA_LEGACY = re.compile(
     r'^\s*(?:\d+\.\s*)?(?:VIÑETAS?\s+SVG\b|<figure\b|[^\n]*(?:<figure\b|<svg\b|vineta-escena))[^\n]*$',
@@ -114,14 +116,7 @@ def construir_system_instruction_traduccion(
 
     bloque3 = list(REGLA_BLOQUE_3_DIRECCION)
     if max_notas_editor is not None:
-        limite = max(0, int(max_notas_editor))
-        if limite == 0:
-            bloque3[1] = 'NOTAS DE EDITOR: (DESACTIVADAS) PROHIBIDO emitir bloques <div class="editor-note"> ni comentarios de editor en este capítulo.'
-        else:
-            bloque3[1] = (
-                f'NOTAS DE EDITOR: Máximo {limite} nota(s) (incluye activamente de 1 a {limite}) de comentario editorial cómplice o irónico '
-                'con formato `<div class="editor-note"><strong>[🍿] Nota del Editor:</strong> ...</div>`, variando el emoji de apertura (ej. 🍿, 💀, 🕵️‍♂️) y tono vivo sobre la escena (sin spoilers ni tono enciclopédico), con distancia mínima de 8 párrafos entre ellas.'
-            )
+        bloque3[1] = formatear_regla_notas_editor(max(0, int(max_notas_editor)))
     if max_ilustraciones is not None:
         limite_i = max(0, int(max_ilustraciones))
         if limite_i == 0:
@@ -153,8 +148,21 @@ def construir_system_instruction_traduccion(
 
 
 def proteger_separadores_escena(texto: str) -> str:
-    """Preserva divisores de escena literarios como <hr class="scene-break" /> antes del envío."""
-    return re.sub(r'(?m)^\s*(?:——|\*\*\*|---|\.{3,}|\.\s\.\s\.|…)\s*$', '<hr class="scene-break" />', texto or "")
+    """Preserva divisores de escena literarios aislados como <hr class="scene-break" /> fuera de <div>."""
+    div_depth = 0
+    lineas_out: List[str] = []
+    for ln in (texto or "").splitlines():
+        opens = len(re.findall(r'<div\b', ln, re.IGNORECASE))
+        closes = len(re.findall(r'</div>', ln, re.IGNORECASE))
+        if div_depth == 0 and opens == 0 and closes == 0 and es_linea_separador_escena(ln):
+            lineas_out.append('<hr class="scene-break" />')
+        else:
+            lineas_out.append(ln)
+            div_depth = max(0, div_depth + opens - closes)
+    res = "\n".join(lineas_out)
+    if texto and texto.endswith("\n") and not res.endswith("\n"):
+        res += "\n"
+    return res
 
 
 def formatear_micro_glosario_estructurado(
