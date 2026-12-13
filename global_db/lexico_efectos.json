@@ -429,6 +429,57 @@
         "fusión"
       ],
       "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "alerta_instintiva",
+      "clases_aplicar": [
+        "fx-alerta-instintiva"
+      ],
+      "contexto_previo_requerido": [
+        "instintos",
+        "peligro inminente",
+        "pupilas verticales"
+      ],
+      "frases_o_palabras_dialogo": [
+        "serpiente",
+        "depredadores",
+        "huir"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "majestad_draconica",
+      "clases_aplicar": [
+        "fx-majestad-draconica"
+      ],
+      "contexto_previo_requerido": [
+        "dragón ancestral",
+        "corona",
+        "adoración"
+      ],
+      "frases_o_palabras_dialogo": [
+        "postraban en el suelo",
+        "adoración de todas las razas",
+        "dragón ancestral"
+      ],
+      "sumar_grito_si_exclamacion": false
+    },
+    {
+      "id_efecto": "sublimacion_astral",
+      "clases_aplicar": [
+        "fx-sublimacion-astral"
+      ],
+      "contexto_previo_requerido": [
+        "conciencia",
+        "alma",
+        "abandonar su cuerpo"
+      ],
+      "frases_o_palabras_dialogo": [
+        "sublimado",
+        "trescientos sesenta grados",
+        "alma desencarnada"
+      ],
+      "sumar_grito_si_exclamacion": false
     }
   ],
   "escalas_grito": {
