@@ -1,85 +1,296 @@
 """
-scripts/lanzar_studio_windows.py - Lanzador silencioso de 1 clic para NovelaViva Studio en Windows.
-Evita ventanas de consola y procesos duplicados comprobando si el puerto 8000 ya está escuchando.
+scripts/lanzar_studio_windows.py - Panel de Control GUI en Windows para NovelaViva Studio (<= 350 LOC).
+Tema oscuro Obsidian con tkinter nativo: estado en vivo, Abrir Estudio, Reiniciar, Detener y Salir,
+visor de registro en memoria, candado Mutex de instancia única y seguridad ante pythonw.exe (stdout/stderr None).
 """
 
 import argparse
-import ctypes
-import os
 from pathlib import Path
-import shutil
-import socket
-import subprocess
 import sys
-import time
-from typing import Optional
+from typing import Any, Callable, Optional
 import webbrowser
 
-HOST_DEFECTO: str = "127.0.0.1"
-PUERTO_DEFECTO: int = 8000
+_RAIZ_REPO = Path(__file__).resolve().parent.parent
+if str(_RAIZ_REPO) not in sys.path:
+    sys.path.insert(0, str(_RAIZ_REPO))
+
+from scripts.studio_process_manager import (
+    CandadoInstanciaUnica,
+    EstadoServidor,
+    HOST_DEFECTO,
+    PUERTO_DEFECTO,
+    StudioProcessManager,
+    obtener_raiz_repo,
+    puerto_activo,
+    resolver_python_venv,
+)
+
+_PALETA = {
+    "bg_base": "#070709",
+    "bg_surface": "#0e0e13",
+    "bg_card": "#14141d",
+    "border": "#262637",
+    "text_main": "#f8fafc",
+    "text_muted": "#94a3b8",
+    "cyan": "#38bdf8",
+    "emerald": "#10b981",
+    "amber": "#f59e0b",
+    "crimson": "#ef4444",
+    "btn_bg": "#1e293b",
+    "btn_hover": "#334155",
+}
 
 
-def obtener_raiz_repo() -> Path:
-    """Retorna la raíz del repositorio relativa a este script."""
-    return Path(__file__).resolve().parent.parent
+def _escribir_stderr_seguro(mensaje: str) -> None:
+    """Escribe en stderr solo si el descriptor existe (evita fallos bajo pythonw.exe)."""
+    stream = sys.stderr
+    if stream is not None:
+        stream.write(f"[NovelaViva Studio] {mensaje}\n")
 
 
-def puerto_activo(host: str = HOST_DEFECTO, port: int = PUERTO_DEFECTO, timeout: float = 0.4) -> bool:
-    """Comprueba mediante socket TCP si Web Studio ya está escuchando sin lanzar servidor extra."""
-    try:
-        with socket.create_connection((host, int(port)), timeout=timeout):
-            return True
-    except OSError:
-        return False
+def resolver_python_silencioso(repo_root: Optional[Path] = None) -> Optional[Path]:
+    """Compatibilidad: resuelve Python del entorno virtual local (.venv/venv)."""
+    raiz = Path(repo_root) if repo_root is not None else obtener_raiz_repo()
+    return resolver_python_venv(raiz, preferir_gui=False)
 
 
-def resolver_python_silencioso(repo_root: Path) -> Optional[Path]:
-    """Resuelve el ejecutable Python prioritario (.venv pythonw -> system pythonw -> python)."""
-    candidatos = [
-        repo_root / ".venv" / "Scripts" / "pythonw.exe",
-        repo_root / "venv" / "Scripts" / "pythonw.exe",
-        repo_root / ".venv" / "Scripts" / "python.exe",
-        repo_root / "venv" / "Scripts" / "python.exe",
-        Path(sys.executable).with_name("pythonw.exe"),
-    ]
-    for cand in candidatos:
-        if cand.is_file():
-            return cand
-    which_pyw = shutil.which("pythonw")
-    if which_pyw:
-        return Path(which_pyw)
-    if sys.executable and Path(sys.executable).is_file():
-        return Path(sys.executable)
-    which_py = shutil.which("python")
-    return Path(which_py) if which_py else None
-
-
-def esperar_servidor(
-    host: str,
-    port: int,
-    proc: subprocess.Popen[bytes],
-    timeout_seg: float = 20.0,
-    intervalo_seg: float = 0.25,
+def manejar_instancia_unica_o_abrir(
+    candado: CandadoInstanciaUnica,
+    url: str,
+    *,
+    abrir_navegador: bool = True,
+    browser_opener: Optional[Callable[..., Any]] = None,
 ) -> bool:
-    """Espera activamente hasta que el servidor acepte conexiones TCP o termine prematuramente."""
-    limite = time.monotonic() + max(1.0, float(timeout_seg))
-    while time.monotonic() < limite:
-        if puerto_activo(host, port, timeout=0.3):
-            return True
-        if proc.poll() is not None:
-            return False
-        time.sleep(intervalo_seg)
-    return puerto_activo(host, port, timeout=0.3)
+    """Adquiere el Mutex de instancia única; si ya está ocupado, abre la app en el navegador y retorna False."""
+    if candado.adquirir():
+        return True
+    if abrir_navegador:
+        opener = browser_opener or webbrowser.open
+        opener(url, new=2)
+    return False
 
 
-def mostrar_error_usuario(mensaje: str) -> None:
-    """Muestra un aviso gráfico nativo en Windows o fallback limpio por stderr."""
-    sys.stderr.write(f"[NovelaViva Studio] {mensaje}\n")
-    if os.name == "nt":
-        try:
-            ctypes.windll.user32.MessageBoxW(0, mensaje, "NovelaViva Studio - Error de inicio", 0x10)
-        except OSError as err:
-            sys.stderr.write(f"[NovelaViva Studio] No se pudo mostrar cuadro de diálogo: {err}\n")
+class PanelControlStudio:
+    """Ventana de control compacta en tema oscuro Obsidian para administrar Web Studio."""
+
+    def __init__(
+        self,
+        manager: StudioProcessManager,
+        candado: CandadoInstanciaUnica,
+        *,
+        abrir_navegador: bool = True,
+    ) -> None:
+        import tkinter as tk
+        from tkinter import messagebox, scrolledtext
+
+        self.tk = tk
+        self.messagebox = messagebox
+        self.scrolledtext = scrolledtext
+        self.manager = manager
+        self.candado = candado
+        self.abrir_navegador = abrir_navegador
+        self._navegador_abierto = False
+        self._logs_visibles = False
+        self._total_logs_renderizados = 0
+        self._after_id: Optional[str] = None
+        self._cerrando = False
+
+        self.root = tk.Tk()
+        self.root.title("NovelaViva Studio — Panel de Control")
+        self.root.configure(bg=_PALETA["bg_base"])
+        self.root.geometry("470x265")
+        self.root.minsize(440, 250)
+        self.root.resizable(True, True)
+        self.root.protocol("WM_DELETE_WINDOW", self._detener_y_salir)
+
+        self._construir_ui()
+
+    def _crear_boton(self, parent: Any, texto: str, cmd: Callable[[], None], bg: str, fg: str = _PALETA["text_main"]) -> Any:
+        return self.tk.Button(
+            parent,
+            text=texto,
+            command=cmd,
+            bg=bg,
+            fg=fg,
+            activebackground=_PALETA["btn_hover"],
+            activeforeground=_PALETA["text_main"],
+            relief="flat",
+            bd=0,
+            padx=12,
+            pady=7,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+
+    def _construir_ui(self) -> None:
+        tk = self.tk
+        card = tk.Frame(
+            self.root,
+            bg=_PALETA["bg_surface"],
+            highlightbackground=_PALETA["border"],
+            highlightthickness=1,
+            padx=16,
+            pady=14,
+        )
+        card.pack(fill="both", expand=True, padx=12, pady=12)
+
+        top = tk.Frame(card, bg=_PALETA["bg_surface"])
+        top.pack(fill="x")
+        tk.Label(
+            top,
+            text="NovelaViva Studio",
+            bg=_PALETA["bg_surface"],
+            fg=_PALETA["text_main"],
+            font=("Segoe UI", 13, "bold"),
+        ).pack(side="left")
+
+        self.lbl_estado = tk.Label(
+            top,
+            text="● INICIANDO",
+            bg=_PALETA["bg_card"],
+            fg=_PALETA["amber"],
+            padx=10,
+            pady=3,
+            font=("Segoe UI", 8, "bold"),
+        )
+        self.lbl_estado.pack(side="right")
+
+        self.lbl_url = tk.Label(
+            card,
+            text=self.manager.url,
+            bg=_PALETA["bg_surface"],
+            fg=_PALETA["cyan"],
+            font=("Consolas", 10, "bold"),
+            anchor="w",
+        )
+        self.lbl_url.pack(fill="x", pady=(6, 2))
+
+        self.lbl_detalle = tk.Label(
+            card,
+            text="Preparando entorno Web Studio...",
+            bg=_PALETA["bg_surface"],
+            fg=_PALETA["text_muted"],
+            font=("Segoe UI", 9),
+            anchor="w",
+            justify="left",
+            wraplength=410,
+        )
+        self.lbl_detalle.pack(fill="x", pady=(0, 12))
+
+        acciones = tk.Frame(card, bg=_PALETA["bg_surface"])
+        acciones.pack(fill="x")
+
+        self.btn_abrir = self._crear_boton(acciones, "🌐 Abrir Estudio", self._abrir_estudio, "#0284c7")
+        self.btn_abrir.pack(side="left", padx=(0, 8))
+
+        self.btn_reiniciar = self._crear_boton(acciones, "🔄 Reiniciar", self._reiniciar_servidor, _PALETA["btn_bg"])
+        self.btn_reiniciar.pack(side="left", padx=(0, 8))
+
+        self.btn_detener = self._crear_boton(acciones, "⏹ Detener y Salir", self._detener_y_salir, "#991b1b")
+        self.btn_detener.pack(side="right")
+
+        fila_log = tk.Frame(card, bg=_PALETA["bg_surface"])
+        fila_log.pack(fill="x", pady=(10, 0))
+        self.btn_logs = self._crear_boton(fila_log, "📋 Ver registro", self._alternar_logs, _PALETA["bg_card"], _PALETA["text_muted"])
+        self.btn_logs.pack(side="left")
+
+        self.frame_logs = tk.Frame(card, bg=_PALETA["bg_base"], highlightbackground=_PALETA["border"], highlightthickness=1)
+        self.txt_logs = self.scrolledtext.ScrolledText(
+            self.frame_logs,
+            height=9,
+            bg=_PALETA["bg_base"],
+            fg=_PALETA["text_muted"],
+            font=("Consolas", 8),
+            relief="flat",
+            state="disabled",
+            wrap="word",
+        )
+        self.txt_logs.pack(fill="both", expand=True, padx=4, pady=4)
+
+    def _alternar_logs(self) -> None:
+        self._logs_visibles = not self._logs_visibles
+        if self._logs_visibles:
+            self.frame_logs.pack(fill="both", expand=True, pady=(8, 0))
+            self.btn_logs.configure(text="📋 Ocultar registro")
+            self.root.geometry("560x440")
+            self._refrescar_logs(forzar=True)
+        else:
+            self.frame_logs.pack_forget()
+            self.btn_logs.configure(text="📋 Ver registro")
+            self.root.geometry("470x265")
+
+    def _refrescar_logs(self, *, forzar: bool = False) -> None:
+        if not self._logs_visibles:
+            return
+        lineas = self.manager.obtener_logs()
+        if not forzar and len(lineas) == self._total_logs_renderizados:
+            return
+        self._total_logs_renderizados = len(lineas)
+        self.txt_logs.configure(state="normal")
+        self.txt_logs.delete("1.0", "end")
+        if lineas:
+            self.txt_logs.insert("end", "\n".join(lineas) + "\n")
+            self.txt_logs.see("end")
+        self.txt_logs.configure(state="disabled")
+
+    def _abrir_estudio(self) -> None:
+        webbrowser.open(self.manager.url, new=2)
+
+    def _reiniciar_servidor(self) -> None:
+        self.lbl_detalle.configure(text="Reiniciando servidor Web Studio...")
+        ok, msg = self.manager.reiniciar()
+        if not ok:
+            self.messagebox.showwarning("NovelaViva Studio", msg, parent=self.root)
+        self._refrescar_logs(forzar=True)
+
+    def _detener_y_salir(self) -> None:
+        if self._cerrando:
+            return
+        self._cerrando = True
+        if self._after_id is not None:
+            self.root.after_cancel(self._after_id)
+            self._after_id = None
+        self.manager.detener()
+        self.candado.liberar()
+        self.root.destroy()
+
+    def _aplicar_ui_estado(self, st: EstadoServidor) -> None:
+        mapa = {
+            EstadoServidor.INICIANDO: ("● INICIANDO", _PALETA["amber"], "Arrancando Uvicorn sin consola en segundo plano..."),
+            EstadoServidor.ACTIVO: ("● ACTIVO", _PALETA["emerald"], "Servidor operativo y listo para trabajar."),
+            EstadoServidor.EXTERNO: ("● EXTERNO ACTIVO", _PALETA["cyan"], "Puerto 8000 en uso por instancia externa (no administrada aquí)."),
+            EstadoServidor.DETENIDO: ("● DETENIDO", _PALETA["text_muted"], "Servidor detenido correctamente."),
+            EstadoServidor.ERROR: ("● ERROR", _PALETA["crimson"], self.manager.ultimo_error or "Error al iniciar Web Studio."),
+        }
+        etiqueta, color, detalle = mapa[st]
+        self.lbl_estado.configure(text=etiqueta, fg=color)
+        self.lbl_detalle.configure(text=detalle)
+        puede_abrir = st in (EstadoServidor.ACTIVO, EstadoServidor.EXTERNO)
+        self.btn_abrir.configure(state="normal" if puede_abrir else "disabled")
+        self.btn_reiniciar.configure(state="normal" if st != EstadoServidor.EXTERNO else "disabled")
+        self.btn_detener.configure(text="Cerrar Panel" if st == EstadoServidor.EXTERNO else "⏹ Detener y Salir")
+
+    def _tick_estado(self) -> None:
+        if self._cerrando:
+            return
+        st = self.manager.sincronizar_estado()
+        self._aplicar_ui_estado(st)
+        self._refrescar_logs()
+        if st in (EstadoServidor.ACTIVO, EstadoServidor.EXTERNO) and self.abrir_navegador and not self._navegador_abierto:
+            self._navegador_abierto = True
+            self._abrir_estudio()
+        self._after_id = self.root.after(400, self._tick_estado)
+
+    def ejecutar(self) -> int:
+        ok, msg = self.manager.iniciar_asincrono()
+        if not ok:
+            self._aplicar_ui_estado(EstadoServidor.ERROR)
+            self.messagebox.showerror("NovelaViva Studio - Error de inicio", msg, parent=self.root)
+            self._detener_y_salir()
+            return 1
+        self._tick_estado()
+        self.root.mainloop()
+        return 0
 
 
 def lanzar_studio(
@@ -87,64 +298,27 @@ def lanzar_studio(
     port: int = PUERTO_DEFECTO,
     *,
     abrir_navegador: bool = True,
-    timeout_seg: float = 20.0,
 ) -> int:
-    """Inicia NovelaViva Studio silenciosamente si hace falta y abre una sola pestaña del navegador."""
+    """Inicia la ventana de control Obsidian y administra el servidor en el puerto indicado."""
+    candado = CandadoInstanciaUnica()
     url = f"http://{host}:{int(port)}"
-    if puerto_activo(host, port):
-        if abrir_navegador:
-            webbrowser.open(url, new=2)
+    if not manejar_instancia_unica_o_abrir(candado, url, abrir_navegador=abrir_navegador):
         return 0
 
-    repo_root = obtener_raiz_repo()
-    main_py = repo_root / "main.py"
-    if not main_py.is_file():
-        mostrar_error_usuario(f"No se encontró main.py en '{repo_root}'.")
-        return 1
-
-    py_exec = resolver_python_silencioso(repo_root)
-    if py_exec is None:
-        mostrar_error_usuario("No se encontró ningún intérprete Python (.venv ni sistema).")
-        return 1
-
-    flags = 0
-    if os.name == "nt":
-        flags = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            | getattr(subprocess, "DETACHED_PROCESS", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        )
-
-    env = {**os.environ, "PYTHONUTF8": "1"}
+    manager = StudioProcessManager(host=host, port=port)
     try:
-        proc = subprocess.Popen(
-            [str(py_exec), str(main_py), "--ui", "--host", host, "--port", str(int(port))],
-            cwd=str(repo_root),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env=env,
-            creationflags=flags,
-            close_fds=True,
-        )
-    except OSError as err:
-        mostrar_error_usuario(f"No se pudo iniciar Web Studio: {err}")
+        panel = PanelControlStudio(manager, candado, abrir_navegador=abrir_navegador)
+        return panel.ejecutar()
+    except Exception as err:
+        _escribir_stderr_seguro(f"Error iniciando Panel de Control: {err}")
+        manager.detener()
+        candado.liberar()
         return 1
-
-    if not esperar_servidor(host, port, proc, timeout_seg=timeout_seg):
-        mostrar_error_usuario(
-            f"Web Studio no respondió en {url} dentro de {int(timeout_seg)}s. Revisa logs/novelaviva_studio.log."
-        )
-        return 1
-
-    if abrir_navegador:
-        webbrowser.open(url, new=2)
-    return 0
 
 
 def main() -> int:
-    """Punto de entrada CLI del lanzador silencioso Windows."""
-    parser = argparse.ArgumentParser(description="Lanzador silencioso de NovelaViva Studio Web UI.")
+    """Punto de entrada CLI del lanzador Windows de NovelaViva Studio."""
+    parser = argparse.ArgumentParser(description="Lanzador GUI de NovelaViva Studio Web UI.")
     parser.add_argument("--host", default=HOST_DEFECTO, help="Host de escucha (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=PUERTO_DEFECTO, help="Puerto de escucha (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="No abrir pestaña del navegador")
@@ -153,15 +327,13 @@ def main() -> int:
 
     if args.check_only:
         activo = puerto_activo(args.host, args.port)
-        print(f"PUERTO_ACTIVO:{args.host}:{args.port}={activo}")
+        if sys.stdout is not None:
+            print(f"PUERTO_ACTIVO:{args.host}:{args.port}={activo}")
         return 0
 
-    return lanzar_studio(
-        host=args.host,
-        port=args.port,
-        abrir_navegador=not args.no_browser,
-    )
+    return lanzar_studio(host=args.host, port=args.port, abrir_navegador=not args.no_browser)
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -75,6 +75,13 @@ Inicia la interfaz gráfica **Web Studio** en `http://127.0.0.1:8000`:
 python main.py --ui
 ```
 
+### Panel de Control Windows y Acceso Directo (1 Clic)
+
+Para usar Web Studio en Windows sin ventanas de consola y con control completo del servidor local (`http://127.0.0.1:8000`):
+
+- **Panel de Control nativo (`scripts/lanzar_studio_windows.py`):** Ventana compacta en tema oscuro Obsidian (`tkinter`, cero dependencias externas) con estado en vivo, botones **🌐 Abrir Estudio**, **🔄 Reiniciar**, **⏹ Detener y Salir** (cierre limpio del árbol Uvicorn sin procesos huérfanos), visor desplegable de registro y candado de instancia única.
+- **Regenerar acceso directo en el Escritorio tras `git clone`:** Haz doble clic en `scripts\instalar_acceso_directo.cmd` (o ejecuta `powershell -ExecutionPolicy Bypass -File scripts\crear_acceso_directo_windows.ps1`). El instalador valida `.venv\Scripts\pythonw.exe` con rutas relativas portables; todos los archivos `*.lnk` están excluidos de Git en `.gitignore`.
+
 Consulta las **12 opciones de línea de comandos** (`--ui`, `--host`, `--port`, `--novel`, `--chapter`, `--compile`, `--pdf`, `--no-pdf`, `--list-novels`, `--create-novel`, `--genre`, `--auto-confirm`):
 
 ```bash

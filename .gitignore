@@ -44,5 +44,6 @@ biblioteca_novelas/**/*.webp
 # Artefactos de SO e IDE
 .DS_Store
 Thumbs.db
+*.lnk
 .vscode/
 .idea/

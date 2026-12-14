@@ -1,8 +1,12 @@
 ﻿<#
 .SYNOPSIS
 Crea o actualiza el acceso directo "NovelaViva Studio.lnk" en el Escritorio de Windows.
-Apunta al lanzador silencioso scripts/lanzar_studio_windows.py sin ventana de consola.
+Apunta al Panel de Control GUI (scripts/lanzar_studio_windows.py) usando el entorno virtual local .venv.
 #>
+
+param(
+    [switch]$AllowSystemPython
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -12,17 +16,28 @@ if (-not (Test-Path $LauncherScript)) {
     throw "No se encontró el lanzador en: $LauncherScript"
 }
 
-$PythonCandidates = @(
+$VenvCandidates = @(
     (Join-Path $RepoRoot ".venv\Scripts\pythonw.exe"),
     (Join-Path $RepoRoot "venv\Scripts\pythonw.exe"),
-    (Get-Command "pythonw.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
     (Join-Path $RepoRoot ".venv\Scripts\python.exe"),
-    (Get-Command "python.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+    (Join-Path $RepoRoot "venv\Scripts\python.exe")
 ) | Where-Object { $_ -and (Test-Path $_) }
 
-$PythonExec = $PythonCandidates | Select-Object -First 1
+$PythonExec = $VenvCandidates | Select-Object -First 1
+if (-not $PythonExec -and $AllowSystemPython) {
+    $SystemCandidates = @(
+        (Get-Command "pythonw.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
+        (Get-Command "python.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    $PythonExec = $SystemCandidates | Select-Object -First 1
+}
+
 if (-not $PythonExec) {
-    throw "No se encontró pythonw.exe ni python.exe (.venv ni sistema)."
+    throw (
+        "No se encontró el entorno virtual .venv\Scripts\pythonw.exe ni venv\Scripts\pythonw.exe en '$RepoRoot'. " +
+        "Crea el entorno primero con: python -m venv .venv && .\.venv\Scripts\pip install -r requirements.txt " +
+        "(o usa -AllowSystemPython si tus dependencias están instaladas globalmente)."
+    )
 }
 
 $DesktopDir = [Environment]::GetFolderPath("Desktop")
@@ -33,9 +48,9 @@ $Shortcut = $WshShell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = $PythonExec
 $Shortcut.Arguments = "`"$LauncherScript`""
 $Shortcut.WorkingDirectory = $RepoRoot
-$Shortcut.Description = "Iniciar NovelaViva Studio Web UI sin consola"
+$Shortcut.Description = "Panel de Control de NovelaViva Studio"
 $Shortcut.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
-$Shortcut.WindowStyle = 7
+$Shortcut.WindowStyle = 1
 $Shortcut.Save()
 
 Write-Output "SHORTCUT_PATH=$ShortcutPath"
