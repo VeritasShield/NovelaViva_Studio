@@ -15,6 +15,7 @@ from core.ia_entidades_dedup import (
     normalizar_slug_entidad,
 )
 from core.ia_purga_entidades import (
+    CONECTORES_NOMBRE_INTERMEDIOS,
     es_nombre_valido,
     get_falsos_amigos,
     purgar_entidades_polucionadas,
@@ -23,7 +24,7 @@ from core.ia_purga_entidades import (
 MAX_RESCATE_INLINE_POR_LOTE: int = 4
 MAX_RESCATE_COLD_START: int = 4
 _ROLES_H_ESPECIALES = frozenset({"anonimo", "anónimo", "anonymous", "desconocido", "unknown", "incierto"})
-_PARTICULAS_NOMBRE = frozenset({"de", "del", "la", "las", "los", "el", "al", "y", "of", "the", "von", "van"})
+_PARTICULAS_NOMBRE = CONECTORES_NOMBRE_INTERMEDIOS | frozenset({"al", "of", "the", "von", "van"})
 _RE_BLOQUE_DIV = re.compile(r'<div\b[^>]*>.*?</div>|<figure\b[^>]*>.*?</figure>', re.IGNORECASE | re.DOTALL)
 _RE_TAG_HTML = re.compile(r'<[^>]+>')
 _RE_TAG_H_INLINE = re.compile(r'⟦H:([^⟧]+)⟧')
@@ -78,7 +79,7 @@ def _buscar_nombre_propio_medio_oracion(slug_norm: str, prosa: str) -> Optional[
     for m in pat_busq.finditer(prosa):
         cand = " ".join(m.group(1).split())
         palabras = cand.split()
-        if not all((p.lower() in _PARTICULAS_NOMBRE and i > 0) or (p[0].isupper()) for i, p in enumerate(palabras)):
+        if not all((p.lower() in _PARTICULAS_NOMBRE and 0 < i < len(palabras) - 1) or (p[0].isupper()) for i, p in enumerate(palabras)):
             continue
         if _es_ocurrencia_medio_oracion(prosa, m.start()):
             return cand

@@ -19,6 +19,9 @@ from core.repositorio_global import RepositorioGlobalError, repositorio_global
 
 logger = logging.getLogger("NovelaViva.PurgaEntidades")
 
+CONECTORES_NOMBRE_INTERMEDIOS = frozenset({"de", "del", "el", "la", "los", "las", "y"})
+_PARES_CONECTORES_PERMITIDOS = frozenset({("de", "la"), ("de", "las"), ("de", "los")})
+
 PATRON_PLURAL_COLECTIVO_O_ROL = re.compile(
     r'^(?:[a-záéíóúñ]+(?:ers|ors|ians|ists|adores|edores|idores|antes|entes|istas|eros|eras)|'
     r'(?:(?:los|las|the)[_\s]+)?(?:adoradores|creyentes|seguidores|miembros|habitantes|disc[íi]pulos|'
@@ -102,6 +105,22 @@ def get_falsos_amigos() -> Set[str]:
     return palabras
 
 
+def _es_conector_intermedio(words_low: List[str], idx: int) -> bool:
+    """Retorna True si el token en idx es un conector estrictamente intermedio."""
+    return 0 < idx < len(words_low) - 1 and words_low[idx] in CONECTORES_NOMBRE_INTERMEDIOS
+
+
+def es_alias_polucionado(alias: str, ignorar: Set[str]) -> bool:
+    """Detecta alias vacíos, conectores sueltos/colgantes, falsos amigos o colectivos polucionados."""
+    a_clean = str(alias or "").strip().lower()
+    a_words = a_clean.split()
+    if not a_words or all(w in CONECTORES_NOMBRE_INTERMEDIOS for w in a_words) or a_words[-1] in CONECTORES_NOMBRE_INTERMEDIOS:
+        return True
+    if any(w in ignorar and not _es_conector_intermedio(a_words, idx) for idx, w in enumerate(a_words)):
+        return True
+    return bool(PATRON_PLURAL_COLECTIVO_O_ROL.match(a_clean) or PATRON_CRIATURA_U_OBJETO_GENERICO.match(a_clean))
+
+
 def es_nombre_valido(
     nombre: str,
     texto_completo: Optional[str] = None,
@@ -112,21 +131,32 @@ def es_nombre_valido(
         ignorar.update(palabras_ignorar_extra)
 
     palabras = nombre.strip().split()
-    if not palabras or len(palabras) > 3:
+    palabras_low = [p.lower() for p in palabras]
+    if not palabras or len(palabras) > 5 or palabras_low[0] in CONECTORES_NOMBRE_INTERMEDIOS or palabras_low[-1] in CONECTORES_NOMBRE_INTERMEDIOS:
         return False
 
-    for p in palabras:
-        p_low = p.lower()
+    tokens_contenido: List[str] = []
+    prev_con: Optional[str] = None
+    consec = 0
+    for idx, (p, p_low) in enumerate(zip(palabras, palabras_low)):
+        if _es_conector_intermedio(palabras_low, idx):
+            if p not in (p_low, p_low.capitalize()) or (prev_con and (consec >= 2 or (prev_con, p_low) not in _PARES_CONECTORES_PERMITIDOS)):
+                return False
+            prev_con, consec = p_low, consec + 1
+            continue
         if p_low in ignorar or not p[0].isupper():
             return False
+        tokens_contenido.append(p)
+        prev_con, consec = None, 0
+
+    if not tokens_contenido or len(tokens_contenido) > 3:
+        return False
 
     cand_slug = slugify(nombre)
-    cand_flat = re.sub(r'[^a-z0-9]', '', nombre.lower())
-
     if (
         PATRON_PLURAL_COLECTIVO_O_ROL.match(cand_slug)
         or PATRON_PLURAL_COLECTIVO_O_ROL.match(nombre.strip())
-        or any(PATRON_PLURAL_COLECTIVO_O_ROL.match(p) for p in palabras)
+        or any(PATRON_PLURAL_COLECTIVO_O_ROL.match(p) for p in tokens_contenido)
         or PATRON_CRIATURA_U_OBJETO_GENERICO.match(cand_slug)
         or PATRON_CRIATURA_U_OBJETO_GENERICO.match(nombre.strip())
     ):
@@ -185,7 +215,7 @@ def purgar_entidades_polucionadas(
         nombre_mostrar = pdata.get("nombre_mostrar", "").strip()
 
         es_polucionado = False
-        if any(w in ignorar for w in pid_words):
+        if any(w in ignorar and not _es_conector_intermedio(pid_words, idx) for idx, w in enumerate(pid_words)):
             es_polucionado = True
 
         if not es_polucionado:
@@ -222,14 +252,7 @@ def purgar_entidades_polucionadas(
 
         alias_limpios = []
         for a in pdata.get("alias", []):
-            a_clean = a.lower().strip()
-            a_words = a_clean.split()
-            a_pol = (
-                any(w in ignorar for w in a_words)
-                or PATRON_PLURAL_COLECTIVO_O_ROL.match(a_clean)
-                or PATRON_CRIATURA_U_OBJETO_GENERICO.match(a_clean)
-            )
-            if not a_pol:
+            if not es_alias_polucionado(a, ignorar):
                 alias_limpios.append(a)
             else:
                 modificado = True

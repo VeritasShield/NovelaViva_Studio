@@ -30,6 +30,7 @@ from core.ia_entidades_rescate import (
     rescatar_entidades_desde_tags_inline,
 )
 from core.ia_purga_entidades import (
+    es_alias_polucionado,
     es_nombre_valido,
     get_falsos_amigos,
     purgar_entidades_polucionadas,
@@ -183,7 +184,7 @@ def procesar_deltas_entidades(
             for raw_a in brutos:
                 cand_a = str(raw_a or "").strip()
                 cand_low, cand_norm = cand_a.lower(), normalizar_slug_entidad(cand_a)
-                if not cand_a or cand_low in falsos or cand_low in exist_low or (cand_norm and cand_norm in exist_norm):
+                if not cand_a or cand_low in falsos or es_alias_polucionado(cand_a, falsos) or cand_low in exist_low or (cand_norm and cand_norm in exist_norm):
                     continue
                 exist_low.add(cand_low)
                 if cand_norm:

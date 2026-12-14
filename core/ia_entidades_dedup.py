@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import unicodedata
 
 from core.ia_identidad_difusa import resolver_identidad_difusa_universal
+from core.ia_purga_entidades import CONECTORES_NOMBRE_INTERMEDIOS
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 
 ARCHIVO_RECHAZADOS = "entidades_rechazadas.json"
@@ -18,8 +19,8 @@ PREFIJOS_APODO = (
     "mayordomo", "brother", "hermano", "sister", "hermana", "lord", "lady", "sir", "tio",
     "tia", "uncle", "aunt", "sr", "sra", "mr", "mrs",
 )
-_ARTICULOS_CONECTORES_NOMBRE = frozenset({
-    "el", "la", "los", "las", "de", "del", "the", "of", "van", "von",
+_ARTICULOS_CONECTORES_NOMBRE = CONECTORES_NOMBRE_INTERMEDIOS | frozenset({
+    "the", "of", "van", "von",
 })
 _TITULOS_GENERICOS_ALIAS = frozenset(PREFIJOS_APODO) | frozenset({
     "capitan", "comandante", "general", "teniente", "sargento", "coronel", "jefe", "jefa",
