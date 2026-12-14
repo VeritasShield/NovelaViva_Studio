@@ -9,6 +9,13 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 - **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.5`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
 
+## Novedades de la versión v2.6.1
+
+- **Conectores españoles intermedios en `es_nombre_valido` ([core/ia_purga_entidades.py](core/ia_purga_entidades.py)):** Soporte SSOT mediante `CONECTORES_NOMBRE_INTERMEDIOS` (`de`, `del`, `el`, `la`, `los`, `las`, `y`) y pares consecutivos permitidos (`de la`, `de las`, `de los`), tope dual de longitud (`1–3` tokens de contenido y máximo `5` tokens totales), guardas estrictas en fronteras (`0` y `-1`), exención intermedia frente a `p[0].isupper()` y `palabras_ignorar_extra`, y limpieza de variable muerta (`cand_flat`).
+- **Helper SSOT `es_alias_polucionado` y paridad memoria/disco ([core/ia_purga_entidades.py](core/ia_purga_entidades.py), [core/ia_entidades_unificadas.py](core/ia_entidades_unificadas.py)):** Filtrado simétrico de alias vacíos, conectores sueltos, cadenas de solo conectores, conectores finales colgantes, stopwords no intermedios y roles/colectivos tanto en `purgar_entidades_polucionadas` como en el bucle de fusión de alias en memoria.
+- **Unificación SSOT con preservación de partículas extranjeras ([core/ia_entidades_dedup.py](core/ia_entidades_dedup.py), [core/ia_entidades_rescate.py](core/ia_entidades_rescate.py)):** Reutilización directa de `CONECTORES_NOMBRE_INTERMEDIOS` conservando el 100 % de las partículas previas (`the`, `of`, `van`, `von`, `al`) y acotación estricta de partículas a posiciones intermedias (`0 < i < len(palabras) - 1`) en el Rescate Nivel A para impedir conectores finales colgantes.
+- **Nueva batería hermética `$0 COP`:** Cobertura determinista de validación de conectores, paridad de alias, anti-colisión Wave B y rescate en [tests/test_v261_spanish_connectors_entity_purge.py](tests/test_v261_spanish_connectors_entity_purge.py).
+
 ## Novedades de la versión v2.6.0
 
 - **Hotfix P0 (`es + web_bridge`):** Soporte monolingüe en [core/validador_doble_check.py](core/validador_doble_check.py) y telemetría de idioma en [core/web_bridge_ingesta.py](core/web_bridge_ingesta.py) para preservar íntegramente el texto adaptado y las etiquetas editoriales en capítulos en español ingeridos vía `🌐 Puente Web`.
@@ -117,4 +124,4 @@ Ejecuta la suite completa en directorios temporales aislados (sin mutar `bibliot
 python -m pytest -q
 ```
 
-La suite completa reúne `511` pruebas automatizadas a `$0 COP` (`450 passed, 61 skipped` en clon limpio sin novelas locales; `0` fallos, `0` warnings). Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
+La suite completa reúne `517` pruebas automatizadas a `$0 COP` (`456 passed, 61 skipped` en clon limpio sin novelas locales; `458 passed, 59 skipped` cuando hay novelas locales opcionales; `0` fallos, `0` warnings). Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
