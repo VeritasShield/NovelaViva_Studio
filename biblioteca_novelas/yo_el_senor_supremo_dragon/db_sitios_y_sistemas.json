@@ -1,0 +1,17 @@
+{
+  "sitios": {
+    "san_soliel": {
+      "nombres_clave": [
+        "san_soliel",
+        "San Soliel"
+      ],
+      "subtitulo_escena": "san_soliel",
+      "titulo_ornamental": "san_soliel",
+      "cita_impacto": "—Objetivo de transformación de especie, criatura mágica del mundo de San Soliel",
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    }
+  },
+  "cajas_especiales": {}
+}

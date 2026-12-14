@@ -1,0 +1,296 @@
+{
+  "lee_hyun": {
+    "nombre_mostrar": "Lee Hyun",
+    "alias": [
+      "Lee Hyun"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🛋️",
+    "css_alias": "lee",
+    "color_texto": "#34d399",
+    "color_fondo": "rgba(16, 185, 129, 0.45)",
+    "color_borde": "rgba(52, 211, 153, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un hombre de unos cuarenta años, introvertido y apático, que disfruta de una vida sencilla y sin grandes aspiraciones, buscando evitar problemas y molestias."
+  },
+  "zhang_san": {
+    "nombre_mostrar": "Zhang San",
+    "alias": [
+      "Zhang San"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🩸",
+    "css_alias": "zhang",
+    "color_texto": "#f87171",
+    "color_fondo": "rgba(153, 27, 27, 0.45)",
+    "color_borde": "rgba(239, 68, 68, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "li_mo": {
+    "nombre_mostrar": "Li Mo",
+    "alias": [
+      "El leñador errante"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🪓",
+    "css_alias": "li",
+    "color_texto": "#FDBA74",
+    "color_fondo": "rgba(217, 119, 6, 0.45)",
+    "color_borde": "rgba(251, 146, 60, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Identidad encubierta de Lee Hyun para pasar desapercibido como un simple leñador errante."
+  },
+  "wang_jin": {
+    "nombre_mostrar": "Wang Jin",
+    "alias": [
+      "Outer Gate steward",
+      "Steward Wang Jin"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👨‍⚖️",
+    "css_alias": "wang",
+    "color_texto": "#f472b6",
+    "color_fondo": "rgba(109, 40, 217, 0.45)",
+    "color_borde": "rgba(168, 85, 247, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un hombre de mediana edad, un tanto indiferente y estricto, encargado de supervisar a los candidatos a discípulos externos y hacer cumplir las reglas de la secta."
+  },
+  "wang_shao": {
+    "nombre_mostrar": "Wang Shao",
+    "alias": [
+      "Brother"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🧑‍🎓",
+    "css_alias": "wang",
+    "color_texto": "#38bdf8",
+    "color_fondo": "rgba(101, 163, 13, 0.45)",
+    "color_borde": "rgba(163, 230, 53, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un joven de dieciséis años, compañero de cuarto de Lee Hyun, curioso y probablemente algo ingenuo, un candidato a discípulo externo."
+  },
+  "edge_art": {
+    "nombre_mostrar": "Edge Art",
+    "alias": [
+      "Edge Art"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🔮",
+    "css_alias": "edge",
+    "color_texto": "#c084fc",
+    "color_fondo": "rgba(88, 28, 135, 0.45)",
+    "color_borde": "rgba(168, 85, 247, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "primordial": {
+    "nombre_mostrar": "Primordial",
+    "alias": [
+      "Primordial"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗡️",
+    "css_alias": "primordial",
+    "color_texto": "#fde68a",
+    "color_fondo": "rgba(180, 83, 9, 0.45)",
+    "color_borde": "rgba(245, 158, 11, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "lu_baishan": {
+    "nombre_mostrar": "Lu Baishan",
+    "alias": [
+      "Lu Baishan",
+      "Baishan"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📜",
+    "css_alias": "lu",
+    "color_texto": "#fed7aa",
+    "color_fondo": "rgba(120, 53, 15, 0.45)",
+    "color_borde": "rgba(217, 119, 6, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "chen_jiuming": {
+    "nombre_mostrar": "Chen Jiuming",
+    "alias": [
+      "Chen Jiuming",
+      "Jiuming"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🏹",
+    "css_alias": "chen",
+    "color_texto": "#a3e635",
+    "color_fondo": "rgba(54, 83, 20, 0.45)",
+    "color_borde": "rgba(101, 163, 13, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "zhao_fan": {
+    "nombre_mostrar": "Zhao Fan",
+    "alias": [
+      "Zhao Fan"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚡",
+    "css_alias": "zhao",
+    "color_texto": "#facc15",
+    "color_fondo": "rgba(113, 63, 18, 0.45)",
+    "color_borde": "rgba(202, 138, 4, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "shovel_sword": {
+    "nombre_mostrar": "Shovel Sword",
+    "alias": [
+      "Shovel Sword",
+      "Sword"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🌙",
+    "css_alias": "shovel",
+    "color_texto": "#cbd5e1",
+    "color_fondo": "rgba(30, 41, 59, 0.55)",
+    "color_borde": "rgba(148, 163, 184, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "pala": {
+    "nombre_mostrar": "Pala",
+    "alias": [
+      "Pala"
+    ],
+    "genero": "O",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🔥",
+    "css_alias": "pala",
+    "color_texto": "#fb923c",
+    "color_fondo": "rgba(154, 52, 18, 0.45)",
+    "color_borde": "rgba(234, 88, 12, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "ley": {
+    "nombre_mostrar": "Ley",
+    "alias": [
+      "Ley"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "❄️",
+    "css_alias": "ley",
+    "color_texto": "#a5f3fc",
+    "color_fondo": "rgba(22, 78, 99, 0.45)",
+    "color_borde": "rgba(6, 182, 212, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "zhang_ping": {
+    "nombre_mostrar": "Zhang Ping",
+    "alias": [
+      "Zhang Ping",
+      "Ping"
+    ],
+    "genero": "O",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "💎",
+    "css_alias": "zhang",
+    "color_texto": "#e879f9",
+    "color_fondo": "rgba(112, 26, 117, 0.45)",
+    "color_borde": "rgba(192, 38, 211, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "zhang_youshan": {
+    "nombre_mostrar": "Zhang Youshan",
+    "alias": [
+      "Zhang Youshan",
+      "Youshan"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🛡️",
+    "css_alias": "zhang",
+    "color_texto": "#93c5fd",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "príncipe_heredero": {
+    "nombre_mostrar": "Príncipe Heredero",
+    "alias": [
+      "Príncipe Heredero",
+      "Heredero"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👑",
+    "css_alias": "príncipe",
+    "color_texto": "#6ee7b7",
+    "color_fondo": "rgba(6, 78, 59, 0.45)",
+    "color_borde": "rgba(16, 185, 129, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "zheng_yuanbo": {
+    "nombre_mostrar": "Zheng Yuanbo",
+    "alias": [
+      "Zheng Yuanbo",
+      "Yuanbo"
+    ],
+    "genero": "O",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚕️",
+    "css_alias": "zheng",
+    "color_texto": "#5eead4",
+    "color_fondo": "rgba(19, 78, 74, 0.45)",
+    "color_borde": "rgba(45, 212, 191, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "guo_tianxiong": {
+    "nombre_mostrar": "Guo Tianxiong",
+    "alias": [
+      "Guo Tianxiong",
+      "Tianxiong"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗝️",
+    "css_alias": "guo",
+    "color_texto": "hsl(177, 85%, 75%)",
+    "color_fondo": "hsla(177, 70%, 15%, 0.45)",
+    "color_borde": "hsla(177, 80%, 45%, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "el_cultivador": {
+    "nombre_mostrar": "El Cultivador",
+    "alias": [
+      "Cultivador"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🧘",
+    "css_alias": "el",
+    "color_texto": "hsl(315, 85%, 75%)",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un practicante de artes marciales y cultivo espiritual que enfrenta un momento decisivo."
+  }
+}

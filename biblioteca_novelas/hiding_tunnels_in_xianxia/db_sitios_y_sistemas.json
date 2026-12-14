@@ -1,0 +1,170 @@
+{
+  "sitios": {
+    "habitacion_misteriosa": {
+      "nombres_clave": [
+        "Dormitorio Desconocido",
+        "El Cuarto con Techo de Madera"
+      ],
+      "subtitulo_escena": "Habitación Misteriosa",
+      "titulo_ornamental": "Habitación Misteriosa",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "bosque_blanco": {
+      "nombres_clave": [
+        "Bosque Blanco",
+        "Bosque"
+      ],
+      "subtitulo_escena": "Bosque Blanco",
+      "titulo_ornamental": "Bosque Blanco",
+      "cita_impacto": "Esta era la Aldea del Bosque Blanco, un pequeño asentamiento en la parte occidental del Gran Reino Yan",
+      "svg_predeterminado": "bosque_oscuro",
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "white_wood_village": {
+      "nombres_clave": [
+        "Aldea de la Madera Blanca"
+      ],
+      "subtitulo_escena": "White Wood Village",
+      "titulo_ornamental": "White Wood Village",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "la_cabana_de_lee_hyun": {
+      "nombres_clave": [
+        "Su hogar de veinte años",
+        "El refugio del leñador"
+      ],
+      "subtitulo_escena": "La Cabaña de Lee Hyun",
+      "titulo_ornamental": "La Cabaña de Lee Hyun",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "mountain_gate": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Mountain Gate",
+      "titulo_ornamental": "Mountain Gate",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "menial_labor_compound": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Menial Labor Compound",
+      "titulo_ornamental": "Menial Labor Compound",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "qinghe_peak": {
+      "nombres_clave": [
+        "Main Peak"
+      ],
+      "subtitulo_escena": "Qinghe Peak",
+      "titulo_ornamental": "Qinghe Peak",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "medicinal_field_peak": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Medicinal Field Peak",
+      "titulo_ornamental": "Medicinal Field Peak",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "alchemy_furnace_peak": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Alchemy Furnace Peak",
+      "titulo_ornamental": "Alchemy Furnace Peak",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "scripture_pavilion": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Scripture Pavilion",
+      "titulo_ornamental": "Scripture Pavilion",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "outer_gate_residences": {
+      "nombres_clave": [],
+      "subtitulo_escena": "Outer Gate Residences",
+      "titulo_ornamental": "Outer Gate Residences",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "mountain_stream": {
+      "nombres_clave": [
+        "the stream"
+      ],
+      "subtitulo_escena": "Mountain Stream",
+      "titulo_ornamental": "Mountain Stream",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "the_valley": {
+      "nombres_clave": [],
+      "subtitulo_escena": "The Valley",
+      "titulo_ornamental": "The Valley",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "academia_entrenamiento_marcial": {
+      "nombres_clave": [
+        "Academia de Entrenamiento Marcial",
+        "Academia"
+      ],
+      "subtitulo_escena": "Academia de Entrenamiento Marcial",
+      "titulo_ornamental": "Sello Arcano",
+      "cita_impacto": "—Nos dirigimos en este momento hacia el Gran Campo de Maniobras de la Academia de Entrenamiento Marcial",
+      "svg_predeterminado": "sello_magico",
+      "color_atmosfera": "#134e4a",
+      "clase_extra": ""
+    }
+  },
+  "cajas_especiales": {
+    "status_window": {
+      "palabras_gatillo": [
+        "Status window",
+        "status window"
+      ],
+      "clase_css": "system-box",
+      "icono": "⚙️",
+      "titulo_caja": "Notificación del Sistema:",
+      "fuente": "JetBrains Mono"
+    },
+    "ventana_estado": {
+      "palabras_gatillo": [
+        "Ventana de estado",
+        "ventana de estado"
+      ],
+      "clase_css": "system-box",
+      "icono": "⚙️",
+      "titulo_caja": "Notificación del Sistema:",
+      "fuente": "JetBrains Mono"
+    }
+  }
+}

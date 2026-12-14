@@ -1,0 +1,233 @@
+{
+  "sitios": {
+    "callejon_ensangrentado": {
+      "nombres_clave": [
+        "pelea en un callejón",
+        "salido del callejón",
+        "fuera del callejón",
+        "salir del callejón"
+      ],
+      "subtitulo_escena": "El Callejón Ensangrentado",
+      "titulo_ornamental": "Ecos de la Cacería",
+      "cita_impacto": "La sangre evaporándose en una voluta de vapor acre.",
+      "svg_predeterminado": "caceria_sangre",
+      "color_atmosfera": "#881337",
+      "clase_extra": "v-sangre"
+    },
+    "refugio_tormenta": {
+      "nombres_clave": [
+        "librería",
+        "puerta de madera de la librería",
+        "humilde librería"
+      ],
+      "subtitulo_escena": "El Refugio en la Tormenta",
+      "titulo_ornamental": "La Taza del Destino",
+      "cita_impacto": "Un libro y una taza de té caliente para calentar el alma.",
+      "svg_predeterminado": "taza_destino",
+      "color_atmosfera": "#d97706",
+      "clase_extra": ""
+    },
+    "torre_del_rito_secreto": {
+      "nombres_clave": [
+        "torre del rito secreto",
+        "rito secreto"
+      ],
+      "subtitulo_escena": "La Torre del Rito Secreto",
+      "titulo_ornamental": "Sabiduría Oculta",
+      "cita_impacto": "Misterios insondables acechan en las sombras.",
+      "svg_predeterminado": "ojo_abisal",
+      "color_atmosfera": "#312e81",
+      "clase_extra": ""
+    },
+    "23rd_avenue": {
+      "nombres_clave": [
+        "Avenida 23"
+      ],
+      "subtitulo_escena": "23rd Avenue",
+      "titulo_ornamental": "23rd Avenue",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "camara_de_comercio_de_ash": {
+      "nombres_clave": [
+        "Cámara de Ash"
+      ],
+      "subtitulo_escena": "Cámara de Comercio de Ash",
+      "titulo_ornamental": "Cámara de Comercio de Ash",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "white_wolves": {
+      "nombres_clave": [
+        "White Wolves Hunter Organization"
+      ],
+      "subtitulo_escena": "White Wolves",
+      "titulo_ornamental": "White Wolves",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "tienda_vecina": {
+      "nombres_clave": [
+        "tienda contigua"
+      ],
+      "subtitulo_escena": "Tienda Vecina",
+      "titulo_ornamental": "Tienda Vecina",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "rolle_resource_development_company": {
+      "nombres_clave": [
+        "Rolle Resource",
+        "Company"
+      ],
+      "subtitulo_escena": "Rolle Resource Development Company",
+      "titulo_ornamental": "Rolle Resource Development Company",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "tierras_altas_del_norte": {
+      "nombres_clave": [
+        "Tierras Altas"
+      ],
+      "subtitulo_escena": "Tierras Altas del Norte",
+      "titulo_ornamental": "Tierras Altas del Norte",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "sotano": {
+      "nombres_clave": [
+        "sótano",
+        "basement"
+      ],
+      "subtitulo_escena": "Sótano de la Librería",
+      "titulo_ornamental": "Sótano de la Librería",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "lampada_de_escritorio": {
+      "nombres_clave": [],
+      "subtitulo_escena": "LÁMPARA CÁLIDA",
+      "titulo_ornamental": "LÁMPARA CÁLIDA",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "estanteria_de_alquiler": {
+      "nombres_clave": [
+        "estante de libros"
+      ],
+      "subtitulo_escena": "ESTANTERÍA DE ALQUILER",
+      "titulo_ornamental": "ESTANTERÍA DE ALQUILER",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "magic_ovum_mirror": {
+      "nombres_clave": [
+        "El Espejo Huevo Mágico"
+      ],
+      "subtitulo_escena": "MAGIC OVUM MIRROR",
+      "titulo_ornamental": "MAGIC OVUM MIRROR",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "reino_de_los_suenos": {
+      "nombres_clave": [
+        "El otro lado"
+      ],
+      "subtitulo_escena": "REINO DE LOS SUEÑOS",
+      "titulo_ornamental": "REINO DE LOS SUEÑOS",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "torre_ritos_secretos": {
+      "nombres_clave": [
+        "Torre de Ritos Secretos",
+        "Torre"
+      ],
+      "subtitulo_escena": "Torre de Ritos Secretos",
+      "titulo_ornamental": "Sello Arcano",
+      "cita_impacto": "Si esperar sin hacer nada pudiera resolver los problemas, entonces, ¿cuál era el punto de tener la Torre de Ritos Secretos o a...",
+      "svg_predeterminado": "sello_magico",
+      "color_atmosfera": "#134e4a",
+      "clase_extra": ""
+    },
+    "stone_gargoyle": {
+      "nombres_clave": [
+        "gárgola"
+      ],
+      "subtitulo_escena": "Gárgola de Piedra",
+      "titulo_ornamental": "Gárgola de Piedra",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "northern_highlands": {
+      "nombres_clave": [
+        "Tierras Altas del Norte"
+      ],
+      "subtitulo_escena": "Northern Highlands",
+      "titulo_ornamental": "Northern Highlands",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "norzin": {
+      "nombres_clave": [
+        "La Ciudad de Norzin"
+      ],
+      "subtitulo_escena": "Norzin",
+      "titulo_ornamental": "Norzin",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    }
+  },
+  "cajas_especiales": {
+    "meteorological_centre": {
+      "palabras_gatillo": [
+        "Meteorological Centre",
+        "meteorological centre"
+      ],
+      "clase_css": "special-box",
+      "icono": "📺",
+      "titulo_caja": "Alerta Amarilla Emitida:",
+      "fuente": "JetBrains Mono",
+      "badge_personaje": "centro_meteorologico"
+    },
+    "centro_meteorológico": {
+      "palabras_gatillo": [
+        "Centro Meteorológico",
+        "centro meteorológico"
+      ],
+      "clase_css": "special-box",
+      "icono": "📺",
+      "titulo_caja": "Alerta Amarilla Emitida:",
+      "fuente": "JetBrains Mono",
+      "badge_personaje": "centro_meteorologico"
+    }
+  }
+}

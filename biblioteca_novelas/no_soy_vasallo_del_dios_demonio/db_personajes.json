@@ -1,0 +1,343 @@
+{
+  "lin_jie": {
+    "nombre_mostrar": "Lin Jie",
+    "alias": [
+      "Lin Jie"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "☕",
+    "css_alias": "lin",
+    "color_texto": "#fde68a",
+    "color_fondo": "rgba(180, 83, 9, 0.45)",
+    "color_borde": "rgba(245, 158, 11, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "ji_zhixiu": {
+    "nombre_mostrar": "Ji Zhixiu",
+    "alias": [
+      "Ji Zhixiu",
+      "Zhixiu"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🩸",
+    "css_alias": "ji",
+    "color_texto": "#f87171",
+    "color_fondo": "rgba(153, 27, 27, 0.45)",
+    "color_borde": "rgba(239, 68, 68, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "centro_meteorologico": {
+    "nombre_mostrar": "Centro Meteorológico",
+    "alias": [
+      "Centro Meteorológico",
+      "El Centro"
+    ],
+    "genero": "O",
+    "emoji": "📺",
+    "css_alias": "tv",
+    "color_texto": "#38bdf8",
+    "color_fondo": "rgba(12, 74, 110, 0.6)",
+    "color_borde": "rgba(56, 189, 248, 0.4)",
+    "fuente_especial": "JetBrains Mono",
+    "personalidad": "Emisor del sistema o notificación para meteorological_centre"
+  },
+  "frank_wilde": {
+    "nombre_mostrar": "Frank Wilde",
+    "alias": [
+      "Old Wil",
+      "A Destructive-rank black magician",
+      "Maestro Wil",
+      "Teacher Wil",
+      "Viejo Wil",
+      "Elder Wil",
+      "Wil"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🐍",
+    "css_alias": "frank",
+    "color_texto": "#3dd648",
+    "color_fondo": "rgba(127, 29, 29, 0.45)",
+    "color_borde": "rgba(248, 113, 113, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un poderoso mago negro de rango Destructivo, temido por su pasado violento y su respetuosa relación con el librero."
+  },
+  "joseph": {
+    "nombre_mostrar": "Joseph",
+    "alias": [
+      "Chief",
+      "Teacher"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🛡️",
+    "css_alias": "joseph",
+    "color_texto": "#fdba74",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Veterano jefe de caballeros con brazo mecánico, mal genio y gran determinación."
+  },
+  "claude": {
+    "nombre_mostrar": "Claude",
+    "alias": [
+      "Disciple",
+      "Teacher's Disciple",
+      "Youngster",
+      "aprendiz"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🧑‍🦱",
+    "css_alias": "claude",
+    "color_texto": "#f472b6",
+    "color_fondo": "rgba(157, 23, 77, 0.45)",
+    "color_borde": "rgba(244, 114, 182, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Joven asistente disciplinado y respetuoso que intenta mantener la compostura de su maestro."
+  },
+  "kaiyi": {
+    "nombre_mostrar": "Kaiyi",
+    "alias": [
+      "Black Rose"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🌹",
+    "css_alias": "kaiyi",
+    "color_texto": "#a5f3fc",
+    "color_fondo": "rgba(157, 23, 77, 0.45)",
+    "color_borde": "rgba(244, 114, 182, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Subordinada leal de Ji Zhixiu, conocida como Rosa Negra y experta asesina."
+  },
+  "marcus": {
+    "nombre_mostrar": "Marcus",
+    "alias": [
+      "Subordinado fiel"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🧭",
+    "css_alias": "marcus",
+    "color_texto": "#e879f9",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Subordinado leal de Ji Zhixiu y seguidor de su padre."
+  },
+  "ruen": {
+    "nombre_mostrar": "Ruen",
+    "alias": [
+      "Rat",
+      "Rat Ruen",
+      "Ruen",
+      "Ruen el difunto",
+      "«Rata» Ruen"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🐀",
+    "css_alias": "ruen",
+    "color_texto": "#6ee7b7",
+    "color_fondo": "rgba(51, 65, 85, 0.45)",
+    "color_borde": "rgba(148, 163, 184, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Exsubordinado de Heris que se rindió y unió recientemente a Ji Zhixiu."
+  },
+  "heris": {
+    "nombre_mostrar": "Heris",
+    "alias": [
+      "El bellaco",
+      "El fugitivo",
+      "El maníaco",
+      "El sinvergüenza",
+      "Líder de los White Wolves",
+      "Primer Líder de los White Wolves",
+      "Primer líder",
+      "líder de los lobos blancos",
+      "primer líder",
+      "tercer líder kaji"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚖️",
+    "css_alias": "heris",
+    "color_texto": "#5eead4",
+    "color_fondo": "rgba(127, 29, 29, 0.45)",
+    "color_borde": "rgba(248, 113, 113, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Primer líder de los Lobos Blancos corrompido y desatado en una masacre."
+  },
+  "kaji": {
+    "nombre_mostrar": "Kaji",
+    "alias": [
+      "Tercer Líder",
+      "tercer líder"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📉",
+    "css_alias": "kaji",
+    "color_texto": "#fb923c",
+    "color_fondo": "rgba(154, 52, 18, 0.45)",
+    "color_borde": "rgba(251, 146, 60, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Tercer líder de los Lobos Blancos aliado con Heris."
+  },
+  "jack": {
+    "nombre_mostrar": "Jack",
+    "alias": [
+      "Jack"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🦅",
+    "css_alias": "jack",
+    "color_texto": "#94a3b8",
+    "color_fondo": "rgba(30, 41, 59, 0.6)",
+    "color_borde": "rgba(148, 163, 184, 0.45)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personaje detectado en contexto narrativo"
+  },
+  "entidad_misteriosa": {
+    "nombre_mostrar": "Entidad Misteriosa",
+    "alias": [],
+    "genero": "O",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👁️",
+    "css_alias": "entidad",
+    "color_texto": "#fed7aa",
+    "color_fondo": "rgba(126, 34, 206, 0.45)",
+    "color_borde": "rgba(192, 132, 252, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Una presencia o ser desconocido con el poder de manipular destinos y mundos desde las sombras."
+  },
+  "haywood": {
+    "nombre_mostrar": "Haywood",
+    "alias": [
+      "Haywood",
+      "Sello de Haywood"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📜",
+    "css_alias": "haywood",
+    "color_texto": "#a3e635",
+    "color_fondo": "rgba(153, 27, 27, 0.45)",
+    "color_borde": "rgba(248, 113, 113, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Antiguo dueño de un sigilo protector ya disipado."
+  },
+  "caballero_radiante": {
+    "nombre_mostrar": "Caballero Radiante",
+    "alias": [
+      "Radiante"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🔮",
+    "css_alias": "radiante",
+    "color_texto": "#c084fc",
+    "color_fondo": "rgba(88, 28, 135, 0.45)",
+    "color_borde": "rgba(168, 85, 247, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Entidad honorífica detectada en narrativa"
+  },
+  "ji_bonong": {
+    "nombre_mostrar": "Ji Bonong",
+    "alias": [
+      "Bonong"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "💼",
+    "css_alias": "ji",
+    "color_texto": "#93c5fd",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Magnate influyente y poderoso de Norzin, líder de la compañía Rolle Resource."
+  },
+  "justicia": {
+    "nombre_mostrar": "Caballero Justicia",
+    "alias": [
+      "Justicia",
+      "el viejo caballero"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚡",
+    "css_alias": "justicia",
+    "color_texto": "#cbd5e1",
+    "color_fondo": "rgba(71, 85, 105, 0.45)",
+    "color_borde": "rgba(148, 163, 184, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Un caballero legendario con apariencia tosca y ruda, pero que esconde un espíritu sensible y una lealtad profunda."
+  },
+  "anonimo": {
+    "nombre_mostrar": "Anónimo",
+    "alias": [
+      "Agresor"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗝️",
+    "css_alias": "anonimo",
+    "color_texto": "#ef4444",
+    "color_fondo": "rgba(239, 68, 68, 0.2)",
+    "color_borde": "rgba(239, 68, 68, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Antagonista menor o sicario que intenta emboscar a Ji Zhixiu."
+  },
+  "candela": {
+    "nombre_mostrar": "Candela (Espada Demonio)",
+    "alias": [
+      "Espada Demonio"
+    ],
+    "genero": "O",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗡️",
+    "css_alias": "candela",
+    "color_texto": "#fca5a5",
+    "color_fondo": "rgba(153, 27, 27, 0.45)",
+    "color_borde": "rgba(239, 68, 68, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Arma antigua maldita que induce locura en sus portadores."
+  },
+  "black_rose": {
+    "nombre_mostrar": "Kaiyi (Black Rose)",
+    "alias": [
+      "Black Rose",
+      "Rosa Negra"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🪞",
+    "css_alias": "black",
+    "color_texto": "hsl(335, 85%, 75%)",
+    "color_fondo": "rgba(157, 23, 77, 0.45)",
+    "color_borde": "rgba(236, 72, 153, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Asesina a sangre fría con apariencia de adolescente a la moda, experta cazadora."
+  },
+  "qili": {
+    "nombre_mostrar": "Qili",
+    "alias": [
+      "la pequeña dama de piel oscura"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "❄️",
+    "css_alias": "qili",
+    "color_texto": "hsl(7, 85%, 75%)",
+    "color_fondo": "rgba(157, 23, 77, 0.45)",
+    "color_borde": "rgba(244, 114, 182, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Primera clienta de la librería, de cabello blanco y piel oscura, quien ayudó a registrar el local y auspició económicamente a Lin Jie."
+  }
+}

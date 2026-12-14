@@ -1,0 +1,18 @@
+{
+  "louie": {
+    "nombre_mostrar": "Louie",
+    "alias": [
+      "Louie",
+      "Lagarto Jesucristo"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "☕",
+    "css_alias": "louie",
+    "color_texto": "#fde68a",
+    "color_fondo": "rgba(180, 83, 9, 0.45)",
+    "color_borde": "rgba(245, 158, 11, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Protagonista reencarnado en lagarto"
+  }
+}
