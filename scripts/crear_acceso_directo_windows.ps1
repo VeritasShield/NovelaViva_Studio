@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Crea o actualiza el acceso directo "NovelaViva Studio.lnk" en el Escritorio de Windows.
 Apunta al Panel de Control GUI (scripts/lanzar_studio_windows.py) usando el entorno virtual local .venv.
