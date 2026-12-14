@@ -50,6 +50,71 @@ def _obtener_regex_verbos_habla_ssot() -> re.Pattern:
     return re.compile(rf"\b(?:{'|'.join(partes)})\b", re.IGNORECASE)
 
 
+_RE_SPLIT_P_TRAS_RAYA = re.compile(r'—\.\s*(?=⟦P:)')
+_RE_SPLIT_ACOT_CONT = re.compile(r'—\.[ \t]+(?=(?:⟦H:|[“"«¿¡]|[A-ZÁÉÍÓÚ][^—\n]+—))')
+_RE_TAG_H_CUALQUIERA = re.compile(r'⟦H:[^⟧]+⟧')
+_RE_TURNOS_SIN_PUNTOS = re.compile(
+    r'([.!?]|</em>|(?<=\S)(?<!\*)\*(?!\*))[ \t]*(?:</em>|(?<=\S)(?<!\*)\*(?!\*)|<em>)?[ \t]*'
+    r'(—(?!\s*[^—\n]+—)(?:\.\.\.|[A-ZÁÉÍÓÚ¡¿«"\']))'
+)
+_RE_TURNOS_CON_PUNTOS = re.compile(
+    r'([.!?:]|</em>|(?<=\S)(?<!\*)\*(?!\*))[ \t]*(?:</em>|(?<=\S)(?<!\*)\*(?!\*)|<em>)?[ \t]*'
+    r'(—(?!\s*[^—\n]+—)(?:\.\.\.|[A-ZÁÉÍÓÚ¡¿«"\']))'
+)
+
+
+def dividir_acotacion_con_propagacion_h(texto: str) -> str:
+    """Divide incisos cerrados con `—.` propagando `⟦H:id⟧` sin anteponer raya antes de tags `⟦H:...⟧`."""
+    if not texto or "—." not in texto:
+        return texto or ""
+    out = _RE_SPLIT_P_TRAS_RAYA.sub('.\n\n', texto)
+    lineas_res: List[str] = []
+    for linea in out.splitlines():
+        if "—." not in linea:
+            lineas_res.append(linea)
+            continue
+
+        def _reemp_acot(m: re.Match) -> str:
+            resto = linea[m.end():]
+            if resto.startswith("⟦H:"):
+                return ".\n\n"
+            tags_prev = _RE_TAG_H_CUALQUIERA.findall(linea[:m.start()])
+            tag_h = tags_prev[-1] if tags_prev else ""
+            if resto.startswith("—"):
+                return f".\n\n{tag_h} " if tag_h else ".\n\n"
+            return f".\n\n{tag_h} —" if tag_h else ".\n\n—"
+
+        lineas_res.append(_RE_SPLIT_ACOT_CONT.sub(_reemp_acot, linea))
+    resultado = "\n".join(lineas_res)
+    if out.endswith("\n") and not resultado.endswith("\n"):
+        resultado += "\n"
+    return resultado
+
+
+def dividir_turnos_raya_preservando_h(texto: str, incluir_dos_puntos: bool = False) -> str:
+    """Separa turnos `—` tras puntuación terminal propagando `⟦H:id⟧` del fragmento previo si falta."""
+    if not texto or "—" not in texto:
+        return texto or ""
+    patron = _RE_TURNOS_CON_PUNTOS if incluir_dos_puntos else _RE_TURNOS_SIN_PUNTOS
+    lineas_res: List[str] = []
+    for linea in texto.splitlines():
+        if "—" not in linea:
+            lineas_res.append(linea)
+            continue
+
+        def _reemp_turno(m: re.Match) -> str:
+            tags_prev = _RE_TAG_H_CUALQUIERA.findall(linea[:m.start()])
+            tag_h = tags_prev[-1] if tags_prev else ""
+            pref = f"{tag_h} " if tag_h else ""
+            return f"{m.group(1)}\n\n{pref}{m.group(2)}"
+
+        lineas_res.append(patron.sub(_reemp_turno, linea))
+    resultado = "\n".join(lineas_res)
+    if texto.endswith("\n") and not resultado.endswith("\n"):
+        resultado += "\n"
+    return resultado
+
+
 def convertir_comillas_a_rayas(texto: str) -> str:
     """Conversor universal de comillas inglesas a rayas de diálogo en español (Engine A)."""
     if not texto:
@@ -84,8 +149,7 @@ def convertir_comillas_a_rayas(texto: str) -> str:
     )
 
     # Desacoplar acotación narrativa terminada en raya-punto pegada a pensamiento o nuevo turno de diálogo
-    texto = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto)
-    texto = re.sub(r'—\.[ \t]+(?=⟦H:|[“"«¿¡]|[A-ZÁÉÍÓÚ][^—\n]+—)', '.\n\n—', texto)
+    texto = dividir_acotacion_con_propagacion_h(texto)
 
     lineas = texto.splitlines()
     lineas_convertidas: List[str] = []

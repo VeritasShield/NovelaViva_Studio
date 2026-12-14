@@ -169,10 +169,10 @@ def limpiar_ruido_scraper(texto: str) -> str:
     limpio = re.sub(r'(?<=\s)[”"]\s+([A-ZÁÉÍÓÚ])', r'“\1', limpio)
     limpio = re.sub(r'[ \t]+([,\.!?:;])', r'\1', limpio)
 
-    # 4.5. Separar em-dashes dobles tras puntuación terminal
-    limpio = re.sub(r'(?<=[.!?])\s*——\s*', '\n\n——\n\n', limpio)
-    limpio = re.sub(r'(\b\w+)\s*——\s*([“"«\'‘][^”"»\'’\n]+[”"»\'’])', r'\1: \2', limpio)
-    limpio = re.sub(r'(?<=[^\s.!?])\s*——\s*(?=[a-zA-Z0-9«“"\'‘])', ' — ', limpio)
+    # 4.5. Separar em-dashes dobles tras puntuación terminal sin colapsar saltos de línea ni cierres HTML
+    limpio = re.sub(r'(?<=[.!?])[ \t]*——[ \t]*', '\n\n——\n\n', limpio)
+    limpio = re.sub(r'(\b\w+)[ \t]*——[ \t]*([“"«\'‘][^”"»\'’\n]+[”"»\'’])', r'\1: \2', limpio)
+    limpio = re.sub(r'(?<=[^\s.!?>])[ \t]*——[ \t]*(?=[a-zA-Z0-9«“"\'‘])', ' — ', limpio)
 
     # 4.6. Normalización multi-novela
     limpio = re.sub(

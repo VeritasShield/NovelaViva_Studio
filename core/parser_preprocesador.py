@@ -30,6 +30,10 @@ from core.parser_modelos import (
     PATRON_PROPUESTA_FX,
 )
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
+from core.sanitizador_comillas import (
+    dividir_acotacion_con_propagacion_h,
+    dividir_turnos_raya_preservando_h,
+)
 from core.sanitizador_literario import SanitizadorLiterario
 from core.sanitizador_svg import procesar_vinetas_svg_en_texto
 
@@ -222,8 +226,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
         texto_segmentado,
         flags=re.MULTILINE | re.IGNORECASE,
     )
-    texto_segmentado = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto_segmentado)
-    texto_segmentado = re.sub(r'—\.\s*(?=⟦H:|[“"«])', r'.\n\n—', texto_segmentado)
+    texto_segmentado = dividir_acotacion_con_propagacion_h(texto_segmentado)
 
     prop_fx = prop_ent = prop_err = 0
     for idx_pat, (pat, reg_fn) in enumerate(((PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx), (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad))):
@@ -262,11 +265,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     ctx.mapa_ilustraciones_slots = {s["id"]: s for s in slots_ilus}
     patron_ep = re.compile(r'(^|[\n.!?])\s*(⟦E:(?:Revelacion|Sangre|Locura)⟧[\s\S]*?⟦/E⟧)\s*\.?\s*(?=[.!?\n]|$)', re.IGNORECASE)
     texto_segmentado = patron_ep.sub(r'\1\n\n\2\n\n', texto_segmentado)
-    texto_segmentado = re.sub(
-        r'([.!?]|</em>|(?<=\S)(?<!\*)\*(?!\*))\s*(?:</em>|(?<=\S)(?<!\*)\*(?!\*)|<em>)?\s*(—(?!\s*[^—\n]+—)(?:\.\.\.|[A-ZÁÉÍÓÚ¡¿«"\']))',
-        r'\1\n\n\2',
-        texto_segmentado,
-    )
+    texto_segmentado = dividir_turnos_raya_preservando_h(texto_segmentado, incluir_dos_puntos=False)
     salida = SanitizadorLiterario.desempaquetar_dialogos_multiples(texto_segmentado)
     if aud_on:
         audit.registrar_etapa(

@@ -215,6 +215,7 @@ class ParserTexto:
 
             nuevo_idx = self.bloques.intentar_procesar_bloque(linea, idx, lineas, elementos, estado)
             if nuevo_idx is not None:
+                total_lineas = len(lineas)
                 idx = nuevo_idx
                 continue
 

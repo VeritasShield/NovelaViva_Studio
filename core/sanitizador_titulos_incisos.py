@@ -5,6 +5,8 @@ core/sanitizador_titulos_incisos.py - Desacoplamiento de títulos, incisos y di�
 import re
 from typing import Dict, List
 
+from core.sanitizador_comillas import dividir_acotacion_con_propagacion_h
+
 TITULOS_COMUNES: Dict[str, str] = {
     "welcome": "Bienvenido",
     "prologue": "Prólogo",
@@ -29,8 +31,7 @@ def separar_onomatopeya_o_dialogo_de_titulo(texto: str) -> str:
     )
 
     # Desacoplar acotación narrativa terminada en raya-punto pegada a pensamiento o nuevo turno de diálogo
-    texto = re.sub(r'—\.\s*(?=⟦P:)', '.\n\n', texto)
-    texto = re.sub(r'—\.\s*(?=⟦H:|[“"«])', '.\n\n—', texto)
+    texto = dividir_acotacion_con_propagacion_h(texto)
 
     lineas = texto.splitlines()
     nuevas_lineas: List[str] = []

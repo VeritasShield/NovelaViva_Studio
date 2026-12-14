@@ -103,15 +103,25 @@ class ProcesadorBloquesEstructurales:
                 profundidad += len(re_open.findall(siguiente)) - len(re_close.findall(siguiente))
                 curr += 1
             html_completo = "\n".join(bloque_html_lineas)
+            raw_bloque = html_completo
 
-            m_acot_colosal = re.search(r'</(?:div|figure)>\s*—([^<\n]+)$', html_completo)
-            if m_acot_colosal:
-                texto_acot_colosal = m_acot_colosal.group(1).strip()
-                html_completo = re.sub(r'(</(?:div|figure)>)\s*—[^<\n]+$', r'\1', html_completo)
-                menciones_acot = self.ctx.dialogo_nlp.buscar_menciones_personajes(texto_acot_colosal)
-                if menciones_acot:
-                    self.ctx.dialogo_nlp.ultimo_hablante = menciones_acot[0][3]
-                    self.ctx.pov_actual_id = menciones_acot[0][3]
+            if profundidad == 0:
+                cierres_bloque = list(re_close.finditer(html_completo))
+                if cierres_bloque:
+                    ultimo_cierre = cierres_bloque[-1]
+                    cola_bloque = html_completo[ultimo_cierre.end():].strip()
+                    if cola_bloque:
+                        html_completo = html_completo[:ultimo_cierre.end()].rstrip()
+                        raw_bloque = html_completo
+                        if "fx-impacto" in html_completo and re.match(r'^—[^<\n]+$', cola_bloque):
+                            texto_acot_colosal = cola_bloque.lstrip("—").strip()
+                            menciones_acot = self.ctx.dialogo_nlp.buscar_menciones_personajes(texto_acot_colosal)
+                            if menciones_acot:
+                                self.ctx.dialogo_nlp.ultimo_hablante = menciones_acot[0][3]
+                                self.ctx.pov_actual_id = menciones_acot[0][3]
+                        else:
+                            lineas.insert(curr, cola_bloque)
+                            total_lineas = len(lineas)
 
             if linea.startswith("<figure") and "<figcaption>" not in html_completo and "vineta-solo-imagen" not in html_completo:
                 sig_post_fig = next((lineas[k].strip() for k in range(curr, total_lineas) if lineas[k].strip()), "")
@@ -175,7 +185,7 @@ class ProcesadorBloquesEstructurales:
                 html_completo,
                 tema_novela=getattr(self.ctx, "tema_cajas", "default"),
             )
-            elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw="\n".join(bloque_html_lineas), contenido_html=html_completo))
+            elementos.append(ElementoTexto(tipo="html_bloque", contenido_raw=raw_bloque, contenido_html=html_completo))
             return curr
 
         # 1.5. Bloques de clímax emocional con marcadores IA

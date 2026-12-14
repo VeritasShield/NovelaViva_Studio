@@ -257,20 +257,34 @@ class GestorDialogoNLP:
 
                 tiene_cierre = bool(re.search(r'—\.?$', match.group(0).rstrip()))
                 narracion_extra: Optional[str] = None
+                habla_continuacion: Optional[str] = None
                 if not tiene_cierre and '. ' in texto_candidato:
                     partes_punto = texto_candidato.split('. ', 1)
                     candidato_acotacion = partes_punto[0].strip() + '.'
                     candidato_narracion = partes_punto[1].strip()
-                    if self.es_texto_acotacion(candidato_acotacion) and (len(candidato_narracion.split()) > 7 or candidato_narracion.endswith(':')):
-                        texto_candidato = candidato_acotacion
-                        narracion_extra = candidato_narracion
+                    if self.es_texto_acotacion(candidato_acotacion):
+                        es_habla_cont = (
+                            candidato_narracion.startswith(("¿", "¡", "«", "“", '"', "—"))
+                            or candidato_narracion.endswith(("?", "!"))
+                        )
+                        if es_habla_cont:
+                            texto_candidato = candidato_acotacion
+                            habla_continuacion = f" {candidato_narracion}"
+                        elif len(candidato_narracion.split()) > 7 or candidato_narracion.endswith(':'):
+                            texto_candidato = candidato_acotacion
+                            narracion_extra = candidato_narracion
 
                 tokens.append(TokenDialogo(
                     tipo='ACOTACION',
                     contenido=texto_candidato,
                     guion_cierre=tiene_cierre
                 ))
-                if narracion_extra:
+                if habla_continuacion:
+                    tokens.append(TokenDialogo(
+                        tipo='HABLA',
+                        contenido=habla_continuacion
+                    ))
+                elif narracion_extra:
                     tokens.append(TokenDialogo(
                         tipo='NARRACION_CONTINUA',
                         contenido=narracion_extra

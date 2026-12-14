@@ -7,6 +7,7 @@ from typing import List
 
 from core.sanitizador_comillas import (
     convertir_comillas_a_rayas,
+    dividir_turnos_raya_preservando_h,
     procesar_comillas_multiparrafos,
 )
 from core.sanitizador_ocr_scraper import limpiar_ruido_scraper
@@ -295,11 +296,7 @@ def segmentar_bloques_narrativos(texto: str) -> str:
         r'\1\2—. \3',
         texto_limpio
     )
-    texto_limpio = re.sub(
-        r'([.!?:]|</em>|(?<=\S)(?<!\*)\*(?!\*))\s*(?:</em>|(?<=\S)(?<!\*)\*(?!\*)|<em>)?\s*(—(?!\s*[^—\n]+—)(?:\.\.\.|[A-ZÁÉÍÓÚ¡¿«"\']))',
-        r'\1\n\n\2',
-        texto_limpio
-    )
+    texto_limpio = dividir_turnos_raya_preservando_h(texto_limpio, incluir_dos_puntos=True)
     texto_limpio = re.sub(
         r'(</em>)\s+((?:Por\s+otro\s+lado|Mientras\s+tanto|En\s+cambio|Por\s+su\s+parte),\s+[A-ZÁÉÍÓÚ])',
         r'\1\n\n\2',
