@@ -195,6 +195,8 @@ input[type="text"], input[type="password"], input[type="number"], input[type="ur
   width: 100%;
 }
 
+.input-mono { font-family: var(--font-mono); font-size: 0.82rem; }
+
 select, .select-custom {
   appearance: none;
   -webkit-appearance: none;

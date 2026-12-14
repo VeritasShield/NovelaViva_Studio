@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import threading
 import time
@@ -128,6 +129,14 @@ def _rect(page: Page, selector: str) -> Dict[str, Any]:
     return data
 
 
+def _medir_hojas_a4(page: Page) -> Dict[str, int]:
+    return page.evaluate("""() => {
+        const s = document.getElementById('preview-paginas-iframe')?.contentDocument?.querySelectorAll('section.nv-hoja-a4') || [];
+        const r = s[0] ? s[0].getBoundingClientRect() : null;
+        return { count: s.length, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0 };
+    }""")
+
+
 def test_01_layout_ratios_flexflow_modals_and_novela_container(tmp_path: Path) -> None:
     with _servidor_ui_efimero(tmp_path) as (port, _engine), sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -177,7 +186,14 @@ def test_01_layout_ratios_flexflow_modals_and_novela_container(tmp_path: Path) -
                         });
                     }""")
                     page.wait_for_timeout(100)
+                    assert _rect(page, ".reader-status-strip")["h"] <= 48
                     assert _rect(page, "#xray-diagnostic-bar")["h"] <= 48
+                    sibling_ok = page.evaluate("""() => {
+                        const x = document.getElementById('xray-diagnostic-bar');
+                        const a = document.getElementById('audit-trigger-slot');
+                        return Boolean(x && a && !x.contains(a) && x.parentElement === a.parentElement);
+                    }""")
+                    assert sibling_ok is True
 
                 nav = _rect(page, ".studio-nav")
                 title = _rect(page, ".brand-title")
@@ -224,69 +240,97 @@ def test_01_layout_ratios_flexflow_modals_and_novela_container(tmp_path: Path) -
                 # Modals + FX Preview + Page Preview A4 parity on 1366x768
                 if (vw, vh) == (1366, 768):
                     modales = [
-                        ("#btn-config-ia", "#modal-config-ia"),
-                        ("#btn-gestor-entidades", "#modal-gestor-entidades"),
-                        ("#btn-estudio-fx", "#modal-estudio-fx"),
-                        ("#btn-puente-web", "#modal-web-bridge"),
-                        ("#btn-abrir-auditoria", "#modal-auditoria"),
-                        ("#btn-ilustraciones-cap", "#modal-ilustraciones"),
-                        ("#btn-abrir-scraper", "#modal-scraper"),
-                        ("#btn-nueva-novela", "#modal-nueva-novela"),
+                        ("#btn-config-ia", "#modal-config-ia"), ("#btn-gestor-entidades", "#modal-gestor-entidades"),
+                        ("#btn-estudio-fx", "#modal-estudio-fx"), ("#btn-puente-web", "#modal-web-bridge"),
+                        ("#btn-abrir-auditoria", "#modal-auditoria"), ("#btn-ilustraciones-cap", "#modal-ilustraciones"),
+                        ("#btn-abrir-scraper", "#modal-scraper"), ("#btn-nueva-novela", "#modal-nueva-novela"),
                     ]
                     for btn_sel, mod_sel in modales:
                         page.click(btn_sel)
                         page.wait_for_timeout(200)
-                        mh = _rect(page, f"{mod_sel} .modal-header")
-                        mt = _rect(page, f"{mod_sel} .modal-title")
-                        assert mh["h"] <= 76, f"{mod_sel} header demasiado alto: {mh['h']}"
-                        assert mt["marginTop"] == "0px" and mt["marginBottom"] == "0px"
+                        mh, mt = _rect(page, f"{mod_sel} .modal-header"), _rect(page, f"{mod_sel} .modal-title")
+                        assert mh["h"] <= 76 and mt["marginTop"] == "0px" and mt["marginBottom"] == "0px"
                         body_sel = f"{mod_sel} .modal-body, {mod_sel} .modal-body-scroll"
                         flex_ok = page.evaluate("""(bsel) => {
                             const b = document.querySelector(bsel);
-                            if (!b) return null;
-                            const csb = getComputedStyle(b);
-                            const child = Array.from(b.children).find(el => getComputedStyle(el).display !== 'none');
-                            return { minH: csb.minHeight, childShrink: child ? getComputedStyle(child).flexShrink : '0' };
+                            const child = b ? Array.from(b.children).find(el => getComputedStyle(el).display !== 'none') : null;
+                            return b ? { minH: getComputedStyle(b).minHeight, childShrink: child ? getComputedStyle(child).flexShrink : '0' } : null;
                         }""", body_sel)
-                        assert flex_ok["minH"] == "0px"
-                        assert flex_ok["childShrink"] == "0"
-
+                        assert flex_ok["minH"] == "0px" and flex_ok["childShrink"] == "0"
                         if mod_sel == "#modal-estudio-fx":
                             page.click("#tab-fx-catalogo")
                             page.wait_for_timeout(150)
                             fx_ok = page.evaluate("""() => {
                                 const box = document.querySelector('#fx-catalogo-container .fx-preview-box');
                                 const sp = box ? box.querySelector('.fx-dinamico') : null;
-                                if (!box || !sp) return null;
-                                const csBox = getComputedStyle(box);
-                                const csSp = getComputedStyle(sp);
-                                return {
-                                    font: csBox.fontFamily,
-                                    anim: csSp.animationName,
-                                    color: csSp.color,
-                                };
+                                return (box && sp) ? { font: getComputedStyle(box).fontFamily, anim: getComputedStyle(sp).animationName } : null;
                             }""")
                             assert fx_ok is not None and "Lora" in fx_ok["font"]
-
                         page.keyboard.press("Escape")
                         if page.locator(f"{mod_sel}.active").count() > 0:
                             page.click(f"{mod_sel} .modal-close-compact, {mod_sel} .btn-close")
                         page.wait_for_timeout(120)
 
-                    # A4 Preview modal parity intact
                     page.click("#btn-vista-previa-paginas")
                     page.wait_for_timeout(900)
-                    a4 = page.evaluate("""() => {
-                        const fr = document.getElementById('preview-paginas-iframe');
-                        const doc = fr?.contentDocument;
-                        const s = doc?.querySelectorAll('section.nv-hoja-a4') || [];
-                        const r = s[0] ? s[0].getBoundingClientRect() : null;
-                        return { count: s.length, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0 };
-                    }""")
-                    assert a4["count"] >= 2
-                    assert a4["w"] == 794 and a4["h"] == 1123
+                    a4 = _medir_hojas_a4(page)
+                    assert a4["count"] >= 2 and a4["w"] == 794 and a4["h"] == 1123
                     page.click("#btn-cerrar-preview-paginas")
 
                 page.close()
+        finally:
+            browser.close()
+
+
+def test_02_narrow_preview_cap_migrated_modals_and_partial_hygiene(tmp_path: Path) -> None:
+    partials = sorted((BASE_DIR / "ui" / "web" / "partials").glob("*.html"))
+    assert len(partials) == 11
+    for p in partials:
+        txt = p.read_text(encoding="utf-8")
+        assert re.search(r"\bstyle\s*=", txt, re.IGNORECASE) is None, f"style= residual en {p.name}"
+        assert re.search(r"\son[a-z]+\s*=", txt, re.IGNORECASE) is None, f"handler inline en {p.name}"
+
+    with _servidor_ui_efimero(tmp_path) as (port, _engine), sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 860, "height": 700})
+            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            page.evaluate("() => globalThis.app.abrirNovela('novela_01_layout')")
+            page.wait_for_timeout(700)
+
+            page.click("#btn-vista-previa-paginas")
+            page.wait_for_timeout(900)
+            sidebar = _rect(page, "#modal-preview-paginas .preview-controls-panel")
+            iframe = _rect(page, "#preview-paginas-iframe")
+            assert sidebar["h"] <= 155
+            assert iframe["h"] >= 360
+            a4 = _medir_hojas_a4(page)
+            assert a4["count"] >= 2 and a4["w"] == 794 and a4["h"] == 1123
+            page.click("#btn-cerrar-preview-paginas")
+            page.wait_for_timeout(120)
+
+            # Verificar visibilidad dinámica de los modales migrados con JS intacto
+            page.click("#btn-config-ia")
+            page.wait_for_timeout(150)
+            assert _rect(page, "#panel-config-compilador")["display"] == "none"
+            page.click("#tab-btn-config-compilador")
+            assert _rect(page, "#panel-config-compilador")["display"] == "block"
+            page.click("#tab-btn-config-ia")
+            assert _rect(page, "#panel-config-ia")["display"] == "block"
+            page.click("#btn-cerrar-modal-config-ia")
+
+            page.click("#btn-abrir-scraper")
+            page.wait_for_timeout(150)
+            assert _rect(page, "#scraper-campos-range")["display"] == "none"
+            page.select_option("#scraper-modo", "range")
+            assert _rect(page, "#scraper-campos-range")["display"] == "grid"
+            page.click("#btn-cerrar-modal-scraper")
+
+            page.click("#btn-gestor-entidades")
+            page.wait_for_timeout(200)
+            assert _rect(page, "#panel-gestor-propuestas")["display"] == "none"
+            page.click("#tab-btn-propuestas")
+            assert _rect(page, "#panel-gestor-propuestas")["display"] == "block"
+            page.click("#btn-cerrar-gestor-entidades")
         finally:
             browser.close()

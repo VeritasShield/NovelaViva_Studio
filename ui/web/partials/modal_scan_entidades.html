@@ -6,13 +6,13 @@
       <button id="btn-cerrar-modal-scan" class="btn btn-secondary modal-close-compact" type="button">✕</button>
     </div>
     <div class="modal-body">
-      <div id="scan-reconocidos-box" class="scan-confirmed-box" style="display: none;">
-        <h4 style="font-size: 0.8rem; color: var(--accent-emerald); margin-bottom: 0.4rem;">Personajes Conocidos Confirmados:</h4>
-        <div id="scan-reconocidos-list" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+      <div id="scan-reconocidos-box" class="scan-confirmed-box is-hidden-initial">
+        <h4 class="scan-confirmed-title">Personajes Conocidos Confirmados:</h4>
+        <div id="scan-reconocidos-list" class="scan-confirmed-list"></div>
       </div>
 
-      <h4 style="font-size: 0.85rem; color: var(--text-muted);">Nuevas Entidades Sugeridas por IA (Revisión Quirúrgica):</h4>
-      <div id="scan-entidades-cards" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+      <h4 class="scan-section-heading">Nuevas Entidades Sugeridas por IA (Revisión Quirúrgica):</h4>
+      <div id="scan-entidades-cards" class="scan-cards-stack"></div>
     </div>
     <div class="modal-footer">
       <button id="btn-cerrar-scan-bottom" class="btn btn-secondary" type="button">Listo</button>
@@ -29,7 +29,7 @@
     </div>
     <div class="modal-body">
       <p class="dashboard-subtitle">
-        Vinculará el nuevo nombre/título <b id="vincular-alias-nombre" style="color: var(--accent-cyan);"></b> a un personaje ya existente en el universo.
+        Vinculará el nuevo nombre/título <b id="vincular-alias-nombre" class="text-accent-cyan"></b> a un personaje ya existente en el universo.
       </p>
       <div class="form-group">
         <label class="form-label" for="select-vincular-personaje">Selecciona Personaje Destino:</label>

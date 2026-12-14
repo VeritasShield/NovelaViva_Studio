@@ -5,9 +5,10 @@
 .audit-trigger-slot {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.35rem 1rem;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
   background: var(--bg-panel-dark);
   border-bottom: 1px solid var(--border-subtle);
 }

@@ -161,9 +161,11 @@
             </div>
           </div>
 
-          <!-- Barra de Diagnóstico X-Ray del Motor Editorial -->
-          <div id="xray-diagnostic-bar" class="xray-diagnostic-bar" style="display: none;"></div>
-          <div id="audit-trigger-slot" class="audit-trigger-slot hidden"></div>
+          <!-- Barra de Diagnóstico X-Ray y Disparador de Auditoría en fila compartida -->
+          <div class="reader-status-strip">
+            <div id="xray-diagnostic-bar" class="xray-diagnostic-bar" style="display: none;"></div>
+            <div id="audit-trigger-slot" class="audit-trigger-slot hidden"></div>
+          </div>
 
           <!-- Controles de lectura a 60 FPS dentro del iframe sin recompilar -->
           <div class="reader-controls-bar">

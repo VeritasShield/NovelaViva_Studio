@@ -158,10 +158,11 @@ em {
   padding-bottom: 1.5rem;
 }
 
-/* Visibility Utility */
+/* Visibility & Base Accent Utilities */
 .hidden {
   display: none !important;
 }
+.text-accent-cyan { color: var(--accent-cyan); }
 
 @media (max-width: 1320px) {
   .studio-nav {
@@ -319,6 +320,6 @@ em {
     flex: 0 0 auto;
     width: 100%;
     height: auto;
-    max-height: 210px;
+    max-height: 155px;
   }
 }

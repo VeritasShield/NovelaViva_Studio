@@ -47,7 +47,7 @@
         <div class="form-group" id="group-gemini-key">
           <label class="form-label" for="input-gemini-api-key">Gemini API Key</label>
           <input type="password" id="input-gemini-api-key" class="input-custom" autocomplete="off" placeholder="Claves Gemini separadas por coma (AIza... o AQ....; vacío conserva actual)">
-          <small id="ia-key-status" class="editor-controls-label" style="display: block; margin-top: 0.35rem;"></small>
+          <small id="ia-key-status" class="editor-controls-label config-help-block"></small>
         </div>
         <div class="form-group">
           <label class="form-label" for="select-modo-descubrimiento">🧭 Descubrimiento de Entidades y Sitios</label>
@@ -56,7 +56,7 @@
             <option value="dos_llamadas">Dos Llamadas Clásicas (Pre-escaneo Gemini + Traducción)</option>
             <option value="offline">Offline Determinista (Zero-Cost Local)</option>
           </select>
-          <small class="editor-controls-label" style="display: block; margin-top: 0.3rem; white-space: normal;">El modo Unificado descubre personajes y sitios nuevos en la misma llamada de traducción sin coste extra de RPM/RPD.</small>
+          <small class="editor-controls-label config-help-block">El modo Unificado descubre personajes y sitios nuevos en la misma llamada de traducción sin coste extra de RPM/RPD.</small>
         </div>
         <div class="modal-callout-info">
           ℹ️ <strong>Traducción Garantizada:</strong> Si no configuras una API Key o la conexión con Gemini se interrumpe, el sistema activa automáticamente el <strong>motor de traducción gratuita asíncrona por lotes (httpx)</strong>, garantizando que el texto nunca quede en inglés.
@@ -66,25 +66,25 @@
         <div class="fallback-status-card">
           <div class="fallback-status-row">
             <div>
-              <strong style="color: var(--text-main); font-size: 0.85rem;">Capa Fallback Gratuita (httpx):</strong>
-              <div style="color: var(--text-muted); font-size: 0.75rem;">Traducción por lotes con blindaje de entidades canónicas</div>
+              <strong class="fallback-card-title">Capa Fallback Gratuita (httpx):</strong>
+              <div class="fallback-card-sub">Traducción por lotes con blindaje de entidades canónicas</div>
             </div>
             <span id="fallback-status-pill" class="fallback-pill pill-active">
-              <span class="cb-dot" style="width: 7px; height: 7px; background: var(--accent-emerald);"></span>
+              <span class="cb-dot fallback-dot-ok"></span>
               Operativo
             </span>
           </div>
 
-          <div class="fallback-status-row" style="margin-top: 0.25rem;">
+          <div class="fallback-status-row fallback-row-spaced">
             <span class="editor-controls-label">Proveedor Asignado para Compilación:</span>
-            <span id="fallback-active-provider-text" style="font-size: 0.75rem; font-weight: 600; color: var(--accent-cyan);">Google Gemini</span>
+            <span id="fallback-active-provider-text" class="fallback-provider-value">Google Gemini</span>
           </div>
 
-          <div class="pane-actions-row" style="margin-top: 0.4rem;">
+          <div class="pane-actions-row fallback-actions-row">
             <button type="button" id="btn-probar-fallback" class="btn btn-secondary editor-btn-compact">
               ⚡ Probar Fallback Gratuito Ahora
             </button>
-            <span id="fallback-test-spinner" style="display: none; font-size: 0.75rem; color: var(--accent-cyan);">Comprobando latencia del motor...</span>
+            <span id="fallback-test-spinner" class="fallback-spinner">Comprobando latencia del motor...</span>
           </div>
 
           <div id="fallback-test-result" class="fallback-test-result"></div>
@@ -92,29 +92,29 @@
       </div>
 
       <!-- PANEL 2: COMPILADOR & VIÑETAS -->
-      <div id="panel-config-compilador" style="display: none;">
+      <div id="panel-config-compilador" class="is-hidden-initial">
         <div class="form-group">
-          <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-            <input type="checkbox" id="check-permitir-vinetas-genericas" style="width: 1.15rem; height: 1.15rem; accent-color: var(--accent-cyan); cursor: pointer;">
-            <span style="font-weight: 600; color: var(--text-main);">Permitir Viñetas Decorativas Genéricas</span>
+          <label class="form-label config-check-label">
+            <input type="checkbox" id="check-permitir-vinetas-genericas" class="config-checkbox">
+            <span class="config-check-text">Permitir Viñetas Decorativas Genéricas</span>
           </label>
-          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem; white-space: normal; line-height: 1.35;">
+          <small class="editor-controls-label config-help-block">
             Si está desactivado, solo se incrustarán viñetas SVG cuando exista coincidencia temática o léxica exacta con la escena.
           </small>
         </div>
 
-        <div class="form-group" style="margin-top: 1rem;">
-          <label class="form-label" for="input-max-vinetas" style="font-weight: 600;">Máximo de Viñetas por Capítulo</label>
+        <div class="form-group config-group-spaced">
+          <label class="form-label config-label-strong" for="input-max-vinetas">Máximo de Viñetas por Capítulo</label>
           <input type="number" id="input-max-vinetas" class="input-custom" min="0" max="10" step="1" value="0">
-          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem;">
+          <small class="editor-controls-label config-help-block">
             0 desactiva las viñetas SVG automáticas (recomendado). Sube de 1 a 10 para activarlas.
           </small>
         </div>
 
-        <div class="form-group" style="margin-top: 1rem;">
-          <label class="form-label" for="input-max-notas" style="font-weight: 600;">Máximo de Notas de Escaneo / Editor por Capítulo</label>
+        <div class="form-group config-group-spaced">
+          <label class="form-label config-label-strong" for="input-max-notas">Máximo de Notas de Escaneo / Editor por Capítulo</label>
           <input type="number" id="input-max-notas" class="input-custom" min="0" max="5" step="1" value="2">
-          <small class="editor-controls-label" style="display: block; margin-top: 0.25rem;">
+          <small class="editor-controls-label config-help-block">
             Límite superior de notas explicativas o de traducción incrustadas como pastillas flotantes.
           </small>
         </div>
