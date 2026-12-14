@@ -136,8 +136,8 @@ class GeneradorHTML:
     def generar_css_personajes(self, db_personajes: Dict[str, Any]) -> str:
         return generar_css_personajes(db_personajes)
 
-    def generar_css_efectos_activos(self, lexico_efectos: Optional[Dict[str, Any]] = None) -> str:
-        return generar_css_efectos_activos(lexico_efectos)
+    def generar_css_efectos_activos(self, lexico_efectos: Optional[Dict[str, Any]] = None, elementos: Optional[List[ElementoTexto]] = None) -> str:
+        return generar_css_efectos_activos(lexico_efectos, elementos=elementos)
 
     def generar_filtro_viscosidad_svg(self) -> str:
         return generar_filtro_viscosidad_svg()
@@ -170,7 +170,7 @@ class GeneradorHTML:
         """Une el texto procesado, efectos, estilos y metadatos en un HTML5 standalone."""
         self._pendiente_manifest = None
         self._cargar_css_base()
-        css_fx_activos = self.generar_css_efectos_activos()
+        css_fx_activos = self.generar_css_efectos_activos(elementos=elementos)
         css_personajes = self.generar_css_personajes(db_personajes)
         css_ui = self.generar_css_opciones_ui(opciones_ui)
         filtro_svg = self.generar_filtro_viscosidad_svg()

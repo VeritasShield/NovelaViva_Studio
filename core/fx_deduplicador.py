@@ -13,7 +13,7 @@ from core.sanitizador_html_css import validar_identificador_css
 
 _ARCHIVO_RECHAZADOS = "lexico_efectos_rechazados.json"
 _CLASES_GENERICAS = {"fx-dinamico", "dinamico", ""}
-MAX_ESTILOS_CUSTOM_PROMPT: int = 12
+MAX_ESTILOS_CUSTOM_PROMPT: int = 18
 _ESTILOS_INTEGRADOS_OMITIR: frozenset[str] = frozenset({
     "grito", "terror", "impacto", "revelacion", "locura", "susurro",
     "sangre", "corte", "fuego", "hielo", "veneno", "luz", "oscuridad",
@@ -67,13 +67,29 @@ def _clases_especificas(regla: Dict[str, Any]) -> Set[str]:
     return res
 
 
-def _extraer_estilos_custom_prompt(reglas: Iterable[Any], ids_base: Set[str]) -> List[str]:
-    """Extrae estilos fx-* aprobados por el usuario (sin fx-) acotados por MAX_ESTILOS_CUSTOM_PROMPT."""
+def _extraer_estilos_custom_prompt(
+    reglas: Iterable[Any],
+    ids_base: Set[str],
+    ids_prioritarios: Optional[Iterable[str]] = None,
+) -> List[str]:
+    """Extrae estilos fx-* aprobados por el usuario (priorizando recientes) acotados por MAX_ESTILOS_CUSTOM_PROMPT."""
+    set_prio = {str(x).strip() for x in (ids_prioritarios or ()) if str(x).strip()}
+    reglas_lista = [r for r in (reglas or ()) if isinstance(r, dict)]
+    if set_prio or any(r.get("origen") == "usuario" for r in reglas_lista):
+        reglas_usr = [
+            r for r in reglas_lista
+            if str(r.get("id_efecto") or "").strip() in set_prio or r.get("origen") == "usuario"
+        ]
+        ids_usr_res = {id(r) for r in reglas_usr}
+        reglas_ord: List[Dict[str, Any]] = list(reversed(reglas_usr)) + [
+            r for r in reglas_lista if id(r) not in ids_usr_res
+        ]
+    else:
+        reglas_ord = reglas_lista
+
     custom: List[str] = []
     vistos: Set[str] = set()
-    for regla in reglas or ():
-        if not isinstance(regla, dict):
-            continue
+    for regla in reglas_ord:
         raw_clases = regla.get("clases_aplicar")
         lista = raw_clases if isinstance(raw_clases, (list, tuple, set)) else ([raw_clases] if raw_clases else [])
         for raw_cls in lista:
@@ -103,7 +119,8 @@ def formatear_catalogo_fx_compacto(
     catalogo = estilos_atomicos if estilos_atomicos is not None else ESTILOS_DINAMICOS_ATOMICOS
     ids_estilos = [str(e.get("id", "")).strip() for e in catalogo if isinstance(e, dict) and e.get("id")]
     reglas = (lexico_efectos or {}).get("reglas_combinadas", []) if isinstance(lexico_efectos, dict) else []
-    ids_estilos.extend(_extraer_estilos_custom_prompt(reglas, set(ids_estilos)))
+    ids_usr = lexico_efectos.get("_ids_fx_usuario") if isinstance(lexico_efectos, dict) else None
+    ids_estilos.extend(_extraer_estilos_custom_prompt(reglas, set(ids_estilos), ids_prioritarios=ids_usr))
     ids_reglas = [str(r.get("id_efecto", "")).strip() for r in reglas if isinstance(r, dict) and r.get("id_efecto")]
     linea_est = f"- Estilos ⟦FX:estilo|texto⟧ disponibles: {', '.join(ids_estilos)}." if ids_estilos else ""
     linea_reg = f"- Reglas automáticas activas (NO re-proponer): {', '.join(ids_reglas)}." if ids_reglas else ""

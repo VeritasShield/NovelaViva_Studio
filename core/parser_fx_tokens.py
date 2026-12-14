@@ -4,11 +4,14 @@ Separa Capa A/B (escala y físicas de movimiento) de Capa C (materia y estilos a
 """
 
 import re
-from typing import Any, Optional, Tuple
+from typing import AbstractSet, Any, Dict, Iterable, Optional, Tuple
 
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
 from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
+
+MAX_PROPUESTAS_FX_CAPITULO: int = 4
+_CLASES_FX_RESERVADAS = frozenset({"fx-dinamico", "fx-bloque", "fx-materia"})
 
 _ESCALAS_FX_PERMITIDAS = frozenset({
     "escala-susurro", "escala-fuerte", "escala-grito",
@@ -80,10 +83,51 @@ def _clasificar_token_fx(
     return None, None
 
 
-def clasificar_capas_fx(style_str: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]] | Any:
+def extraer_clases_fx_propuestas_capitulo(
+    propuestas: Iterable[Dict[str, Any]],
+    max_propuestas: int = MAX_PROPUESTAS_FX_CAPITULO,
+) -> frozenset[str]:
+    """Valida y acota clases fx-* declaradas via PROPUESTA_FX dentro del capítulo actual."""
+    clases: set[str] = set()
+    aceptadas = 0
+    limite = max(0, int(max_propuestas))
+    for prop in propuestas or ():
+        if aceptadas >= limite:
+            break
+        if not isinstance(prop, dict):
+            continue
+        raw_clases = prop.get("clases_aplicar")
+        if raw_clases:
+            lista = raw_clases if isinstance(raw_clases, (list, tuple, set)) else [raw_clases]
+        else:
+            id_ef = str(prop.get("id_efecto") or "").strip().replace("_", "-")
+            lista = [f"fx-{id_ef}"] if id_ef else []
+        agregada_en_prop = False
+        for raw_cls in lista:
+            cls_val = validar_identificador_css(str(raw_cls or ""), "")
+            if (
+                cls_val
+                and cls_val.startswith("fx-")
+                and cls_val not in _CLASES_FX_RESERVADAS
+                and cls_val not in _ESCALAS_FX_PERMITIDAS
+                and cls_val not in _CAPA_B_FX_PERMITIDAS
+            ):
+                clases.add(cls_val)
+                agregada_en_prop = True
+        if agregada_en_prop:
+            aceptadas += 1
+    return frozenset(clases)
+
+
+def clasificar_capas_fx(
+    style_str: str,
+    extra_capa_c: Optional[AbstractSet[str]] = None,
+) -> Tuple[Tuple[str, ...], Tuple[str, ...]] | Any:
     """Resuelve tokens combinables ⟦FX:...⟧ por lista blanca SSOT separando Capa A/B y Capa C."""
     raw_tokens = [t for t in re.split(r'[+\s]+', str(style_str or "").strip()) if t]
     capa_c_permitidas = _CAPA_C_FX_PERMITIDAS | _obtener_clases_fx_custom_activas()
+    if extra_capa_c:
+        capa_c_permitidas = capa_c_permitidas | frozenset(extra_capa_c)
     capa_ab = []
     capa_c = []
     for raw_tok in raw_tokens:
@@ -95,9 +139,12 @@ def clasificar_capas_fx(style_str: str) -> Tuple[Tuple[str, ...], Tuple[str, ...
     return capa_ab, capa_c
 
 
-def formatear_fx_dinamico_match(m: re.Match) -> str:
+def formatear_fx_dinamico_match(
+    m: re.Match,
+    extra_capa_c: Optional[AbstractSet[str]] = None,
+) -> str:
     """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
-    capa_ab, capa_c = clasificar_capas_fx(m.group("style"))
+    capa_ab, capa_c = clasificar_capas_fx(m.group("style"), extra_capa_c=extra_capa_c)
     texto_seguro = escapar_html(m.group("text"))
     if not capa_ab and not capa_c:
         return texto_seguro

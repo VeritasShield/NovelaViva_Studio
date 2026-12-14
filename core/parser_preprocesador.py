@@ -6,7 +6,7 @@ import json
 import logging
 from pathlib import Path
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from core.auditoria_hooks import resumen_texto
 from core.fx_bloque_climax import expandir_fx_bloques_climax
@@ -22,6 +22,7 @@ from core.parser_fx_tokens import (
     _clasificar_token_fx,
     _formatear_fx_dinamico_match,
     clasificar_capas_fx,
+    extraer_clases_fx_propuestas_capitulo,
     formatear_fx_dinamico_match,
 )
 from core.parser_modelos import (
@@ -229,6 +230,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     texto_segmentado = dividir_acotacion_con_propagacion_h(texto_segmentado)
 
     prop_fx = prop_fx_dup = prop_ent = prop_ent_dup = prop_err = 0
+    propuestas_fx_capitulo: List[Dict[str, Any]] = []
     for idx_pat, (pat, reg_fn, lista_dest) in enumerate((
         (PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx, ctx.propuestas_fx_emitidas),
         (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad, ctx.propuestas_entidades_emitidas),
@@ -236,8 +238,13 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
         for m in pat.finditer(texto_segmentado):
             try:
                 raw_j = m.group("propuesta").translate(str.maketrans('«»“”‘’', '""""\'\''))
+                prop_obj = json.loads(raw_j)
+                if idx_pat == 0 and isinstance(prop_obj, dict) and (
+                    prop_obj.get("id_efecto") or prop_obj.get("clases_aplicar")
+                ):
+                    propuestas_fx_capitulo.append(prop_obj)
                 antes = len(lista_dest)
-                res_reg = reg_fn(json.loads(raw_j))
+                res_reg = reg_fn(prop_obj)
                 aceptada = res_reg if isinstance(res_reg, bool) else (len(lista_dest) > antes)
                 if idx_pat == 0:
                     if aceptada:
@@ -254,12 +261,16 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
                 logger.warning(f"Propuesta IA malformada ignorada ({pat.pattern[:24]}): {err}")
         texto_segmentado = pat.sub('', texto_segmentado)
 
+    extra_capa_c = extraer_clases_fx_propuestas_capitulo(propuestas_fx_capitulo)
     fx_din = len(PATRON_FX_DINAMICO.findall(texto_segmentado)) if aud_on else 0
     texto_segmentado, fx_bloques = expandir_fx_bloques_climax(
         texto_segmentado,
-        resolver_clases_fn=clasificar_capas_fx,
+        resolver_clases_fn=lambda style: clasificar_capas_fx(style, extra_capa_c=extra_capa_c),
     )
-    texto_segmentado = PATRON_FX_DINAMICO.sub(formatear_fx_dinamico_match, texto_segmentado)
+    texto_segmentado = PATRON_FX_DINAMICO.sub(
+        lambda m: formatear_fx_dinamico_match(m, extra_capa_c=extra_capa_c),
+        texto_segmentado,
+    )
     texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(
         texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx)
     )

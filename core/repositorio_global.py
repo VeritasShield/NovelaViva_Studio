@@ -91,6 +91,8 @@ def combinar_reglas_lexico(
             vistos.add(rid)
     resultado.extend(sin_id_usr)
 
+    if orden_usr:
+        combinado["_ids_fx_usuario"] = list(orden_usr)
     combinado["reglas_combinadas"] = resultado
     return combinado
 
