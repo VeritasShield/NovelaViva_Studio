@@ -7,7 +7,7 @@ import logging
 import re
 from typing import Any, Callable, List, Optional, Tuple
 
-from core.parser_modelos import ElementoTexto, PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL
+from core.parser_modelos import ElementoTexto, PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL, es_linea_separador_escena
 from core.sanitizador_html_css import escapar_html
 
 logger_fx = logging.getLogger("NovelaViva.FxBloque")
@@ -39,13 +39,30 @@ def es_linea_fx_bloque(linea: str) -> bool:
     return bool(_RE_LINEA_FX_BLOQUE_HTML.match(linea.strip()))
 
 
+def _tiene_cierre_guillemet_cercano(lineas: List[str], idx_inicio: int, ventana: int = 12) -> bool:
+    """Verifica dentro de una ventana acotada si existe cierre `»` antes de separadores o bloques."""
+    balance = 0
+    limite = min(len(lineas), idx_inicio + ventana + 1)
+    for j in range(idx_inicio, limite):
+        cand = lineas[j].strip()
+        if j > idx_inicio and (
+            es_linea_separador_escena(cand)
+            or cand.startswith(("<div", "<figure", "<h1", "<h2", "<h3", "# "))
+        ):
+            return False
+        balance += cand.count("«") - cand.count("»")
+        if balance <= 0:
+            return True
+    return False
+
+
 def expandir_fx_bloques_climax(
     texto: str,
     resolver_clases_fn: Optional[Callable[[str], Tuple[List[str], List[str]]]] = None,
 ) -> Tuple[str, int]:
     """
-    Promueve marcadores ⟦FX:escala-grito/rugido/colosal...|texto⟧ en línea propia y fuera de <div>
-    a bloques <div> + <span class="fx-materia">. Marcadores inline, largos o anidados quedan intactos.
+    Promueve marcadores ⟦FX:escala-grito/rugido/colosal...|texto⟧ en línea propia y fuera de <div> o «...»
+    a bloques <div> + <span class="fx-materia">. Resetea profundidad de comillas ante separadores o huérfanas.
     """
     if not texto or "⟦FX:" not in texto:
         return texto, 0
@@ -55,15 +72,32 @@ def expandir_fx_bloques_climax(
         resolver_clases_fn = clasificar_capas_fx
 
     div_depth = 0
+    guillemet_depth = 0
     conteo_bloques = 0
+    lineas = texto.splitlines()
     lineas_out: List[str] = []
 
-    for linea in texto.splitlines():
+    for idx, linea in enumerate(lineas):
         s = linea.strip()
         opens = len(_RE_DIV_OPEN.findall(s))
         closes = len(_RE_DIV_CLOSE.findall(s))
 
-        if div_depth == 0 and opens == 0 and closes == 0 and s.startswith("⟦FX:") and s.endswith("⟧"):
+        if (
+            es_linea_separador_escena(s)
+            or opens > 0
+            or closes > 0
+            or s.startswith(("<div", "<figure", "<h1", "<h2", "<h3", "# "))
+        ):
+            guillemet_depth = 0
+
+        if (
+            div_depth == 0
+            and guillemet_depth == 0
+            and opens == 0
+            and closes == 0
+            and s.startswith("⟦FX:")
+            and s.endswith("⟧")
+        ):
             m = _RE_LINEA_FX_UNICA.match(s)
             if m:
                 texto_interior = m.group("text").strip()
@@ -87,6 +121,12 @@ def expandir_fx_bloques_climax(
 
         lineas_out.append(linea)
         div_depth = max(0, div_depth + opens - closes)
+        delta_g = s.count("«") - s.count("»")
+        if delta_g > 0:
+            if guillemet_depth > 0 or _tiene_cierre_guillemet_cercano(lineas, idx):
+                guillemet_depth += delta_g
+        elif delta_g < 0:
+            guillemet_depth = max(0, guillemet_depth + delta_g)
 
     resultado = "\n".join(lineas_out)
     if texto.endswith("\n") and not resultado.endswith("\n"):

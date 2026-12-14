@@ -228,16 +228,27 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     )
     texto_segmentado = dividir_acotacion_con_propagacion_h(texto_segmentado)
 
-    prop_fx = prop_ent = prop_err = 0
-    for idx_pat, (pat, reg_fn) in enumerate(((PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx), (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad))):
+    prop_fx = prop_fx_dup = prop_ent = prop_ent_dup = prop_err = 0
+    for idx_pat, (pat, reg_fn, lista_dest) in enumerate((
+        (PATRON_PROPUESTA_FX, ctx._registrar_propuesta_fx, ctx.propuestas_fx_emitidas),
+        (PATRON_PROPUESTA_ENTIDAD, ctx._registrar_propuesta_entidad, ctx.propuestas_entidades_emitidas),
+    )):
         for m in pat.finditer(texto_segmentado):
             try:
                 raw_j = m.group("propuesta").translate(str.maketrans('«»“”‘’', '""""\'\''))
-                reg_fn(json.loads(raw_j))
+                antes = len(lista_dest)
+                res_reg = reg_fn(json.loads(raw_j))
+                aceptada = res_reg if isinstance(res_reg, bool) else (len(lista_dest) > antes)
                 if idx_pat == 0:
-                    prop_fx += 1
+                    if aceptada:
+                        prop_fx += 1
+                    else:
+                        prop_fx_dup += 1
                 else:
-                    prop_ent += 1
+                    if aceptada:
+                        prop_ent += 1
+                    else:
+                        prop_ent_dup += 1
             except Exception as err:
                 prop_err += 1
                 logger.warning(f"Propuesta IA malformada ignorada ({pat.pattern[:24]}): {err}")
@@ -276,7 +287,9 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
             salida_resumen=resumen_texto(salida),
             delta_stats={
                 "propuestas_fx": prop_fx,
+                "propuestas_fx_duplicadas": prop_fx_dup,
                 "propuestas_entidad": prop_ent,
+                "propuestas_entidad_duplicadas": prop_ent_dup,
                 "propuestas_malformadas": prop_err,
                 "fx_dinamicos": fx_din,
                 "fx_bloques": fx_bloques,

@@ -84,11 +84,14 @@ def registrar_elementos_en_auditoria(audit: Any, elementos: List[Any]) -> None:
     if not elementos:
         return
     habilitado = bool(audit and getattr(audit, "habilitado", False))
+    notas_inline = 0
     for idx, elem in enumerate(elementos):
         meta = getattr(elem, "metadata", None)
         audit_box = meta.pop("_audit", {}) if isinstance(meta, dict) else {}
         if not habilitado:
             continue
+        if "editor-note" in str(getattr(elem, "contenido_html", "") or ""):
+            notas_inline += 1
         tipo_final = str(getattr(elem, "tipo", "parrafo"))
         tipo_inicial = str(audit_box.get("tipo_inicial") or tipo_final)
         raw_txt = str(getattr(elem, "contenido_raw", "") or "")
@@ -119,6 +122,8 @@ def registrar_elementos_en_auditoria(audit: Any, elementos: List[Any]) -> None:
                 onomatopeya_aplicada=audit_box.get("onomatopeya_aplicada"),
             )
         )
+    if habilitado and notas_inline > 0 and hasattr(audit, "actualizar_delta_etapa"):
+        audit.actualizar_delta_etapa("motor_efectos", notas_editor=notas_inline, notas_editor_inline=notas_inline)
 
 
 def finalizar_y_persistir_auditoria(

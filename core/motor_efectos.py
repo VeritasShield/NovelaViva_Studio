@@ -27,6 +27,9 @@ PATRON_HABLA_AGONIA = re.compile(
     r'^(?:[¿?¡!]*\s*)?(?:(?:Urgh|Ugh|Gak|Gurk|Khh|Guh|Ahg|Guhh|Gasp)(?:[\s\.,…–—!¡?]+(?:Urgh|Ugh|Gak|Gurk|Khh|Guh|Haa|Haaa|Ahg|Guhh|Gasp|[a-záéíóúñ]+))*|(?:Haa|Haaa)(?:[\s\.,…–—!¡?]+(?:Haa|Haaa|Urgh|Ugh|Gak|Gurk|Khh|Guh|Gasp))*?)[\.!\?…\s]*$',
     re.IGNORECASE
 )
+_RE_FX_DINAMICO_CAPA_AB = re.compile(
+    r'class="[^"]*\bfx-dinamico\b[^"]*\b(?:escala-[a-z0-9_-]+|fx-(?:grito|susurro|impacto|terror|agonia))\b'
+)
 
 
 class MotorEfectosError(Exception):
@@ -91,7 +94,7 @@ class MotorEfectos:
         acotacion_lower = acotacion.lower()
         texto_limpio = texto_dialogo.strip()
 
-        if "<em>" in texto_dialogo:
+        if "<em>" in texto_dialogo or _RE_FX_DINAMICO_CAPA_AB.search(texto_dialogo):
             return clases_ab, False, False
 
         es_habla_agonia = bool(PATRON_HABLA_AGONIA.match(texto_limpio))
@@ -299,8 +302,14 @@ class MotorEfectos:
 
             clases_ab, _, _ = self._evaluar_capas_a_b(frase_hablada, acotacion_texto)
             clases_c, activar_grito_por_regla = self._evaluar_capa_c_con_disparo(frase_hablada, contexto_previo_acumulado)
+            if clases_c and "fx-dinamico" in frase_hablada:
+                clases_c = [c for c in clases_c if not re.search(rf'class="[^"]*\b{re.escape(c)}\b', frase_hablada)]
 
-            if activar_grito_por_regla and ("¡" in frase_hablada or "!" in frase_hablada):
+            if (
+                activar_grito_por_regla
+                and ("¡" in frase_hablada or "!" in frase_hablada)
+                and not _RE_FX_DINAMICO_CAPA_AB.search(frase_hablada)
+            ):
                 if "fx-grito" not in clases_ab:
                     clases_ab.append("fx-grito")
                 if not any(e.startswith("escala-") for e in clases_ab):

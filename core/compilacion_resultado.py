@@ -125,6 +125,15 @@ def actualizar_navegacion_vecinos_atomico(
             escribir_texto_atomico(vecino_html_path, html_vecino, lock_path=None)
 
 
+def contar_notas_editor_totales(
+    elementos: List[Any],
+    notas_editor: Optional[List[Any]] = None,
+) -> int:
+    """Cuenta notas de editor totales sumando notas inline (.editor-note) y notas inyectadas."""
+    inline = sum(1 for e in (elementos or ()) if "editor-note" in (getattr(e, "contenido_html", "") or ""))
+    return inline + len(notas_editor or ())
+
+
 def resolver_notas_y_vinetas_capitulo(
     elementos_atribuidos: List[Any],
     cfg_snap: Dict[str, Any],

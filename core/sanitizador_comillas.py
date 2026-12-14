@@ -229,7 +229,12 @@ def convertir_comillas_a_rayas(texto: str) -> str:
         if re.match(r'^«\s*(?:S[íi]\.?|Yes\.?|No\.?|\.\.\.|…)\s*»\.?$', linea_limpia, re.IGNORECASE):
             lineas_convertidas.append(linea_limpia)
             continue
-        m_aislado = re.match(r'^[“"”«]\s*([^”"“»\n]+?)\s*[”"“»]?$', linea_limpia)
+        m_lat_cerrado = re.match(r'^«\s*([^»\n]+?)\s*»\s*([.!?]?)$', linea_limpia)
+        if m_lat_cerrado:
+            habla = m_lat_cerrado.group(1).strip()
+            lineas_convertidas.append(f"—{habla}{m_lat_cerrado.group(2)}")
+            continue
+        m_aislado = re.match(r'^[“"”]\s*([^”"“\n]+?)\s*[”"“]?$', linea_limpia)
         if m_aislado:
             habla = m_aislado.group(1).strip()
             lineas_convertidas.append(f"—{habla}")
@@ -272,13 +277,14 @@ def procesar_comillas_multiparrafos(texto: str) -> str:
 
         abiertas_tip = p_strip.count("“") - p_strip.count("”")
         abiertas_rect = p_strip.count('"') % 2
-        tiene_apertura = (abiertas_tip > 0) or (abiertas_rect == 1)
-        tiene_cierre_final = bool(re.search(r'[”"]\s*$', p_strip)) and not tiene_apertura
+        abiertas_lat = p_strip.count("«") - p_strip.count("»")
+        tiene_apertura = (abiertas_tip > 0) or (abiertas_rect == 1) or (abiertas_lat > 0)
+        tiene_cierre_final = bool(re.search(r'[”"»]\s*$', p_strip)) and not tiene_apertura
 
         if tiene_apertura and not tiene_cierre_final and (i + 1 < len(parrafos)):
             sig = parrafos[i + 1].strip()
-            if sig.startswith(('“', '"')):
-                sig_limpio = re.sub(r'^[“"]\s*', '', sig)
+            if sig.startswith(('“', '"', '«')):
+                sig_limpio = re.sub(r'^[“"«]\s*', '', sig)
                 p_unido = f"{p_strip}\n\n{sig_limpio}"
                 parrafos[i + 1] = p_unido
                 i += 1

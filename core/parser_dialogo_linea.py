@@ -207,7 +207,9 @@ class ProcesadorLineaDialogo:
                 linea_reconstruida = self._adjuntar_badge_hablante(personaje_final, tokens, linea_reconstruida)
 
         candidato_intro = self.ctx.hablante_pendiente_intro or self.ctx.ultimo_hablante_introducido
-        if not personaje_final and candidato_intro:
+        if es_hablante_incierto and not personaje_final:
+            self.ctx.hablante_pendiente_intro = self.ctx.ultimo_hablante_introducido = None
+        if not personaje_final and candidato_intro and not es_hablante_incierto:
             p_intro, verbo_intro = (candidato_intro[0], candidato_intro[1]) if isinstance(candidato_intro, (tuple, list)) else (candidato_intro, "dijo")
             personaje_final = p_intro
             origen_atr = OrigenAtribucion.INTRO_DOS_PUNTOS
@@ -239,7 +241,12 @@ class ProcesadorLineaDialogo:
                     t.hablante_id = personaje_final
         else:
             linea_reconstruida, personaje_final = aplicar_fallback_atribucion(
-                self.ctx, tokens, linea_reconstruida, linea_siguiente, self._adjuntar_badge_hablante
+                self.ctx,
+                tokens,
+                linea_reconstruida,
+                linea_siguiente,
+                self._adjuntar_badge_hablante,
+                es_hablante_incierto=es_hablante_incierto,
             )
             origen_atr = getattr(self.ctx, "_ultimo_origen_fallback", None)
 

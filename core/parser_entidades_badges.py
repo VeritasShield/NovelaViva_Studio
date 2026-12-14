@@ -98,10 +98,10 @@ class GestorEntidadesBadges:
                 return pid
         return self.ctx.dialogo_nlp.resolver_identidad_difusa_universal(nombre, self.ctx.db_personajes)
 
-    def registrar_propuesta_fx(self, prop_data: Dict[str, Any]) -> None:
-        """Registra una propuesta de FX dinámico emitida por la IA evitando duplicados y rechazados."""
+    def registrar_propuesta_fx(self, prop_data: Dict[str, Any]) -> bool:
+        """Registra una propuesta de FX dinámico evitando duplicados/rechazados; retorna True si fue aceptada."""
         if not isinstance(prop_data, dict) or "id_efecto" not in prop_data:
-            return
+            return False
         g_path = (self.ctx.biblioteca_path.parent / "global_db") if self.ctx.biblioteca_path else Path("global_db")
         lex_file = g_path / "lexico_efectos.json"
         lexico_act = (
@@ -111,8 +111,9 @@ class GestorEntidadesBadges:
         )
         rechazados = leer_fx_rechazados(g_path)
         dup_mem, _ = es_propuesta_fx_duplicada_o_rechazada(prop_data, lexico_act, self.ctx.propuestas_fx_emitidas, rechazados)
-        if not dup_mem:
-            self.ctx.propuestas_fx_emitidas.append(prop_data)
+        if dup_mem:
+            return False
+        self.ctx.propuestas_fx_emitidas.append(prop_data)
         prop_file = g_path / "lexico_efectos_propuestas.json"
         lock_file = g_path / "lexico_efectos_propuestas.json.lock"
         try:
@@ -129,19 +130,20 @@ class GestorEntidadesBadges:
                 logger.info(f"[Dynamic FX] Nueva propuesta de efecto registrada: {prop_data.get('id_efecto')}")
         except Exception as err:
             logger.warning(f"Error al persistir propuesta FX: {err}")
+        return True
 
-    def registrar_propuesta_entidad(self, prop_data: Dict[str, Any]) -> None:
-        """Registra una propuesta de entidad (personaje o sitio) emitida por IA en la cola de la novela."""
+    def registrar_propuesta_entidad(self, prop_data: Dict[str, Any]) -> bool:
+        """Registra una propuesta de entidad emitida por IA evitando duplicados; retorna True si fue aceptada."""
         if not isinstance(prop_data, dict):
-            return
+            return False
         nom = prop_data.get("nombre_mostrar") or prop_data.get("id") or ""
         nom_clean = str(nom).strip()
         if not nom_clean:
-            return
+            return False
 
         ent_id = normalizar_slug_entidad(prop_data.get("id") or nom_clean)
         if not ent_id:
-            return
+            return False
 
         prop_data["id"] = ent_id
         prop_data["nombre_mostrar"] = nom_clean
@@ -161,7 +163,7 @@ class GestorEntidadesBadges:
         )
         if dup_mem:
             logger.debug(f"[Entity Proposal] '{ent_id}' omitida ({razon_mem}).")
-            return
+            return False
         self.ctx.propuestas_entidades_emitidas.append(prop_data)
 
         if target_dir:
@@ -183,4 +185,5 @@ class GestorEntidadesBadges:
                     logger.info(f"[Entity Proposal] Nueva entidad propuesta registrada: {ent_id} ({nom_clean})")
             except Exception as err:
                 logger.warning(f"Error al persistir propuesta de entidad: {err}")
+        return True
 

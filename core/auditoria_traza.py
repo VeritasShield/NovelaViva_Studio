@@ -188,6 +188,7 @@ class ColectorAuditoriaNulo:
     def __init__(self, *_: Any, **__: Any) -> None: pass
     def registrar_system_instruction(self, texto: Optional[str]) -> Optional[str]: return None
     def registrar_etapa(self, *_: Any, **__: Any) -> None: return None
+    def actualizar_delta_etapa(self, *_: Any, **__: Any) -> None: return None
     def registrar_llamada_ia(self, *_: Any, **__: Any) -> None: return None
     def registrar_decision_validador(self, *_: Any, **__: Any) -> None: return None
     def registrar_elemento(self, *_: Any, **__: Any) -> None: return None
@@ -235,6 +236,20 @@ class ColectorAuditoriaCapitulo:
     ) -> None:
         etapa = TrazaEtapa(nombre, round(inicio_ms, 3), round(duracion_ms, 3), _freeze_dict(entrada_resumen), _freeze_dict(salida_resumen), _freeze_dict(delta_stats))
         with self._lock: self._etapas.append(etapa)
+
+    def actualizar_delta_etapa(self, nombre: str, **campos: Any) -> None:
+        if not campos:
+            return
+        with self._lock:
+            for idx in range(len(self._etapas) - 1, -1, -1):
+                et = self._etapas[idx]
+                if et.nombre == nombre:
+                    merged = {**dict(et.delta_stats), **campos}
+                    self._etapas[idx] = TrazaEtapa(
+                        et.nombre, et.inicio_ms, et.duracion_ms,
+                        et.entrada_resumen, et.salida_resumen, _freeze_dict(merged),
+                    )
+                    break
 
     def registrar_llamada_ia(
         self, operacion: str, system_instruction: Optional[str] = None, safety_ratings: Optional[Iterable[Mapping[str, Any]]] = None,

@@ -71,9 +71,14 @@ def aplicar_fallback_atribucion(
     linea_reconstruida: str,
     linea_siguiente: Optional[str],
     adjuntar_badge_fn: Callable[[str, List[TokenDialogo], str, str], str],
+    *,
+    es_hablante_incierto: bool = False,
 ) -> Tuple[str, Optional[str]]:
     """Resuelve el hablante cuando la acotación no lo identificó explícitamente."""
     ctx._ultimo_origen_fallback = None
+    if es_hablante_incierto:
+        ctx._ultimo_origen_fallback = OrigenAtribucion.SIN_ATRIBUIR
+        return linea_reconstruida, None
     personaje_final: Optional[str] = None
 
     # 0.5. Continuación por párrafo puente inmediato (excluye intros terminadas en ':')

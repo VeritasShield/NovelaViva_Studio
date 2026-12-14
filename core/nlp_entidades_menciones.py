@@ -8,6 +8,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Pattern, Set, Tuple
 
+from core.ia_identidad_difusa import resolver_identidad_difusa_universal as _resolver_identidad_difusa_ssot
 from core.nlp_lexico_dialogo import PATRON_VERBO_TRANSITIVO_SOMATICO
 
 logger = logging.getLogger("NovelaViva.NLPEntidadesMenciones")
@@ -37,65 +38,8 @@ def resolver_identidad_difusa_universal(
     nombre_candidato: str,
     db_entidades: Dict[str, Any]
 ) -> Optional[str]:
-    """
-    Resuelve la identidad de un nombre con posible errata OCR/morfosintáctica (Levenshtein <= 1).
-    Restricciones estrictas anti-falsos positivos:
-    - Coincidencia exacta de cantidad de tokens o sub-token >= 5 caracteres.
-    """
-    if not nombre_candidato or not db_entidades:
-        return None
-    cand_tokens = [t.lower() for t in nombre_candidato.strip().split() if t.strip()]
-    if not cand_tokens:
-        return None
-    num_tokens_cand = len(cand_tokens)
-    if num_tokens_cand == 1 and len(cand_tokens[0]) < 5:
-        return None
-
-    exactos_uni: List[str] = []
-    difusos_uni: List[str] = []
-
-    for pid, pdata in db_entidades.items():
-        nombres_comparar: List[str] = []
-        if isinstance(pdata, dict):
-            if "nombre_mostrar" in pdata and pdata["nombre_mostrar"]:
-                nombres_comparar.append(pdata["nombre_mostrar"])
-            for al in pdata.get("alias", []):
-                if al and al not in nombres_comparar:
-                    nombres_comparar.append(al)
-        elif isinstance(pdata, str):
-            nombres_comparar.append(pdata)
-
-        for ref_nombre in nombres_comparar:
-            ref_tokens = [t.lower() for t in ref_nombre.strip().split() if t.strip()]
-            if len(ref_tokens) == num_tokens_cand:
-                if num_tokens_cand == 1:
-                    if len(ref_tokens[0]) < 5:
-                        continue
-                    d = distancia_edicion_levenshtein(cand_tokens[0], ref_tokens[0])
-                    if d == 0 and pid not in exactos_uni:
-                        exactos_uni.append(pid)
-                    elif d == 1 and pid not in difusos_uni:
-                        difusos_uni.append(pid)
-                else:
-                    distancias = [distancia_edicion_levenshtein(c, r) for c, r in zip(cand_tokens, ref_tokens)]
-                    if all(d <= 1 for d in distancias) and sum(distancias) <= 1:
-                        return pid
-            elif num_tokens_cand == 1 and len(cand_tokens[0]) >= 5:
-                cand = cand_tokens[0]
-                for r_tok in ref_tokens:
-                    if len(r_tok) >= 5:
-                        d = distancia_edicion_levenshtein(cand, r_tok)
-                        if d == 0 and pid not in exactos_uni:
-                            exactos_uni.append(pid)
-                        elif d == 1 and pid not in difusos_uni:
-                            difusos_uni.append(pid)
-
-    if num_tokens_cand == 1:
-        if len(exactos_uni) == 1:
-            return exactos_uni[0]
-        if not exactos_uni and len(difusos_uni) == 1:
-            return difusos_uni[0]
-    return None
+    """Delega en el SSOT core.ia_identidad_difusa exigiendo longitud mínima >= 5 en tokens únicos."""
+    return _resolver_identidad_difusa_ssot(nombre_candidato, db_entidades, min_longitud_uni=5)
 
 
 def es_objeto_preposicional(

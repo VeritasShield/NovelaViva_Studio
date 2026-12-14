@@ -11,13 +11,15 @@ from core.ia_arquetipos_paleta import distancia_edicion_levenshtein
 
 def resolver_identidad_difusa_universal(
     nombre_candidato: str,
-    entidades_conocidas: Dict[str, Any]
+    entidades_conocidas: Dict[str, Any],
+    *,
+    min_longitud_uni: int = 4,
 ) -> Optional[str]:
     """
     Resuelve la identidad de un nombre con posible errata OCR/morfosintáctica (Levenshtein <= 1).
     Restricciones estrictas anti-falsos positivos:
     - Coincidencia exacta de cantidad de tokens o sub-token >= 5 caracteres.
-    - Para nombres de 1 sola palabra: longitud mínima >= 4 con anclaje de bordes.
+    - Para nombres de 1 sola palabra: longitud mínima configurable (defecto 4 con anclaje de bordes).
     - Para múltiples palabras: a lo sumo un token puede tener distancia == 1.
     """
     if not nombre_candidato or not entidades_conocidas:
@@ -27,8 +29,9 @@ def resolver_identidad_difusa_universal(
     if not cand_tokens:
         return None
 
+    min_uni = max(4, int(min_longitud_uni))
     num_tokens_cand = len(cand_tokens)
-    if num_tokens_cand == 1 and len(cand_tokens[0]) < 4:
+    if num_tokens_cand == 1 and len(cand_tokens[0]) < min_uni:
         return None
 
     exactos_uni: list[str] = []
@@ -51,7 +54,7 @@ def resolver_identidad_difusa_universal(
                 if num_tokens_cand == 1:
                     c_tok = cand_tokens[0]
                     r_tok = ref_tokens[0]
-                    if len(c_tok) < 4 or len(r_tok) < 4:
+                    if len(c_tok) < min_uni or len(r_tok) < min_uni:
                         continue
                     if len(c_tok) == 4 or len(r_tok) == 4:
                         if not (c_tok[:2] == r_tok[:2] and c_tok[-1] == r_tok[-1]):

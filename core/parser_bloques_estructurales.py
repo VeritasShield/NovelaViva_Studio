@@ -295,7 +295,13 @@ class ProcesadorBloquesEstructurales:
         linea_sin_em_tags = re.sub(r'</?em>', '', linea).strip()
         es_intro_manchas = bool(re.search(r'\b(?:manchas|gotas|humedad|water\s+stains)\b', linea_sin_em_tags, re.IGNORECASE))
         es_intro_habla = bool(re.search(r'\b(?:dijo|pregunt[oó]|respondi[oó]|musit[oó]|murmur(?:aba|[oó])|exclam[oó]|asinti[oó]|a[ñn]adi[oó]|agreg[oó]|grit[oó]|habl[oó]|susurr[oó]|despu[eé]s|mirando)\b', linea_sin_em_tags, re.IGNORECASE))
-        if linea_sin_em_tags.endswith(":") and not es_intro_manchas and not es_intro_habla and not linea.startswith(("<div", "<figure", "<h", "—", "--", "#", "⟦")):
+        if (
+            linea_sin_em_tags.endswith(":")
+            and not es_intro_manchas
+            and not es_intro_habla
+            and linea.count("«") <= linea.count("»")
+            and not linea.startswith(("<div", "<figure", "<h", "—", "--", "#", "⟦"))
+        ):
             curr_dogma = idx + 1
             versos_dogma: List[str] = []
             while curr_dogma < total_lineas and len(versos_dogma) < 5:
@@ -303,7 +309,13 @@ class ProcesadorBloquesEstructurales:
                 if not l_cand:
                     curr_dogma += 1
                     continue
-                if "⟦H:" in l_cand or l_cand.startswith(("<div", "<figure", "<h", "—", "--", "#", "***", "“", '"', "«", "'")) or l_cand.endswith(":") or len(l_cand.split()) > 14:
+                if (
+                    "⟦H:" in l_cand
+                    or "»" in l_cand
+                    or l_cand.startswith(("<span", "<div", "<figure", "<h", "—", "--", "#", "***", "“", '"', "«", "'"))
+                    or l_cand.endswith(":")
+                    or len(l_cand.split()) > 14
+                ):
                     break
                 versos_dogma.append(l_cand)
                 curr_dogma += 1
