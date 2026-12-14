@@ -31,6 +31,9 @@ def resolver_identidad_difusa_universal(
     if num_tokens_cand == 1 and len(cand_tokens[0]) < 4:
         return None
 
+    exactos_uni: list[str] = []
+    difusos_uni: list[str] = []
+
     for pid, pdata in entidades_conocidas.items():
         nombres_comparar = []
         if isinstance(pdata, dict):
@@ -53,8 +56,11 @@ def resolver_identidad_difusa_universal(
                     if len(c_tok) == 4 or len(r_tok) == 4:
                         if not (c_tok[:2] == r_tok[:2] and c_tok[-1] == r_tok[-1]):
                             continue
-                    if distancia_edicion_levenshtein(c_tok, r_tok) <= 1:
-                        return pid
+                    dist = distancia_edicion_levenshtein(c_tok, r_tok)
+                    if dist == 0 and pid not in exactos_uni:
+                        exactos_uni.append(pid)
+                    elif dist == 1 and pid not in difusos_uni:
+                        difusos_uni.append(pid)
                 else:
                     distancias = [distancia_edicion_levenshtein(c, r) for c, r in zip(cand_tokens, ref_tokens)]
                     if all(d <= 1 for d in distancias) and sum(distancias) <= 1:
@@ -62,8 +68,18 @@ def resolver_identidad_difusa_universal(
             elif num_tokens_cand == 1 and len(cand_tokens[0]) >= 5:
                 cand = cand_tokens[0]
                 for r_tok in ref_tokens:
-                    if len(r_tok) >= 5 and distancia_edicion_levenshtein(cand, r_tok) <= 1:
-                        return pid
+                    if len(r_tok) >= 5:
+                        dist = distancia_edicion_levenshtein(cand, r_tok)
+                        if dist == 0 and pid not in exactos_uni:
+                            exactos_uni.append(pid)
+                        elif dist == 1 and pid not in difusos_uni:
+                            difusos_uni.append(pid)
+
+    if num_tokens_cand == 1:
+        if len(exactos_uni) == 1:
+            return exactos_uni[0]
+        if not exactos_uni and len(difusos_uni) == 1:
+            return difusos_uni[0]
 
     return None
 

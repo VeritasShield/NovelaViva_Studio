@@ -137,6 +137,7 @@ class RepositorioNovela:
                         list(datos_p_limpio.get("alias") or []),
                         datos,
                         permitir_difuso=False,
+                        genero=datos_p_limpio.get("genero"),
                     )
                     if canon_pid and canon_pid in datos:
                         pid_destino = canon_pid

@@ -18,6 +18,38 @@ PREFIJOS_APODO = (
     "mayordomo", "brother", "hermano", "sister", "hermana", "lord", "lady", "sir", "tio",
     "tia", "uncle", "aunt", "sr", "sra", "mr", "mrs",
 )
+_ARTICULOS_CONECTORES_NOMBRE = frozenset({
+    "el", "la", "los", "las", "de", "del", "the", "of", "van", "von",
+})
+_TITULOS_GENERICOS_ALIAS = frozenset(PREFIJOS_APODO) | frozenset({
+    "capitan", "comandante", "general", "teniente", "sargento", "coronel", "jefe", "jefa",
+    "rey", "reina", "principe", "princesa", "emperador", "emperatriz", "duque", "duquesa",
+    "conde", "condesa", "baron", "baronesa", "caballero", "guardia", "soldado", "guardian",
+    "guardiana", "mercader", "comerciante", "sacerdote", "sacerdotisa", "mago", "maga",
+    "sabio", "sabia", "lider", "senor", "senora", "senorita", "don", "dona",
+    "captain", "commander", "chief", "king", "queen", "prince", "princess", "guard",
+    "merchant", "sage", "wizard", "mage",
+})
+
+
+def _generos_en_conflicto(g1: Any, g2: Any) -> bool:
+    """Retorna True cuando ambos géneros explícitos son opuestos (M vs F)."""
+    a = str(g1 or "").strip().upper()
+    b = str(g2 or "").strip().upper()
+    return {a, b} == {"M", "F"}
+
+
+def _tokens_significativos_nombre(texto: str) -> List[str]:
+    """Extrae tokens normalizados excluyendo artículos y conectores preposicionales."""
+    slug = normalizar_slug_entidad(texto)
+    return [t for t in slug.split("_") if t and t not in _ARTICULOS_CONECTORES_NOMBRE]
+
+
+def _nombres_compuestos_divergen(nom_a: str, nom_b: str) -> bool:
+    """Detecta si dos nombres multi-palabra representan entidades compuestas distintas."""
+    toks_a = _tokens_significativos_nombre(nom_a)
+    toks_b = _tokens_significativos_nombre(nom_b)
+    return len(toks_a) >= 2 and len(toks_b) >= 2 and toks_a != toks_b
 
 
 def normalizar_slug_entidad(valor: Any) -> str:
@@ -111,48 +143,85 @@ def elegir_nombre_legible_sitio(item: Dict[str, Any], sid: str, claves: List[str
 
 def buscar_personaje_canonico(
     slug_norm: str, nombre: str, aliases: List[str], db_personajes: Dict[str, Any],
-    *, permitir_difuso: bool = True,
+    *, permitir_difuso: bool = True, genero: Optional[str] = None,
 ) -> Optional[str]:
-    """Resuelve un personaje existente por slug, nombre/alias exacto o normalizado, apodo o Levenshtein."""
+    """Resuelve un personaje existente bloqueando colisiones por alias cortos, títulos o géneros opuestos."""
     if not db_personajes:
         return None
     for pid in db_personajes:
         if slug_norm and normalizar_slug_entidad(pid) == slug_norm:
             return pid
-    candidatos_low = {s.strip().lower() for s in [nombre, *aliases] if s and s.strip()}
-    candidatos_norm = {normalizar_slug_entidad(s) for s in [slug_norm, nombre, *aliases] if normalizar_slug_entidad(s)}
+
+    freq_alias_uni: Dict[str, int] = {}
     for pid, pdata in db_personajes.items():
         if not isinstance(pdata, dict):
             continue
-        existentes_low = {
-            str(pdata.get("nombre_mostrar") or "").strip().lower(),
-            str(pdata.get("nombre") or "").strip().lower(),
-        } | {str(a).strip().lower() for a in (pdata.get("alias") or []) if str(a).strip()}
-        existentes_low.discard("")
-        existentes_norm = {
-            normalizar_slug_entidad(pid),
+        refs_p = {
             normalizar_slug_entidad(pdata.get("nombre_mostrar") or ""),
             normalizar_slug_entidad(pdata.get("nombre") or ""),
         } | {normalizar_slug_entidad(a) for a in (pdata.get("alias") or []) if normalizar_slug_entidad(a)}
-        existentes_norm.discard("")
-        if (candidatos_low & existentes_low) or (candidatos_norm & existentes_norm):
+        for ref in refs_p:
+            if ref and "_" not in ref:
+                freq_alias_uni[ref] = freq_alias_uni.get(ref, 0) + 1
+
+    nom_norm = normalizar_slug_entidad(nombre)
+    candidatos_norm = {normalizar_slug_entidad(s) for s in [slug_norm, nombre, *aliases] if normalizar_slug_entidad(s)}
+    for pid, pdata in db_personajes.items():
+        if not isinstance(pdata, dict) or _generos_en_conflicto(genero, pdata.get("genero")):
+            continue
+        nom_exist = str(pdata.get("nombre_mostrar") or pdata.get("nombre") or "").strip()
+        nom_exist_norm = normalizar_slug_entidad(nom_exist)
+        if nom_norm and nom_exist_norm and nom_norm == nom_exist_norm:
             return pid
+        existentes_norm = {
+            normalizar_slug_entidad(pid),
+            nom_exist_norm,
+        } | {normalizar_slug_entidad(a) for a in (pdata.get("alias") or []) if normalizar_slug_entidad(a)}
+        existentes_norm.discard("")
+        comunes = (candidatos_norm & existentes_norm) - _TITULOS_GENERICOS_ALIAS
+        if not comunes:
+            continue
+        if _nombres_compuestos_divergen(nombre, nom_exist):
+            if (nom_norm and nom_norm in existentes_norm) or any("_" in c for c in comunes):
+                return pid
+            continue
+        if any("_" in c or freq_alias_uni.get(c, 0) <= 1 for c in comunes):
+            return pid
+
     if not permitir_difuso:
         return None
+
     for pref in PREFIJOS_APODO:
         if slug_norm.startswith(f"{pref}_"):
             raiz = slug_norm[len(pref) + 1:]
-            if len(raiz) >= 3:
+            if len(raiz) >= 3 and raiz not in _TITULOS_GENERICOS_ALIAS:
+                coincidencias: List[str] = []
                 for pid, pdata in db_personajes.items():
+                    if not isinstance(pdata, dict) or _generos_en_conflicto(genero, pdata.get("genero")):
+                        continue
+                    nom_exist = str(pdata.get("nombre_mostrar") or pdata.get("nombre") or "").strip()
+                    if _nombres_compuestos_divergen(nombre, nom_exist):
+                        continue
                     tokens_pid = set(normalizar_slug_entidad(pid).split("_"))
-                    alias_norm = {normalizar_slug_entidad(a) for a in (pdata.get("alias") or [])} if isinstance(pdata, dict) else set()
+                    alias_norm = {normalizar_slug_entidad(a) for a in (pdata.get("alias") or [])}
                     if raiz in tokens_pid or any(raiz in an.split("_") for an in alias_norm):
-                        return pid
-    for cand in [nombre, *aliases]:
+                        coincidencias.append(pid)
+                if len(coincidencias) == 1:
+                    return coincidencias[0]
+
+    es_nombre_compuesto = len(_tokens_significativos_nombre(nombre)) >= 2
+    cands_difusos = (
+        [nombre, *(a for a in aliases if len(_tokens_significativos_nombre(a)) >= 2)]
+        if es_nombre_compuesto else [nombre, *aliases]
+    )
+    for cand in cands_difusos:
         if cand and len(cand.strip()) >= 4:
             pid_dif = resolver_identidad_difusa_universal(cand, db_personajes)
             if pid_dif:
-                return pid_dif
+                pdata_dif = db_personajes.get(pid_dif) or {}
+                nom_dif = str(pdata_dif.get("nombre_mostrar") or pdata_dif.get("nombre") or "").strip()
+                if not _generos_en_conflicto(genero, pdata_dif.get("genero")) and not _nombres_compuestos_divergen(nombre, nom_dif):
+                    return pid_dif
     return None
 
 
@@ -217,6 +286,9 @@ def es_propuesta_entidad_duplicada_o_rechazada(
         if buscar_sitio_canonico(slug_norm, nom, extras, db_sitios or {}):
             return True, "sitio_existente"
     else:
-        if buscar_personaje_canonico(slug_norm, nom, limpiar_lista_cadenas(prop_data.get("alias")), db_personajes or {}):
+        if buscar_personaje_canonico(
+            slug_norm, nom, limpiar_lista_cadenas(prop_data.get("alias")),
+            db_personajes or {}, genero=prop_data.get("genero"),
+        ):
             return True, "personaje_existente"
     return False, "ok"

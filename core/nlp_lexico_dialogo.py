@@ -172,19 +172,32 @@ def compilar_lexico_verbos(verbos_dialogo: Dict[str, Any]) -> Tuple[Set[str], Pa
 
 
 def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tuple[str, str]]:
-    """Construye la lista ordenada de alias y nombres de personajes con expansiones morfológicas universales."""
+    """Construye la lista ordenada de alias filtrando apellidos o tokens simples ambiguos entre personajes."""
     mapeo: List[Tuple[str, str]] = []
+    duenos_tok_unico: Dict[str, Set[str]] = {}
+
+    def _registrar_token(tok: str, pid: str) -> None:
+        t_low = tok.strip().lower()
+        if t_low:
+            duenos_tok_unico.setdefault(t_low, set()).add(pid)
+
     for pid, pdata in db_personajes.items():
         if not isinstance(pdata, dict):
             continue
-        nombre = pdata.get("nombre_mostrar", pid)
-        mapeo.append((nombre.strip(), pid))
+        nombre = str(pdata.get("nombre_mostrar", pid)).strip()
+        mapeo.append((nombre, pid))
+        for tok in nombre.split():
+            if len(tok) >= 3:
+                _registrar_token(tok, pid)
         for alias in pdata.get("alias", []):
             alias_limpio = alias.strip()
             if alias_limpio and alias_limpio != nombre:
                 mapeo.append((alias_limpio, pid))
+                if len(alias_limpio.split()) == 1:
+                    _registrar_token(alias_limpio, pid)
 
     alias_adicionales: List[Tuple[str, str]] = []
+    pref_omitir = {"el", "la", "los", "las", "un", "una", "old", "viejo", "señor", "mr", "mr.", "lady", "lord"}
     for alias_str, pid in list(mapeo):
         a_low = alias_str.lower()
         if a_low.endswith("ora") and len(a_low) > 4:
@@ -195,9 +208,9 @@ def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tupl
             alias_adicionales.extend([(fem, pid), (f"la {fem}", pid), (f"el {alias_str}", pid)])
 
         partes_alias = alias_str.split()
-        if len(partes_alias) == 2 and partes_alias[0].lower() not in {"el", "la", "los", "las", "un", "una", "old", "viejo", "señor", "mr", "mr.", "lady", "lord"}:
+        if len(partes_alias) == 2 and partes_alias[0].lower() not in pref_omitir:
             apellido = partes_alias[1]
-            if len(apellido) >= 4:
+            if len(apellido) >= 4 and len(duenos_tok_unico.get(apellido.lower(), set())) <= 1:
                 alias_adicionales.append((apellido, pid))
                 pref3 = apellido[:3]
                 alias_adicionales.extend([(f"Viejo {pref3}", pid), (f"viejo {pref3}", pid), (f"Old {pref3}", pid)])
@@ -206,6 +219,10 @@ def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tupl
         if not any(a.lower() == nuevo_alias.lower() for a, _ in mapeo):
             mapeo.append((nuevo_alias, pid))
 
-    mapeo.sort(key=lambda x: len(x[0]), reverse=True)
-    return mapeo
+    mapeo_filtrado = [
+        (a_str, pid) for a_str, pid in mapeo
+        if len(a_str.split()) > 1 or len(duenos_tok_unico.get(a_str.strip().lower(), set())) <= 1
+    ]
+    mapeo_filtrado.sort(key=lambda x: len(x[0]), reverse=True)
+    return mapeo_filtrado
 

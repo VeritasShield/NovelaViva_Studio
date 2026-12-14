@@ -193,7 +193,7 @@ def rescatar_cold_start_offline(
             continue
         if normalizar_slug_entidad(ent.nombre_mostrar) in rech_norm:
             continue
-        if buscar_personaje_canonico(ent_id, ent.nombre_mostrar, list(ent.alias or []), db_personajes):
+        if buscar_personaje_canonico(ent_id, ent.nombre_mostrar, list(ent.alias or []), db_personajes, genero=ent.genero):
             continue
         cand_p = {"nombre_mostrar": ent.nombre_mostrar, "alias": list(ent.alias or [ent.nombre_mostrar]), "genero": ent.genero, "personalidad": ent.personalidad}
         purged, _ = purgar_entidades_polucionadas({ent_id: cand_p})

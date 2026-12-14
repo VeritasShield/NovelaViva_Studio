@@ -17,6 +17,7 @@ from core.parser_pensamiento_cierre import (
     evaluar_corte_escena_tras_pensamiento, normalizar_comillas_texto_p, procesar_cierre_penso_dual,
 )
 from core.parser_sincronizador_pov import SincronizadorCognitivoPOV
+from core.parser_sitios_h2 import inyectar_subtitulo_sitio_antes_de_parrafo
 
 logger = logging.getLogger("NovelaViva.ParserNarrativaPensamientos")
 
@@ -134,20 +135,12 @@ class ProcesadorNarrativaPensamientos:
                 self.ctx.personajes_en_escena_actual = {sujs_sal[0]}
                 self.ctx.pov_actual_id = sujs_sal[0]
 
-        sitios_cfg = self.ctx.db_sitios_y_sistemas.get("sitios", {})
-        subt_insertar: Optional[str] = None
-        pat_entr = re.compile(r'\b(?:entr[oó]\s+en|lleg[oó]\s+a|se\s+adentr[oó]\s+en|camin[oó]\s+(?:[a-záéíóúñ]+\s+)?(?:hacia|penosamente)|empuj[oó]\s+la\s+puerta|avanz[oó]\s+(?:hacia|pesadamente|con\s+dificultad)|se\s+dirigi[oó]\s+a|se\s+refugi[oó]\s+en|busc[oó]\s+refugio\s+en|trudged|entered|stepped\s+into)\b', re.IGNORECASE)
-        for sid, sdata in sitios_cfg.items():
-            subt = sdata.get("subtitulo_escena")
-            if subt and sid not in estado.sitios_subtitulados:
-                nombres = [k.lower() for k in sdata.get("nombres_clave", [])]
-                for orac in (s.strip().lower() for s in re.split(r'(?<=[.!?])\s+', linea) if s.strip()):
-                    if any(re.search(rf'\b{re.escape(k)}\b', orac) for k in nombres) and (pat_entr.search(orac) or any(re.search(r'\b(?:pelea|batalla|salir|salido|fuera|huida|cacer[íi]a)\b', k) for k in nombres)):
-                        estado.sitios_subtitulados.add(sid)
-                        subt_insertar = subt
-                        break
-                if subt_insertar:
-                    break
+        inyectar_subtitulo_sitio_antes_de_parrafo(
+            linea,
+            self.ctx.db_sitios_y_sistemas.get("sitios", {}),
+            estado,
+            elementos,
+        )
 
         if self.ctx.pensamientos_cajas_nlp.es_onomatopeya_o_sonido_puro(linea):
             linea_ono = re.sub(r'</?em>', '', linea).strip()
@@ -272,9 +265,6 @@ class ProcesadorNarrativaPensamientos:
                 elementos.append(elem_acc)
                 self.ctx.ultimo_elemento_narrativo = elem_acc
                 estado.total_parrafos_emitidos += 1
-                if subt_insertar:
-                    elementos.append(ElementoTexto(tipo="h2", contenido_raw=subt_insertar, contenido_html=f'<h2>{subt_insertar}</h2>'))
-                    estado.sitios_ya_presentados_en_escena.clear()
                 estado.ultimo_parrafo_narrativo = linea
                 return idx + 1
 
@@ -286,10 +276,6 @@ class ProcesadorNarrativaPensamientos:
         elementos.append(elem_narr)
         self.ctx.ultimo_elemento_narrativo = elem_narr
         estado.total_parrafos_emitidos += 1
-
-        if subt_insertar:
-            elementos.append(ElementoTexto(tipo="h2", contenido_raw=subt_insertar, contenido_html=f'<h2>{subt_insertar}</h2>'))
-            estado.sitios_ya_presentados_en_escena.clear()
 
         estado.ultimo_parrafo_narrativo = linea
         return idx + 1

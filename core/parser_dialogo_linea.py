@@ -91,6 +91,23 @@ class ProcesadorLineaDialogo:
                 t.hablante_id = pid
         return linea_reconstruida
 
+    def _resolver_alias_hint_seguro(self, hint_low: str) -> Optional[str]:
+        """Resuelve un hint `⟦H:...⟧` por alias exacto o coincidencia de palabra completa única (>= 4 chars)."""
+        alias_ord = getattr(self.ctx, "alias_ordenados", [])
+        exactos = {pid for a_low, pid, _ in alias_ord if a_low == hint_low}
+        if len(exactos) == 1:
+            return next(iter(exactos))
+        if len(hint_low) < 4:
+            return None
+        pids_palabra = {
+            pid for a_low, pid, _ in alias_ord
+            if len(a_low) >= 4 and (
+                re.search(rf'\b{re.escape(a_low)}\b', hint_low)
+                or re.search(rf'\b{re.escape(hint_low)}\b', a_low)
+            )
+        }
+        return next(iter(pids_palabra)) if len(pids_palabra) == 1 else None
+
     def procesar_linea_dialogo(
         self, linea: str, linea_siguiente: Optional[str] = None
     ) -> Tuple[str, Optional[str]]:
@@ -116,7 +133,7 @@ class ProcesadorLineaDialogo:
                 es_hablante_incierto = True
             else:
                 pid_m = self.ctx.resolver_entidad_por_nombre_o_fuzzy(nombre_hint)
-                hablante_override_id = pid_m or (hint_low if hint_low in self.ctx.db_personajes else next((pid for a_low, pid, _ in getattr(self.ctx, "alias_ordenados", []) if a_low == hint_low or a_low in hint_low or hint_low in a_low), None))
+                hablante_override_id = pid_m or (hint_low if hint_low in self.ctx.db_personajes else self._resolver_alias_hint_seguro(hint_low))
                 gemini_tag_resuelto = hablante_override_id
                 if hablante_override_id is None:
                     gemini_tag_descartado_razon = "no_resuelto"

@@ -168,10 +168,12 @@ def procesar_deltas_entidades(
                 slugs_evaluados.add(nom_slug)
         aliases = limpiar_lista_cadenas(item.get("alias"))
         accion = str(item.get("accion") or "").strip().lower()
+        gen_raw = str(item.get("genero") or "").strip().upper()
+        genero_in = gen_raw if gen_raw in ("M", "F", "O") else None
         if ent_id in rech_norm or normalizar_slug_entidad(nombre) in rech_norm:
             stats["descartadas"] += 1
             continue
-        canon_pid = buscar_personaje_canonico(ent_id, nombre, aliases, db_personajes)
+        canon_pid = buscar_personaje_canonico(ent_id, nombre, aliases, db_personajes, genero=genero_in)
         if canon_pid:
             pdata = db_personajes.setdefault(canon_pid, {})
             exist_low = {str(a).strip().lower() for a in (pdata.get("alias") or []) if str(a).strip()}

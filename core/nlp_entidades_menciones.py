@@ -51,6 +51,9 @@ def resolver_identidad_difusa_universal(
     if num_tokens_cand == 1 and len(cand_tokens[0]) < 5:
         return None
 
+    exactos_uni: List[str] = []
+    difusos_uni: List[str] = []
+
     for pid, pdata in db_entidades.items():
         nombres_comparar: List[str] = []
         if isinstance(pdata, dict):
@@ -69,8 +72,10 @@ def resolver_identidad_difusa_universal(
                     if len(ref_tokens[0]) < 5:
                         continue
                     d = distancia_edicion_levenshtein(cand_tokens[0], ref_tokens[0])
-                    if d <= 1:
-                        return pid
+                    if d == 0 and pid not in exactos_uni:
+                        exactos_uni.append(pid)
+                    elif d == 1 and pid not in difusos_uni:
+                        difusos_uni.append(pid)
                 else:
                     distancias = [distancia_edicion_levenshtein(c, r) for c, r in zip(cand_tokens, ref_tokens)]
                     if all(d <= 1 for d in distancias) and sum(distancias) <= 1:
@@ -78,8 +83,18 @@ def resolver_identidad_difusa_universal(
             elif num_tokens_cand == 1 and len(cand_tokens[0]) >= 5:
                 cand = cand_tokens[0]
                 for r_tok in ref_tokens:
-                    if len(r_tok) >= 5 and distancia_edicion_levenshtein(cand, r_tok) <= 1:
-                        return pid
+                    if len(r_tok) >= 5:
+                        d = distancia_edicion_levenshtein(cand, r_tok)
+                        if d == 0 and pid not in exactos_uni:
+                            exactos_uni.append(pid)
+                        elif d == 1 and pid not in difusos_uni:
+                            difusos_uni.append(pid)
+
+    if num_tokens_cand == 1:
+        if len(exactos_uni) == 1:
+            return exactos_uni[0]
+        if not exactos_uni and len(difusos_uni) == 1:
+            return difusos_uni[0]
     return None
 
 
