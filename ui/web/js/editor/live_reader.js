@@ -328,10 +328,11 @@ export class LiveReaderController {
 
     const sizePt = fontSize || this.fontSizeActual || this.FONT_SIZE_DEFAULT;
     const escalaPct = this.normalizarEscalaPct(ilustracionEscalaPct ?? this.ilustracionEscalaPct);
+    const esEmbebido = !docObjetivo || docObjetivo === this.liveReader?.contentDocument;
     overrideStyle.textContent = generarCssOverridesPreview({
       fontSize: `${sizePt}pt`,
       fontFamily: fontFamily || this.fontFamilyActual || "Lora",
       themeMode: themeMode || this.themeModeActual || "dark",
-    }, escalaPct);
+    }, escalaPct, { modoEmbebido: esEmbebido });
   }
 }

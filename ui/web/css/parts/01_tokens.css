@@ -76,4 +76,10 @@
   --z-modal: 200;
   --z-toast: 300;
   --transition-fast: 0.2s ease;
+
+  /* Shell Layout Geometry */
+  --nav-height: 48px;
+  --hud-height: 36px;
+  --view-max-width: 1800px;
+  --view-pad-y: 0.5rem;
 }

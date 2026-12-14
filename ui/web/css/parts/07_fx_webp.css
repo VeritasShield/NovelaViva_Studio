@@ -200,6 +200,7 @@
 .fx-studio-modal-box {
   max-width: 980px;
   width: 95vw;
+  min-height: min(560px, 85vh);
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -290,6 +291,7 @@
 /* Nano Banana Local .webp Illustrations Modal */
 .ilus-modal-box { max-width: 820px; width: 95vw; max-height: 90vh; display: flex; flex-direction: column; }
 .ilus-body { display: flex; flex-direction: column; gap: 0.85rem; }
+.ilus-body > * { flex-shrink: 0; }
 .ilus-summary-bar { padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); background: var(--bg-panel-dark); border: 1px solid var(--border-subtle); font-size: 0.8rem; color: var(--text-muted); }
 .ilus-empty-state { padding: 1.1rem; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px dashed var(--border-subtle); text-align: center; color: var(--text-muted); font-size: 0.84rem; line-height: 1.5; }
 .ilus-empty-hint { margin-top: 0.45rem; font-size: 0.76rem; color: var(--text-dim); }

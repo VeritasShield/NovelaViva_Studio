@@ -44,49 +44,40 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.25rem 1.5rem;
+  padding: 0.8rem 1.25rem;
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
-.modal-header-sub {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.modal-header-tag {
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-}
-
-.modal-title {
-  font-family: var(--font-epic);
-  font-size: 1.25rem;
-}
-
-.modal-close-compact {
-  padding: 0.2rem 0.5rem;
-}
+.modal-header-sub { display: flex; align-items: center; gap: 0.5rem; }
+.modal-header-tag { font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); }
+.modal-title { font-family: var(--font-epic); font-size: 1.15rem; font-weight: 700; }
+.modal-close-compact { padding: 0.2rem 0.5rem; }
 
 .modal-body {
-  padding: 1.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.25rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.1rem;
+}
+
+.modal-body > *,
+.wb-body > * {
+  flex-shrink: 0;
 }
 
 .modal-body-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
 
 .modal-footer {
-  padding: 1rem 1.5rem;
+  padding: 0.85rem 1.25rem;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: flex-end;
@@ -94,10 +85,7 @@
   flex-shrink: 0;
 }
 
-.modal-footer-split {
-  justify-content: space-between;
-  align-items: center;
-}
+.modal-footer-split { justify-content: space-between; align-items: center; }
 
 /* Modal Navigation Tabs */
 .config-nav-tabs,

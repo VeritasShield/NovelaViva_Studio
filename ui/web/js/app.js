@@ -39,7 +39,7 @@ export class AppRouter {
   async abrirNovela(slug) {
     this.novelaActual = slug;
     if (this.viewDashboard) this.viewDashboard.style.display = "none";
-    if (this.viewWorkbench) this.viewWorkbench.style.display = "block";
+    if (this.viewWorkbench) this.viewWorkbench.style.display = "flex";
     await this.editorWorkbench?.inicializarNovela(slug);
   }
 }

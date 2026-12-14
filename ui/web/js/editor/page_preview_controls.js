@@ -38,7 +38,7 @@ export function normalizarEscalaPct(valor, defecto = 80) {
   return Math.max(40, Math.min(100, Math.round(num)));
 }
 
-export function generarCssOverridesPreview(opciones = {}, escalaGlobalPct = 80) {
+export function generarCssOverridesPreview(opciones = {}, escalaGlobalPct = 80, { modoEmbebido = false } = {}) {
   const sizeRaw = String(opciones.fontSize || "14pt").trim();
   const sizeCss = /^\d{1,2}pt$/i.test(sizeRaw) ? sizeRaw : "14pt";
   const fam = String(opciones.fontFamily || "Lora").replace(/[^A-Za-z0-9 _-]/g, "").trim() || "Lora";
@@ -51,10 +51,12 @@ export function generarCssOverridesPreview(opciones = {}, escalaGlobalPct = 80) 
   };
   const pal = paletas[tema] || paletas.dark;
   const escalaCss = (normalizarEscalaPct(escalaGlobalPct, 80) / 100).toFixed(2);
-  return [
+  const cssBase = [
     `:root { --bg-deep: ${pal.deep}; --bg-primary: ${pal.primary}; --bg-color: ${pal.deep}; --text-main: ${pal.text}; --text-color: ${pal.text}; --font-narrativa: ${famCss}; --font-serif: ${famCss}; --font-size-base: ${sizeCss}; --ilus-escala-global: ${escalaCss}; }`,
     `html, body { font-size: ${sizeCss} !important; font-family: ${famCss} !important; background-color: ${pal.deep} !important; color: ${pal.text} !important; }`,
   ].join("\n");
+  if (!modoEmbebido) return cssBase;
+  return `${cssBase}\n@media screen { body { padding: 0.9rem 1.15rem; } .novela-container { padding: 6px 4px; } }`;
 }
 
 export function generarCssEscalasSlots(mapaSlots = {}) {
