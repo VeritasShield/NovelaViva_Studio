@@ -9,6 +9,19 @@ Motor Editorial Híbrido Autónomo en Python para ingesta, traducción literaria
 - **Audit Trace Pipeline (`Q1`–`Q3`, Prompt Schema `v2.5`):** Trazabilidad inmutable de 7 etapas (`.json` + `.md`) con redacción recursiva de credenciales, detección de caché legada (`cache_schema_stale`) y visor offline interactivo integrado en el Taller Editorial.
 - **Invariante Zero Manual Seeding:** Descubrimiento, atribución y estilizado universales en español e inglés desde estado `{}` sin reglas acopladas a obras concretas.
 
+## Novedades de la versión v2.6.0
+
+- **Hotfix P0 (`es + web_bridge`):** Soporte monolingüe en [core/validador_doble_check.py](core/validador_doble_check.py) y telemetría de idioma en [core/web_bridge_ingesta.py](core/web_bridge_ingesta.py) para preservar íntegramente el texto adaptado y las etiquetas editoriales en capítulos en español ingeridos vía `🌐 Puente Web`.
+- **Panel de Control Windows (`tkinter`, tema Obsidian) e Instalador 1-Clic:** Lanzador gráfico nativo ([scripts/lanzar_studio_windows.py](scripts/lanzar_studio_windows.py)) con control del ciclo de vida del servidor Uvicorn (abrir, reiniciar, detener sin huérfanos, visor de log) y regenerador portable de acceso directo en el Escritorio ([scripts/instalar_acceso_directo.cmd](scripts/instalar_acceso_directo.cmd) / [scripts/crear_acceso_directo_windows.ps1](scripts/crear_acceso_directo_windows.ps1)).
+- **Olas A–C de Integridad del Pipeline Editorial:**
+  - *Ola A (P1):* Protección contra pérdida silenciosa de texto tras `<div class="editor-note">` y `<div class="special-box">` seguidos por separadores `——` ([core/sanitizador_ocr_scraper.py](core/sanitizador_ocr_scraper.py), [core/parser_bloques_estructurales.py](core/parser_bloques_estructurales.py)); propagación SSOT de marcadores `⟦H:id⟧` al dividir diálogos compuestos y clasificación estructural segura en primera persona para `NARRACION_CONTINUA`.
+  - *Ola B (P2):* Guardas anti-colisión de glosario (apellidos compartidos, títulos, nombres repetidos con apellido/epíteto distinto, divergencia de género y resolución con límites de palabra en `⟦H:hint⟧`) más extracción modular de encabezados de sitio en [core/parser_sitios_h2.py](core/parser_sitios_h2.py) (reduciendo [core/parser_narrativa_pensamientos.py](core/parser_narrativa_pensamientos.py) a `281/300 LOC`).
+  - *Ola C (P3 + DRY):* Bloqueo de `⟦H:desconocido⟧` frente a fallbacks ciegos de `intro_dos_puntos`/POV, comillas multilínea `«...»` con FX y reset ante `«` huérfana, telemetría de propuestas FX deduplicadas y `notas_editor` inline sin crecer [core/compilador_capitulo.py](core/compilador_capitulo.py) (`333/335 LOC`), guarda contra doble capa A/B FX y consolidación DRY SSOT de `resolver_identidad_difusa_universal` en [core/ia_identidad_difusa.py](core/ia_identidad_difusa.py).
+- **Recuperación de Layout y Ergonomía UI/UX (`Wave UI-1` & `Wave UI-2`):**
+  - Neutralización limpia por orden de cascada de fugas de `/global_db/estilos_base.css` sobre etiquetas desnudas con cero `!important` nuevos (eliminando `11` `!important` legados de `body` en [ui/web/css/parts/02_base_layout.css](ui/web/css/parts/02_base_layout.css)).
+  - Taller en FlexFlow nativo reemplazando `calc(100vh - 150px)`, pisos anti-colapso en `<= 1100px`, barra superior/HUD/cabeceras de modales compactos, padding embebido acotado para `.novela-container` en `#live-reader` y pruebas Playwright de ratios de viewport ([tests/test_ui_layout_viewport_ratios.py](tests/test_ui_layout_viewport_ratios.py)).
+  - Migración completa (`11/11` parciales HTML en `ui/web/partials/` con `0` atributos `style=` y `0` handlers `on*=`) a tokens Obsidian, franja compartida `.reader-status-strip` en el panel derecho y límite de panel lateral (`155 px`) en Vista Previa A4 para viewports `<= 899px`.
+
 ## Novedades de la versión v2.5.0
 
 - **Fase 0 — Descompresión modular preventiva (`<= 350 LOC`):** Separación de responsabilidades en módulos enfocados manteniendo el `100 %` de los archivos fuente de aplicación por debajo de `350 LOC` (`OVER_350_LOC: []`, `CORE_IMPORTS_UI: []`).
@@ -104,4 +117,4 @@ Ejecuta la suite completa en directorios temporales aislados (sin mutar `bibliot
 python -m pytest -q
 ```
 
-En un equipo con las novelas locales, la suite completa ejecuta `479` pruebas automatizadas (`$0 COP`). Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
+La suite completa reúne `511` pruebas automatizadas a `$0 COP` (`450 passed, 61 skipped` en clon limpio sin novelas locales; `0` fallos, `0` warnings). Los tests de integración histórica sobre capítulos locales no rastreados usan guardas `pytest.mark.skipif` para garantizar portabilidad limpia tras clonar el repositorio.
