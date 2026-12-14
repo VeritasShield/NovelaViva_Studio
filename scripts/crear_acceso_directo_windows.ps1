@@ -24,11 +24,11 @@ $VenvCandidates = @(
 ) | Where-Object { $_ -and (Test-Path $_) }
 
 $PythonExec = $VenvCandidates | Select-Object -First 1
-if (-not $PythonExec -and $AllowSystemPython) {
+if (-not $PythonExec) {
     $SystemCandidates = @(
-        (Get-Command "pythonw.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
-        (Get-Command "python.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
-    ) | Where-Object { $_ -and (Test-Path $_) }
+        (Get-Command "pythonw.exe" -All -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
+        (Get-Command "python.exe" -All -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+    ) | Where-Object { $_ -and (Test-Path $_) -and ($_ -notlike "*\WindowsApps\*") }
     $PythonExec = $SystemCandidates | Select-Object -First 1
 }
 

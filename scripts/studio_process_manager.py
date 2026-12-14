@@ -11,6 +11,7 @@ import logging
 import os
 from enum import Enum
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -60,6 +61,46 @@ def resolver_python_venv(repo_root: Path, *, preferir_gui: bool = False) -> Opti
             if cand.is_file():
                 return cand
     return None
+
+
+def resolver_python_sistema(*, preferir_gui: bool = False) -> Optional[Path]:
+    """Resuelve el intérprete Python del sistema, priorizando el ejecutable actual."""
+    actual = Path(sys.executable) if sys.executable else None
+    if actual is not None and actual.is_file():
+        nombre = actual.name.lower()
+        if not preferir_gui and nombre == "pythonw.exe":
+            hermano = actual.with_name("python.exe")
+            if hermano.is_file():
+                return hermano
+        elif preferir_gui and nombre == "python.exe":
+            hermano = actual.with_name("pythonw.exe")
+            if hermano.is_file():
+                return hermano
+        return actual
+
+    nombres = ("pythonw", "python") if preferir_gui else ("python", "pythonw")
+    for nombre in nombres:
+        encontrado = shutil.which(nombre)
+        if encontrado and "windowsapps" not in encontrado.lower():
+            cand = Path(encontrado)
+            if cand.is_file():
+                return cand
+    return None
+
+
+def resolver_python_ejecucion(
+    repo_root: Path,
+    *,
+    preferir_gui: bool = False,
+    permitir_sistema: bool = True,
+) -> Optional[Path]:
+    """Prioriza .venv/venv local; si no existe y se permite, usa el Python del sistema."""
+    venv_py = resolver_python_venv(repo_root, preferir_gui=preferir_gui)
+    if venv_py is not None:
+        return venv_py
+    if not permitir_sistema:
+        return None
+    return resolver_python_sistema(preferir_gui=preferir_gui)
 
 
 def construir_flags_creacion_windows() -> int:
@@ -142,6 +183,7 @@ class StudioProcessManager:
         port_checker: Optional[Callable[[str, int], bool]] = None,
         is_windows: Optional[bool] = None,
         registrar_atexit: bool = True,
+        permitir_python_sistema: bool = True,
     ) -> None:
         self.host, self.port = host, int(port)
         self.repo_root = Path(repo_root) if repo_root is not None else obtener_raiz_repo()
@@ -149,6 +191,7 @@ class StudioProcessManager:
         self._run = run_factory or subprocess.run
         self._port_checker = port_checker or puerto_activo
         self._is_windows = (os.name == "nt") if is_windows is None else bool(is_windows)
+        self._permitir_python_sistema = bool(permitir_python_sistema)
         self._lock = threading.RLock()
         self._logs: Deque[str] = deque(maxlen=MAX_LOG_LINEAS)
         self._proc: Optional[Any] = None
@@ -219,12 +262,16 @@ class StudioProcessManager:
             main_py = self.repo_root / "main.py"
             if not main_py.is_file():
                 return self._marcar_error(f"No se encontró main.py en '{self.repo_root}'.")
-            py_exec = resolver_python_venv(self.repo_root, preferir_gui=False)
+            py_venv = resolver_python_venv(self.repo_root, preferir_gui=False)
+            py_exec = py_venv or (
+                resolver_python_sistema(preferir_gui=False) if self._permitir_python_sistema else None
+            )
             if py_exec is None:
                 return self._marcar_error(
-                    "No se encontró el entorno virtual .venv\\Scripts\\python.exe.\n\n"
+                    "No se encontró Python en .venv\\Scripts\\python.exe ni en el sistema.\n\n"
                     "Ejecuta en la carpeta del proyecto:\n  python -m venv .venv\n  .\\.venv\\Scripts\\pip install -r requirements.txt"
                 )
+            origen_py = "entorno virtual" if py_venv is not None else "Python del sistema"
 
             flags = construir_flags_creacion_windows() if self._is_windows else 0
             env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"}
@@ -240,7 +287,9 @@ class StudioProcessManager:
 
             self._proc, self._managed_by_us, self._ultimo_error = proc, True, ""
             self._estado = EstadoServidor.INICIANDO
-            self._agregar_log(f"[Control] Iniciando Web Studio (PID {getattr(proc, 'pid', '?')}) en {self.url}...")
+            self._agregar_log(
+                f"[Control] Iniciando Web Studio ({origen_py}, PID {getattr(proc, 'pid', '?')}) en {self.url}..."
+            )
             self._reader_thread = threading.Thread(target=self._leer_salida_proceso, args=(proc,), daemon=True)
             self._reader_thread.start()
             return True, f"Iniciando Web Studio en {self.url}..."
