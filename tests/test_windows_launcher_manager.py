@@ -164,16 +164,39 @@ def test_02_external_port_detected_and_never_killed(tmp_path: Path) -> None:
 
 def test_03_missing_venv_returns_actionable_spanish_error(tmp_path: Path) -> None:
     repo = _preparar_repo_falso(tmp_path, con_venv=False)
+    spawned: List[List[str]] = []
+
+    def fake_popen(cmd: List[str], **_kwargs: Any) -> _FakeProc:
+        spawned.append(cmd)
+        return _FakeProc(pid=5999)
+
     mgr = StudioProcessManager(
         repo_root=repo,
+        popen_factory=fake_popen,
         port_checker=lambda _h, _p: False,
         is_windows=True,
         registrar_atexit=False,
+        permitir_python_sistema=False,
     )
     ok, msg = mgr.iniciar_asincrono()
     assert ok is False
     assert mgr.estado == EstadoServidor.ERROR
     assert ".venv" in msg and "requirements.txt" in msg
+    assert spawned == []
+
+    mgr_sys = StudioProcessManager(
+        repo_root=repo,
+        popen_factory=fake_popen,
+        port_checker=lambda _h, _p: False,
+        is_windows=True,
+        registrar_atexit=False,
+        permitir_python_sistema=True,
+    )
+    ok_sys, _ = mgr_sys.iniciar_asincrono()
+    assert ok_sys is True
+    assert mgr_sys.estado == EstadoServidor.INICIANDO
+    assert len(spawned) == 1
+    mgr_sys.detener()
 
 
 def test_04_log_ring_buffer_caps_at_200_lines(tmp_path: Path) -> None:
@@ -255,13 +278,14 @@ def test_06_pythonw_none_streams_scripts_loc_hygiene_and_gitignore(monkeypatch: 
     if sys.platform.startswith("win"):
         assert not (flags & getattr(subprocess, "DETACHED_PROCESS", 0))
 
-    mgr_src = (BASE_DIR / "scripts" / "studio_process_manager.py").read_text(encoding="utf-8")
-    tree_mgr = ast.parse(mgr_src)
-    for node in ast.walk(tree_mgr):
-        if isinstance(node, ast.Import):
-            assert all(not a.name.startswith("tkinter") for a in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            assert not node.module.startswith("tkinter")
+    for mod_name in ("studio_process_manager.py", "studio_launcher_runtime.py"):
+        mgr_src = (BASE_DIR / "scripts" / mod_name).read_text(encoding="utf-8")
+        tree_mgr = ast.parse(mgr_src)
+        for node in ast.walk(tree_mgr):
+            if isinstance(node, ast.Import):
+                assert all(not a.name.startswith("tkinter") for a in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith("tkinter")
 
     scripts_dir = BASE_DIR / "scripts"
     for p in sorted(scripts_dir.rglob("*")):

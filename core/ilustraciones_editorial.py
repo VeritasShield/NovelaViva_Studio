@@ -127,7 +127,8 @@ def _sanitizar_slots_3nf(slots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             continue
         try:
             slot_id = validar_slot_id(str(item.get("id") or ""))
-        except RutaInseguraError:
+        except RutaInseguraError as err:
+            logger.debug("Ranura de ilustración omitida por ID inválido: %s", err)
             continue
         if slot_id in vistos:
             continue

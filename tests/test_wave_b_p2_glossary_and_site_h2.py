@@ -208,3 +208,31 @@ def test_07_inc4_suppresses_late_h2_in_active_scene_and_allows_post_separator_ar
     idx_h2 = tipos.index("h2")
     assert tipos[idx_h2 : idx_h2 + 2] == ["h2", "parrafo"]
     assert "Torre de Plata" in elems[idx_h2 + 1].contenido_raw
+
+
+def test_08_inc4_site_transition_clears_prior_scene_and_allows_rearrival() -> None:
+    """Al entrar a un sitio B distinto, se limpia el rastro previo y una llegada física posterior a A emite su <h2>."""
+    db_p = {"elena": _personaje("Elena", ["Elena"], "F", "elena")}
+    db_s = {
+        "sitios": {
+            "refugio_tormenta": {
+                "nombres_clave": ["librería", "puerta de madera de la librería"],
+                "subtitulo_escena": "El Refugio en la Tormenta",
+            },
+            "callejon_oscuro": {
+                "nombres_clave": ["el callejón oscuro"],
+                "subtitulo_escena": "El Callejón Oscuro",
+            },
+        },
+        "cajas_especiales": {},
+    }
+    parser = _crear_parser(db_p, db_s)
+    elems = parser.parsear_capitulo(
+        "Las gotas caían sobre la puerta de madera de la librería como de costumbre.\n\n"
+        "Mientras tanto, Elena se adentró en el callejón oscuro bajo la lluvia.\n\n"
+        "A lo lejos divisó la silueta de una librería iluminada.\n\n"
+        "Finalmente, Elena caminó hacia la librería y empujó la puerta para entrar.",
+        es_tier_gemini=True,
+    )
+    h2s = [e.contenido_raw for e in elems if e.tipo == "h2"]
+    assert h2s == ["El Callejón Oscuro", "El Refugio en la Tormenta"]

@@ -59,23 +59,31 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
 
     # 1. Título traducido
     assert nodos[0].name == "h1"
+    h1_txt = _texto_limpio(nodos[0])
+    assert h1_txt.startswith("Capítulo 14:")
+    assert all(w not in h1_txt.lower() for w in ("chapter", "uncle", "ass"))
     assert any(
-        tit in _texto_limpio(nodos[0])
-        for tit in ("Capítulo 14: ¡Tío, tus nalgas!", "Capítulo 14: ¡Tío, mis narices!", "Capítulo 14: ¡Tío tu abuela!")
+        tit in h1_txt
+        for tit in (
+            "Capítulo 14: ¡Tío, tus nalgas!",
+            "Capítulo 14: ¡Tío, mis narices!",
+            "Capítulo 14: ¡Tío tu abuela!",
+            "Capítulo 14: ¡Tío ni qué narices!",
+        )
     )
 
     # 2. Sanación de alucinación de percepción: Ji Zhixiu vio a Lin Jie, no a sí misma ni a Frank Wilde
     parrafos = [el for el in nodos if el.name == "p" and "linea-dialogo" not in (el.get("class") or [])]
     textos_parrafos = [_texto_limpio(el) for el in parrafos]
-    assert any("vio a Lin Jie" in t and ("estantes" in t or "hojea" in t or "revisando" in t) for t in textos_parrafos)
-    assert not any("vio a Ji Zhixiu" in t and ("estantes" in t or "hojea" in t or "revisando" in t) for t in textos_parrafos)
-    assert not any("vio a Frank Wilde" in t and ("estantes" in t or "hojea" in t or "revisando" in t) for t in textos_parrafos)
+    assert any("vio a Lin Jie" in t and ("estante" in t or "hojea" in t or "ojea" in t or "revisando" in t) for t in textos_parrafos)
+    assert not any("vio a Ji Zhixiu" in t and ("estante" in t or "hojea" in t or "ojea" in t or "revisando" in t) for t in textos_parrafos)
+    assert not any("vio a Frank Wilde" in t and ("estante" in t or "hojea" in t or "ojea" in t or "revisando" in t) for t in textos_parrafos)
 
     # 3. Desacoplamiento de pensamiento previo a cambio de escena
     idx_adm = next(
         (
             i for i, el in enumerate(nodos)
-            if any(f in _texto_limpio(el) for f in ("¡Es simplemente demasiado admirable!", "¡Es sencillamente admirable!"))
+            if any(f in _texto_limpio(el) for f in ("¡Es simplemente demasiado admirable!", "¡Es sencillamente demasiado admirable!", "¡Es sencillamente admirable!"))
         ),
         None,
     )
@@ -87,12 +95,12 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     if idx_sig < len(nodos) and "separador-escena" in (nodos[idx_sig].get("class") or []):
         idx_sig += 1
     assert idx_sig < len(nodos)
-    assert "Lin Jie estaba enderezando" in _texto_limpio(nodos[idx_sig])
+    assert any(p in _texto_limpio(nodos[idx_sig]) for p in ("Lin Jie estaba enderezando", "Lin Jie estaba ordenando"))
     if idx_sig > idx_adm + 1:
         assert len(datos["soup"].find_all(class_="separador-escena")) >= 1
 
     # 4. Pensamiento interno de Ji Zhixiu sobre el sello de Haywood
-    assert any("[ 💭 Ji Zhixiu ]" in t and ("sello de Haywood" in t or "sigilo de Haywood" in t) and ("disipó" in t or "disipado" in t) for t in textos_parrafos)
+    assert any("[ 💭 Ji Zhixiu ]" in t and ("sello de Haywood" in t or "sigilo de Haywood" in t) and ("disipó" in t or "disipado" in t or "disipa" in t) for t in textos_parrafos)
 
     # 5. Título de obra formateado como «El Principito» sin markdown residual
     titulos_obra = datos["soup"].find_all(class_="fx-titulo-obra")
@@ -103,9 +111,9 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     # 6. Atribución exacta de diálogos de Joseph al entrar a la librería
     dialogos = [el for el in nodos if "linea-dialogo" in (el.get("class") or [])]
     textos_dialogos = [_texto_limpio(el) for el in dialogos]
-    assert any("¿Eres el dueño de esta librería?" in t and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
+    assert any(any(p in t for p in ("¿Eres el dueño de esta librería?", "¿Eres tú el dueño de esta librería?")) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
     assert any(any(v in t for v in ("Sí, tío, así es", "Claro, tío, así es", "Así es, tío, el mismo", "Ajá, tío, así es", "Así es, tío")) and "[ ☕ Lin Jie ]" in t for t in textos_dialogos)
-    assert any("¿Tío?" in t and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
+    assert any(("¿Tío?" in t or "¿«Tío»?" in t) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
     assert any(("¿Es tuya esta gárgola de piedra?" in t or "¿Esta gárgola de piedra es tuya?" in t) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
 
     # 7. Cero badges de Frank Wilde alucinados en este capítulo

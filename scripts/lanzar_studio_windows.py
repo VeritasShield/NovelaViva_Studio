@@ -14,6 +14,11 @@ _RAIZ_REPO = Path(__file__).resolve().parent.parent
 if str(_RAIZ_REPO) not in sys.path:
     sys.path.insert(0, str(_RAIZ_REPO))
 
+from scripts.studio_launcher_runtime import (
+    PALETA_OBSIDIAN as _PALETA,
+    activar_hidpi_windows as _activar_hidpi_windows,
+    escribir_stderr_seguro as _escribir_stderr_seguro,
+)
 from scripts.studio_process_manager import (
     CandadoInstanciaUnica,
     EstadoServidor,
@@ -24,45 +29,6 @@ from scripts.studio_process_manager import (
     puerto_activo,
     resolver_python_venv,
 )
-
-_PALETA = {
-    "bg_base": "#070709",
-    "bg_surface": "#0e0e13",
-    "bg_card": "#14141d",
-    "border": "#262637",
-    "text_main": "#f8fafc",
-    "text_muted": "#94a3b8",
-    "text_disabled": "#64748b",
-    "cyan": "#38bdf8",
-    "emerald": "#10b981",
-    "amber": "#f59e0b",
-    "crimson": "#ef4444",
-    "btn_primary": "#0284c7",
-    "btn_bg": "#1e293b",
-    "btn_hover": "#334155",
-    "btn_danger": "#991b1b",
-}
-
-
-def _activar_hidpi_windows() -> None:
-    """Activa conciencia HiDPI en Windows para renderizar fuentes nítidas en Tkinter."""
-    if sys.platform != "win32":
-        return
-    try:
-        import ctypes
-        try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            ctypes.windll.user32.SetProcessDPIAware()
-    except Exception:
-        pass
-
-
-def _escribir_stderr_seguro(mensaje: str) -> None:
-    """Escribe en stderr solo si el descriptor existe (evita fallos bajo pythonw.exe)."""
-    stream = sys.stderr
-    if stream is not None:
-        stream.write(f"[NovelaViva Studio] {mensaje}\n")
 
 
 def resolver_python_silencioso(repo_root: Optional[Path] = None) -> Optional[Path]:

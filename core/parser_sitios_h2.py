@@ -54,7 +54,8 @@ def detectar_subtitulo_sitio_en_parrafo(
             ):
                 candidato = (sid, str(subt))
                 break
-            estado.sitios_ya_presentados_en_escena.add(sid)
+            if not estado.sitios_ya_presentados_en_escena or sid in estado.sitios_ya_presentados_en_escena:
+                estado.sitios_ya_presentados_en_escena.add(sid)
 
     return candidato
 
@@ -66,6 +67,11 @@ def inyectar_subtitulo_sitio_antes_de_parrafo(
     elementos: List[ElementoTexto],
 ) -> Optional[str]:
     """Inserta <h2> ANTES del párrafo de llegada protegiendo intros con `:` y duplicados."""
+    sep_actual = sum(1 for e in elementos if getattr(e, "tipo", "") == "separador")
+    if sep_actual > getattr(estado, "_sep_vistos_sitios", 0):
+        estado.sitios_ya_presentados_en_escena.clear()
+        setattr(estado, "_sep_vistos_sitios", sep_actual)
+
     detectado = detectar_subtitulo_sitio_en_parrafo(linea, sitios_cfg, estado)
     if not detectado:
         return None
@@ -77,10 +83,12 @@ def inyectar_subtitulo_sitio_antes_de_parrafo(
             return None
         if prev.tipo in ("h1", "h2") and subt.lower() in (prev.contenido_html or "").lower():
             estado.sitios_subtitulados.add(sid)
+            estado.sitios_ya_presentados_en_escena.clear()
             estado.sitios_ya_presentados_en_escena.add(sid)
             return None
 
     estado.sitios_subtitulados.add(sid)
+    estado.sitios_ya_presentados_en_escena.clear()
     estado.sitios_ya_presentados_en_escena.add(sid)
     elementos.append(ElementoTexto(tipo="h2", contenido_raw=subt, contenido_html=f"<h2>{escapar_html(subt)}</h2>"))
     return subt
