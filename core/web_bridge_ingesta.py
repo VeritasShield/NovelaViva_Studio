@@ -93,13 +93,14 @@ def ejecutar_ingesta_web_bridge(
     texto_limpio_fuente = SanitizadorLiterario.limpiar_ruido_scraper(texto_crudo)
     texto_segmentado = SanitizadorLiterario.segmentar_bloques_narrativos(texto_limpio_fuente)
     if aud_on:
+        es_ingles_fuente = bool(getattr(audit, "idioma_detectado", "en") == "en")
         audit.registrar_etapa(
             "entrada_y_presanitizacion",
             t_s1,
             audit.elapsed_ms() - t_s1,
             resumen_texto(texto_crudo),
             resumen_texto(texto_segmentado),
-            {"es_ingles": True, "bypass_traduccion_es": False, "origen_externo": "web_bridge"},
+            {"es_ingles": es_ingles_fuente, "bypass_traduccion_es": False, "origen_externo": "web_bridge"},
         )
 
     t_s2 = audit.elapsed_ms() if aud_on else 0.0

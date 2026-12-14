@@ -12,6 +12,7 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.auditoria_hooks import resumen_texto
+from core.parser_modelos import es_linea_separador_escena
 from core.validador_alineacion_bp import alinear_y_corregir_traduccion as _alinear_bp_impl
 from core.validador_blueprint import (
     RE_CITAS_INGLES,
@@ -20,6 +21,13 @@ from core.validador_blueprint import (
 )
 
 logger = logging.getLogger("NovelaViva.ValidadorDobleCheck")
+
+_RE_DIV_OPEN = re.compile(r'<div\b[^>]*>', re.IGNORECASE)
+_RE_DIV_CLOSE = re.compile(r'</div>', re.IGNORECASE)
+_PREFIJOS_HTML_BLOQUE = (
+    "<div", "</div", "<figure", "</figure", "<svg", "</svg",
+    "<p", "</p", "<ul", "</ul", "<li", "</li", "<h",
+)
 
 
 class ModoValidacion(str, Enum):
@@ -81,25 +89,63 @@ class ValidadorDobleCheck:
         return bloque if (es_pasado and not tiene_1ra and not tiene_preg) else f"<em>{bloque}</em>"
 
     @classmethod
-    def normalizar_monolingue_espanol(cls, texto_espanol: str, db_personajes: Dict[str, Any], audit: Optional[Any] = None) -> str:
-        """Modo Monolingüe: estandariza rayas y limpia <em> narrativos sin comprobación bilingüe."""
-        if not texto_espanol: return ""
+    def normalizar_monolingue_espanol(
+        cls,
+        texto_espanol: str,
+        db_personajes: Dict[str, Any],
+        audit: Optional[Any] = None,
+        *,
+        texto_adaptado_preservado: bool = False,
+    ) -> str:
+        """Modo Monolingüe: estandariza rayas dialogales protegiendo bloques/divisores y registra métricas."""
+        if not texto_espanol:
+            return ""
         aud_on = bool(audit and getattr(audit, "habilitado", False))
-        lineas_procesadas = []
+        ini_ms = audit.elapsed_ms() if aud_on else 0.0
+        lineas_procesadas: List[str] = []
         rayas_norm = 0
+        div_depth = 0
         for l in texto_espanol.splitlines():
             l_strip = l.strip()
-            if not l_strip: continue
-            if l_strip.startswith(("--", "- ", "-")):
-                l_strip = "—" + l_strip.lstrip("- ")
-                rayas_norm += 1
+            if not l_strip:
+                continue
+            opens = len(_RE_DIV_OPEN.findall(l_strip))
+            closes = len(_RE_DIV_CLOSE.findall(l_strip))
+            es_protegida = (
+                div_depth > 0
+                or opens > 0
+                or closes > 0
+                or l_strip.lower().startswith(_PREFIJOS_HTML_BLOQUE)
+                or l_strip.startswith("⟦")
+                or es_linea_separador_escena(l_strip)
+            )
+            if not es_protegida and l_strip.startswith(("--", "- ", "-")):
+                cuerpo = l_strip.lstrip("- ")
+                if cuerpo:
+                    l_strip = "—" + cuerpo
+                    rayas_norm += 1
             lineas_procesadas.append(l_strip)
+            div_depth = max(0, div_depth + opens - closes)
         unido = "\n\n".join(lineas_procesadas)
         res = re.sub(r'<em>([\s\S]*?)</em>', cls._limpiar_em_narrativo, unido)
         if aud_on:
+            dur_ms = max(0.0, audit.elapsed_ms() - ini_ms)
             if rayas_norm:
-                audit.registrar_decision_validador("validador_doble_check", "normalizar_rayas_es", 0, "modificado", "", "", f"{rayas_norm} rayas normalizadas")
-            audit.registrar_etapa("validador_doble_check", 0.0, 0.0, entrada_resumen=resumen_texto(texto_espanol), salida_resumen=resumen_texto(res), delta_stats={"modo": ModoValidacion.MONOLINGUE.value, "rayas_normalizadas": rayas_norm})
+                audit.registrar_decision_validador(
+                    "validador_doble_check", "normalizar_rayas_es", 0, "modificado", "", "", f"{rayas_norm} rayas normalizadas"
+                )
+            audit.registrar_etapa(
+                "validador_doble_check",
+                ini_ms,
+                dur_ms,
+                entrada_resumen=resumen_texto(texto_espanol),
+                salida_resumen=resumen_texto(res),
+                delta_stats={
+                    "modo": ModoValidacion.MONOLINGUE.value,
+                    "rayas_normalizadas": rayas_norm,
+                    "texto_adaptado_preservado": bool(texto_adaptado_preservado),
+                },
+            )
         return res
 
     @classmethod
@@ -113,22 +159,33 @@ class ValidadorDobleCheck:
     ) -> str:
         """
         Punto de entrada universal del validador.
-        Enruta según idioma: BILINGUE (inglés a español) o MONOLINGUE (nativo español).
+        Enruta según idioma: BILINGUE (inglés a español) o MONOLINGUE (preservando texto adaptado si existe).
         """
         aud_on = bool(audit and getattr(audit, "habilitado", False))
+        tiene_trad = isinstance(texto_traducido, str) and bool(texto_traducido.strip())
+        texto_a_validar = texto_traducido if tiene_trad else texto_crudo
         if not es_ingles:
             logger.info("[ValidadorDobleCheck] Modo MONOLINGUE activo (fuente en español). Bypass de alineación bilingüe.")
-            return cls.normalizar_monolingue_espanol(texto_crudo, db_personajes, audit=audit)
+            return cls.normalizar_monolingue_espanol(
+                texto_a_validar,
+                db_personajes,
+                audit=audit,
+                texto_adaptado_preservado=tiene_trad,
+            )
 
         logger.info("[ValidadorDobleCheck] Modo BILINGUE activo ($0 COP). Extrayendo blueprint y alineando traducción...")
-        texto_a_validar = texto_traducido or texto_crudo
         m_c_raw = re.search(r'(?:#{1,6}\s*)?(?:Cap[íi]tulo|Chapter)\s*(\d+)\b', str(texto_crudo)[:300], re.IGNORECASE)
         m_c_tra = re.search(r'(?:#{1,6}\s*)?(?:Cap[íi]tulo|Chapter)\s*(\d+)\b', str(texto_a_validar)[:300], re.IGNORECASE)
         if m_c_raw and m_c_tra and m_c_raw.group(1) != m_c_tra.group(1):
             logger.warning(f"[ValidadorDobleCheck] Discrepancia de capítulo ({m_c_raw.group(1)} vs {m_c_tra.group(1)}). Bypass de alineación de hablantes.")
             if aud_on:
                 audit.registrar_decision_validador("validador_doble_check", "bypass_discrepancia_capitulo", 0, "bypass", m_c_raw.group(1), m_c_tra.group(1), "Discrepancia numérica de capítulo")
-            return cls.normalizar_monolingue_espanol(texto_a_validar, db_personajes, audit=audit)
+            return cls.normalizar_monolingue_espanol(
+                texto_a_validar,
+                db_personajes,
+                audit=audit,
+                texto_adaptado_preservado=tiene_trad,
+            )
         blueprint = cls.extraer_blueprint_origen(texto_crudo, db_personajes)
         return cls.alinear_y_corregir_traduccion(texto_a_validar, blueprint, db_personajes, texto_crudo=texto_crudo, audit=audit)
 
