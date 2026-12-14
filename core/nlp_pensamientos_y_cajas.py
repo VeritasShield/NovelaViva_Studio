@@ -10,6 +10,7 @@ import re
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
 from core.nlp_pensamientos_indirectos import ProcesadorPensamientosIndirectos
+from core.parser_pre_sanitizador_patrones import convertir_asteriscos_markdown_seguro
 from core.sanitizador_html_css import escapar_html, validar_fuente_css, validar_lista_clases_css
 
 logger = logging.getLogger("NovelaViva.NLPPensamientosCajas")
@@ -107,7 +108,7 @@ class GestorPensamientosYCajasNLP:
         if self.es_onomatopeya_o_sonido_puro(texto):
             return re.sub(r'</?em>', '', texto).strip()
 
-        texto_mod = re.sub(r'\*([^\*\n]+)\*', r'<em>\1</em>', texto)
+        texto_mod = convertir_asteriscos_markdown_seguro(texto, marcar_enfasis_lexico=True)
         if texto_mod.startswith("—") or texto_mod.startswith("<"):
             return texto_mod
 

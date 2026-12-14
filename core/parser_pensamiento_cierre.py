@@ -184,16 +184,23 @@ def normalizar_comillas_texto_p(texto_p: str) -> str:
     return "".join(partes)
 
 
+_RE_EM_ENFASIS_LEXICO = re.compile(r'<em\s+class=["\']enfasis-lexico["\']>([\s\S]*?)</em>', re.IGNORECASE)
+
+
 def es_enfasis_lexico_breve(parrafo_em: str, p_tag_raw: Optional[str] = None) -> bool:
     """Detecta énfasis léxico breve (1–3 palabras) incrustado en prosa narrativa para evitar falsos soliloquio_pov."""
-    if p_tag_raw or "thought-badge" in parrafo_em or "<em>" not in parrafo_em:
+    if p_tag_raw or "thought-badge" in parrafo_em:
         return False
-    if parrafo_em.strip().startswith("<em>"):
+    tiene_lex = bool(_RE_EM_ENFASIS_LEXICO.search(parrafo_em))
+    if "<em>" not in parrafo_em:
+        return tiene_lex
+    parrafo_sin_lex = _RE_EM_ENFASIS_LEXICO.sub(r'\1', parrafo_em)
+    if parrafo_sin_lex.strip().startswith("<em>"):
         return False
-    fuera = re.sub(r'<[^>]+>', ' ', re.sub(r'<em>[\s\S]*?</em>', '', parrafo_em)).strip()
+    fuera = re.sub(r'<[^>]+>', ' ', re.sub(r'<em>[\s\S]*?</em>', '', parrafo_sin_lex)).strip()
     if len(re.findall(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+', fuera)) < 4:
         return False
-    spans_em = re.findall(r'<em>([\s\S]*?)</em>', parrafo_em)
+    spans_em = re.findall(r'<em>([\s\S]*?)</em>', parrafo_sin_lex)
     if not spans_em:
         return False
     for raw_em in spans_em:

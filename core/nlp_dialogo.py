@@ -170,7 +170,8 @@ class GestorDialogoNLP:
 
     def es_texto_acotacion(self, texto: str) -> bool:
         """Determina si un fragmento entre rayas es una acotación narrativa vs parte de habla."""
-        t = texto.strip().lower()
+        texto_plano = re.sub(r'<[^>]+>', '', texto or '').strip()
+        t = texto_plano.lower()
         if not t:
             return False
         if self._re_acotacion_verbos.search(t):
@@ -179,7 +180,7 @@ class GestorDialogoNLP:
             return True
         if hasattr(self, "re_somatico_acotacion_voz") and self.re_somatico_acotacion_voz.search(t):
             return True
-        if self._re_acotacion_inquit_cap.match(texto.strip()) and self.buscar_menciones_personajes(texto):
+        if self._re_acotacion_inquit_cap.match(texto_plano) and self.buscar_menciones_personajes(texto_plano):
             return True
         if self._re_acotacion_gerundio_pref.match(t):
             return True
@@ -228,17 +229,18 @@ class GestorDialogoNLP:
 
         cierre_inicial = resto.endswith('—')
         resto_sin_cierre = resto[:-1] if cierre_inicial else resto
-        palabras_resto = resto_sin_cierre.split()
+        resto_plano = re.sub(r'<[^>]+>', '', resto_sin_cierre).strip()
+        palabras_resto = resto_plano.split()
         es_habla_evidente = (
             len(palabras_resto) > 7 or
-            resto_sin_cierre.startswith(("¡", "¿")) or
-            resto_sin_cierre.endswith(("!", "?")) or
+            resto_plano.startswith(("¡", "¿")) or
+            resto_plano.endswith(("!", "?")) or
             (palabras_resto and palabras_resto[0].strip("¡¿,.\"\'—").lower() in {
                 "sí", "si", "no", "pero", "qué", "que", "cómo", "como", "por", "cuándo", "donde",
                 "hola", "bienvenido", "bienvenida", "buenos", "buenas", "oye", "mira", "espera", "gracias"
             })
         )
-        if not es_habla_evidente and self.es_texto_acotacion(resto_sin_cierre) and '—' not in resto_sin_cierre:
+        if not es_habla_evidente and self.es_texto_acotacion(resto_plano) and '—' not in resto_plano:
             return [TokenDialogo(tipo='ACOTACION', contenido=resto_sin_cierre, guion_cierre=cierre_inicial)]
 
         tokens: List[TokenDialogo] = []

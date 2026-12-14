@@ -26,7 +26,9 @@ _PATRON_DESACOPLAR_EFIMERAS_CONSECUTIVAS = re.compile(r'(«(?:S[íi]|No|\.\.\.|�
 _PATRON_DESACOPLAR_EFIMERA_DE_NARRATIVA_O_TAG = re.compile(
     r'(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)\s+(?!(?:asinti|dijo|respondi|pregunt|se\s+quej|coment|[a-zñáéíóú]+\s+(?:⟦H:[^⟧]+⟧\s*)?[A-ZÁÉÍÓÚ]))(?=(?:[A-ZÁÉÍÓÚ\w]|⟦[HPF]))'
 )
-_PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX = re.compile(r'(?<![—-]\.)(?<!\.\.)(?<=[.!?])\s+(?=⟦FX:[^⟧]+⟧)')
+_PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX = re.compile(
+    r'(?<![—-]\.)(?<!\.\.)(?<=[.!?])\s+(?=⟦FX:(?:[^⟧|]*\b(?:escala-grito|escala-rugido|escala-colosal)\b[^⟧|]*)\|)'
+)
 _PATRON_NORMALIZAR_GUION_ANTES_DE_TAG = re.compile(r'(?m)^([ \t]*)—+[ \t]*(⟦H:[^⟧]+⟧)[ \t]*')
 _PATRON_DESENVOLVER_EM_DIALOGO = re.compile(r'(?m)^(\s*(?:⟦H:[^⟧]+⟧\s*)?)<em>\s*(—[^<\n]+?)\s*</em>\s*$')
 _PATRON_CONVERTIR_CITA_TRAS_INTRO_DICENDI = re.compile(
@@ -75,7 +77,52 @@ _PATRON_RAYA_ESPURIA_MITAD_ORACION = re.compile(
     r'(?<![:\n⟧!?])([ \t]+)—+\s*(?=[A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?(?:\s+[a-záéíóúñ]+|[.,;:!?]))'
 )
 _PATRON_CIERRE_CORRUPTO_DIALOGO = re.compile(r'\s*—\.\s*(?=(?:\*|<em>|⟦P:))')
-_PATRON_ASTERISCOS_PENSAMIENTO = re.compile(r'(?<!\*)\*([^*\n]{4,}?)\*(?!\*)')
+_PATRON_ASTERISCOS_PENSAMIENTO = re.compile(
+    r'(?<!\*)(?<!\w)\*([^\s*\n](?:[^*\n]*?[^\s*\n])?)\*(?!\*)(?!\w)'
+)
+_RE_SPLIT_HTML_TAGS = re.compile(r'(<[^>]+>)')
+_RE_PALABRAS_LEX = re.compile(r'[a-zA-ZáéíóúñÁÉÍÓÚÑ]+')
+
+
+def _es_enfasis_asterisco_breve(contenido: str, match_completo: str, linea: str) -> bool:
+    palabras = _RE_PALABRAS_LEX.findall(contenido)
+    if not (1 <= len(palabras) <= 3):
+        return False
+    if contenido.startswith(('¡', '¿', '«', '"', '“', '—')) or any(c in contenido for c in ('?', '!', '¿', '¡')):
+        return False
+    if contenido[0].isupper() and contenido.endswith(('.', '…')):
+        return False
+    esta_incrustado = len(linea.strip()) > len(match_completo)
+    es_termino_corto_minus = len(palabras) <= 2 and contenido[0].islower()
+    return esta_incrustado or es_termino_corto_minus
+
+
+def convertir_asteriscos_markdown_seguro(texto: str, *, marcar_enfasis_lexico: bool = False) -> str:
+    """Convierte *...* Markdown a <em> (o <em class="enfasis-lexico">) solo fuera de etiquetas HTML."""
+    if not texto or "*" not in texto:
+        return texto
+    partes = _RE_SPLIT_HTML_TAGS.split(texto)
+    for idx in range(0, len(partes), 2):
+        seg = partes[idx]
+        if "*" not in seg:
+            continue
+        lineas_out = []
+        for ln in seg.splitlines(keepends=True):
+            if "*" not in ln:
+                lineas_out.append(ln)
+                continue
+            cuerpo_ln = ln.rstrip("\r\n")
+            salto = ln[len(cuerpo_ln):]
+
+            def _reemp(m: re.Match, _ln: str = cuerpo_ln) -> str:
+                contenido = m.group(1)
+                if marcar_enfasis_lexico and _es_enfasis_asterisco_breve(contenido, m.group(0), _ln):
+                    return f'<em class="enfasis-lexico">{contenido}</em>'
+                return f"<em>{contenido}</em>"
+
+            lineas_out.append(_PATRON_ASTERISCOS_PENSAMIENTO.sub(_reemp, cuerpo_ln) + salto)
+        partes[idx] = "".join(lineas_out)
+    return "".join(partes)
 _PATRON_RAYA_TRAS_EM_COGNITIVO = re.compile(
     r'</em>\s*—+\s*(?=(?:frunci[oó]|pens[oó]|pensaba|reflexion[oó]|reflexionaba|medit[oó]|cavil[oó]|[A-ZÁÉÍÓÚ][a-záéíóúñ]+\s+(?:asinti[oó]|pens[oó])))'
 )

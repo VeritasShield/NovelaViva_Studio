@@ -54,7 +54,8 @@ html {
   font-family: var(--font-epic);
   font-size: 0.85em;
   font-weight: 600;
-  margin: 0 0.45em;
+  margin: 0 0.4em 0 0;
+  text-indent: 0;
   vertical-align: baseline;
   display: inline-flex;
   align-items: center;

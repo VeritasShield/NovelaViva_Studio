@@ -9,7 +9,8 @@ from core.sanitizador_html_css import escapar_html
 
 EMOJI_NOTA_DEFECTO = "🍿"
 TITULO_NOTA_EDITOR = "Nota del Editor:"
-
+_RE_EM_LEX_NOTA = re.compile(r'<em\s+class=["\']enfasis-lexico["\']>([\s\S]*?)</em>', re.IGNORECASE)
+_RE_SENTINEL_EM_LEX = re.compile(r'⟦NV_EM_LEX:([^⟧]+)⟧')
 _RE_CABECERA_NOTA = re.compile(
     r'^\s*(?:'
     r'\[\s*(?P<e1>[^\w\s\[\]]+?)?\s*(?:(?:Nota\s+del\s+)?Editor\s*:?)?\s*\]'
@@ -22,7 +23,12 @@ _RE_CABECERA_NOTA = re.compile(
 
 def extraer_cabecera_nota_editor(html_nota: str) -> Tuple[str, str]:
     """Extrae el primer emoji de cabecera y devuelve (emoji, cuerpo_sin_cabeceras_duplicadas)."""
-    texto = re.sub(r'<[^>]+>', '', html_nota or '')
+    bruto = (html_nota or '').replace("⟦NV_EM_LEX:", "")
+    bruto = _RE_EM_LEX_NOTA.sub(
+        lambda m: f"⟦NV_EM_LEX:{re.sub(r'<[^>]+>', '', m.group(1)).replace('⟧', '')}⟧",
+        bruto,
+    )
+    texto = re.sub(r'<[^>]+>', '', bruto)
     texto = re.sub(r'\s+', ' ', texto).strip()
     emoji_encontrado = ""
 
@@ -46,10 +52,14 @@ def construir_html_nota_editor(
     """Construye el bloque HTML canónico SSOT de `.editor-note` con una única cabecera."""
     ico = (icono or "").strip() or EMOJI_NOTA_DEFECTO
     tit = (titulo or "").strip() or TITULO_NOTA_EDITOR
+    cuerpo_seguro = _RE_SENTINEL_EM_LEX.sub(
+        r'<em class="enfasis-lexico">\1</em>',
+        escapar_html((texto or "").strip()),
+    )
     return (
         f'<div class="editor-note">'
         f'<strong class="editor-title"><span class="editor-icon">{escapar_html(ico)}</span> '
         f'{escapar_html(tit)}</strong> '
-        f'{escapar_html((texto or "").strip())}'
+        f'{cuerpo_seguro}'
         f'</div>'
     )

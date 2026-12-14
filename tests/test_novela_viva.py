@@ -2569,7 +2569,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
         """
         ANTI-REGRESSION PROOF:
         Verifica los cuatro pilares del pipeline persistente:
-        1. Base CSS y Badges: .c-tag y .thought-badge tienen márgenes bilaterales (margin: 0 0.45em).
+        1. Base CSS y Badges: .c-tag (margin: 0 0.08em 0 0.35em; text-indent: 0) y .thought-badge (margin: 0 0.4em 0 0).
         2. Recarga dinámica de CSS: GeneradorHTML._cargar_css_base se ejecuta en compilar_html.
         3. Normalización y Lookahead: normalizar_guiones procesa '-Bienvenido.' sin espacio inicial,
            y procesar_linea_dialogo con lookahead atribuye el hablante de la acción subsiguiente.
@@ -2581,8 +2581,10 @@ class TestNovelaVivaStudio(unittest.TestCase):
         # 1. Base CSS y Badges
         css_base = GeneradorHTML.leer_css_base_texto(self.studio.generador_html.css_base_path)
         self.assertIn(".c-tag {", css_base)
-        self.assertIn("margin: 0 0.45em;", css_base)
+        self.assertIn("margin: 0 0.08em 0 0.35em;", css_base)
+        self.assertIn("text-indent: 0;", css_base)
         self.assertIn(".thought-badge {", css_base)
+        self.assertIn("margin: 0 0.4em 0 0;", css_base)
 
         # 2. Normalización de guiones sin espacio
         parser = ParserTexto(

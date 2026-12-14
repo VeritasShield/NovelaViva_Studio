@@ -47,7 +47,7 @@ class ProcesadorLineaDialogo:
             elif token.tipo == 'ACOTACION':
                 cierre = "—" if token.guion_cierre else ""
                 contenido_acot = token.contenido.rstrip('.') if token.guion_cierre else token.contenido
-                prefijo = "" if idx == 0 else " —"
+                prefijo = "" if idx == 0 else "—"
                 partes_html.append(f'<span class="acotacion">{prefijo}{contenido_acot}{cierre}</span>')
 
         return "".join(partes_html)

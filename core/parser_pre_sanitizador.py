@@ -14,8 +14,8 @@ from core.parser_pre_sanitizador_patrones import (
     _PATRON_ACOTACION_POST_DIALOGO_SUJETO_VERBO,
     _PATRON_ACOTACION_POST_DIALOGO_VERBO_SUJETO,
     _PATRON_ACOTACION_RAYA_ESPURIA,
-    _PATRON_ASTERISCOS_PENSAMIENTO,
     _PATRON_CIERRE_CORRUPTO_DIALOGO,
+    convertir_asteriscos_markdown_seguro,
     _PATRON_COMILLAS_OBRA_ASIATICAS,
     _PATRON_CONVERTIR_CITA_TRAS_INTRO_DICENDI,
     _PATRON_CONVERTIR_DIALOGO_COMILLAS_A_GUIONES,
@@ -177,7 +177,7 @@ def sanitizar_rayas_espurias_y_asteriscos(texto: str) -> str:
     texto = _PATRON_TITULO_TRIPLE_ASTERISCO.sub(r'«\1»', texto)
 
     # 15. Convertir pensamientos entre asteriscos simples (*...*) a <em>...</em> ANTES de Ley 3C
-    texto = _PATRON_ASTERISCOS_PENSAMIENTO.sub(r'<em>\1</em>', texto)
+    texto = convertir_asteriscos_markdown_seguro(texto, marcar_enfasis_lexico=True)
 
     # 15.5. Normalizar em anidados sin corromper texto entre etiquetas separadas
     texto = re.sub(r'<em>([^<]*)<em>([^<]+)</em>([^<]*)</em>', r'<em>\1«\2»\3</em>', texto)

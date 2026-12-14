@@ -44,6 +44,12 @@ em, .pensamiento-interno {
   text-shadow: 0 0 10px rgba(196, 181, 253, 0.18);
 }
 
+em.enfasis-lexico {
+  font-style: italic;
+  color: inherit;
+  text-shadow: none;
+}
+
 /* ==========================================================================
    CHARACTER BADGES (.c-tag) & DIALOGUE CITATIONS (.acotacion)
    ========================================================================== */
@@ -62,11 +68,13 @@ em, .pensamiento-interno {
   border-radius: 5px;
   font-size: 0.88em;
   font-weight: 700;
+  font-style: normal;
   font-family: var(--font-epic);
   letter-spacing: 0.04em;
+  text-indent: 0;
   vertical-align: baseline;
   line-height: 1.4;
-  margin: 0 0.45em;
+  margin: 0 0.08em 0 0.35em;
   white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
@@ -87,6 +95,12 @@ em, .pensamiento-interno {
 
 .c-tag .c-nombre {
   font-style: normal;
+}
+
+p.linea-dialogo .c-tag,
+p.linea-dialogo [class*="fx-"],
+p.linea-dialogo [class*="escala-"] {
+  text-indent: 0;
 }
 
 /* ==========================================================================

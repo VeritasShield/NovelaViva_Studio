@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.parser_modelos import PATRON_FX_DINAMICO, PATRON_ILUSTRACION_EDITORIAL, PATRON_VINETA_SVG
+from core.parser_pre_sanitizador_patrones import convertir_asteriscos_markdown_seguro
 from core.parser_preprocesador import formatear_fx_dinamico_match
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
@@ -220,9 +221,8 @@ class AuditoriasDOM:
         if "⟦H:" in html:
             html = re.sub(r'⟦H:[^⟧]+⟧\s*', '', html)
 
-        # Transformación de *...* residual a <em>...</em>
         if "*" in html:
-            html = re.sub(r'(?<!\*)\*([^*\n]{3,}?)\*(?!\*)', r'<em>\1</em>', html)
+            html = convertir_asteriscos_markdown_seguro(html)
 
         elem.contenido_html = html
         return html, elem
