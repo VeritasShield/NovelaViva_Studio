@@ -1,0 +1,118 @@
+{
+  "sitios": {
+    "judea": {
+      "nombres_clave": [
+        "Judea"
+      ],
+      "subtitulo_escena": "Judea",
+      "titulo_ornamental": "Judea",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "jerusalen": {
+      "nombres_clave": [
+        "Jerusalén"
+      ],
+      "subtitulo_escena": "Jerusalén",
+      "titulo_ornamental": "Jerusalén",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "rio_jordan": {
+      "nombres_clave": [
+        "Río Jordán",
+        "río Jordán"
+      ],
+      "subtitulo_escena": "Río Jordán",
+      "titulo_ornamental": "Río Jordán",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "nazaret": {
+      "nombres_clave": [
+        "Nazaret",
+        "Nazaret de Galilea"
+      ],
+      "subtitulo_escena": "Nazaret",
+      "titulo_ornamental": "Nazaret",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "galilea": {
+      "nombres_clave": [
+        "Galilea"
+      ],
+      "subtitulo_escena": "Galilea",
+      "titulo_ornamental": "Galilea",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "mar_de_galilea": {
+      "nombres_clave": [
+        "Mar de Galilea",
+        "mar de Galilea"
+      ],
+      "subtitulo_escena": "Mar de Galilea",
+      "titulo_ornamental": "Mar de Galilea",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "capernaum": {
+      "nombres_clave": [
+        "Capernaúm"
+      ],
+      "subtitulo_escena": "Capernaúm",
+      "titulo_ornamental": "Capernaúm",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "desierto": {
+      "nombres_clave": [
+        "el desierto"
+      ],
+      "subtitulo_escena": "Desierto",
+      "titulo_ornamental": "Desierto",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "sinagoga_de_capernaum": {
+      "nombres_clave": [
+        "la sinagoga"
+      ],
+      "subtitulo_escena": "Sinagoga de Capernaúm",
+      "titulo_ornamental": "Sinagoga de Capernaúm",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    },
+    "casa_de_simon_y_andres": {
+      "nombres_clave": [
+        "la casa de Simón y Andrés"
+      ],
+      "subtitulo_escena": "Casa de Simón y Andrés",
+      "titulo_ornamental": "Casa de Simón y Andrés",
+      "cita_impacto": null,
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": ""
+    }
+  },
+  "cajas_especiales": {}
+}

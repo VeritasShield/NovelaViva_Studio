@@ -1,0 +1,210 @@
+{
+  "jesus": {
+    "nombre_mostrar": "Jesús",
+    "alias": [
+      "Jesús",
+      "Jesús el Mesías",
+      "el Hijo de Dios",
+      "Jesús de Nazaret",
+      "el Santo de Dios"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚕️",
+    "css_alias": "jesus",
+    "color_texto": "#5eead4",
+    "color_fondo": "rgba(19, 78, 74, 0.45)",
+    "color_borde": "rgba(45, 212, 191, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Mesías, predicador y sanador procedente de Nazaret"
+  },
+  "dios": {
+    "nombre_mostrar": "Dios",
+    "alias": [
+      "Dios",
+      "el Señor"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🩸",
+    "css_alias": "dios",
+    "color_texto": "#f87171",
+    "color_fondo": "rgba(153, 27, 27, 0.45)",
+    "color_borde": "rgba(239, 68, 68, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Divinidad cuya voz habla desde el cielo"
+  },
+  "espiritu_santo": {
+    "nombre_mostrar": "Espíritu Santo",
+    "alias": [
+      "Espíritu Santo",
+      "el Espíritu"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🛡️",
+    "css_alias": "espiritu",
+    "color_texto": "#93c5fd",
+    "color_fondo": "rgba(30, 58, 138, 0.45)",
+    "color_borde": "rgba(96, 165, 250, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Presencia divina que desciende sobre Jesús como una paloma"
+  },
+  "isaias": {
+    "nombre_mostrar": "Isaías",
+    "alias": [
+      "Isaías",
+      "el profeta Isaías"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👑",
+    "css_alias": "isaias",
+    "color_texto": "#6ee7b7",
+    "color_fondo": "rgba(6, 78, 59, 0.45)",
+    "color_borde": "rgba(16, 185, 129, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Profeta cuyas escrituras anuncian la venida del mensajero"
+  },
+  "satanas": {
+    "nombre_mostrar": "Satanás",
+    "alias": [
+      "Satanás"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🔮",
+    "css_alias": "satanas",
+    "color_texto": "#c084fc",
+    "color_fondo": "rgba(88, 28, 135, 0.45)",
+    "color_borde": "rgba(168, 85, 247, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Adversario que tienta a Jesús durante cuarenta días en el desierto"
+  },
+  "simon": {
+    "nombre_mostrar": "Simón",
+    "alias": [
+      "Simón"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📺",
+    "css_alias": "simon",
+    "color_texto": "#38bdf8",
+    "color_fondo": "rgba(12, 74, 110, 0.6)",
+    "color_borde": "rgba(56, 189, 248, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Pescador del mar de Galilea y uno de los primeros discípulos de Jesús"
+  },
+  "andres": {
+    "nombre_mostrar": "Andrés",
+    "alias": [
+      "Andrés"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗡️",
+    "css_alias": "andres",
+    "color_texto": "#fdba74",
+    "color_fondo": "rgba(124, 45, 18, 0.45)",
+    "color_borde": "rgba(234, 88, 12, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Pescador hermano de Simón y discípulo de Jesús"
+  },
+  "santiago": {
+    "nombre_mostrar": "Santiago",
+    "alias": [
+      "Santiago"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👁️",
+    "css_alias": "santiago",
+    "color_texto": "#f472b6",
+    "color_fondo": "rgba(131, 24, 67, 0.45)",
+    "color_borde": "rgba(219, 39, 119, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Pescador hijo de Zebedeo y discípulo de Jesús"
+  },
+  "juan_hijo_de_zebedeo": {
+    "nombre_mostrar": "Juan",
+    "alias": [
+      "Juan",
+      "Juan el Bautista",
+      "Juan, hijo de Zebedeo"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📜",
+    "css_alias": "juan",
+    "color_texto": "#fed7aa",
+    "color_fondo": "rgba(120, 53, 15, 0.45)",
+    "color_borde": "rgba(217, 119, 6, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Pescador hijo de Zebedeo, hermano de Santiago y discípulo de Jesús"
+  },
+  "zebedeo": {
+    "nombre_mostrar": "Zebedeo",
+    "alias": [
+      "Zebedeo"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🏹",
+    "css_alias": "zebedeo",
+    "color_texto": "#a3e635",
+    "color_fondo": "rgba(54, 83, 20, 0.45)",
+    "color_borde": "rgba(101, 163, 13, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Padre de Santiago y Juan, propietario de una barca pesquera"
+  },
+  "moises": {
+    "nombre_mostrar": "Moisés",
+    "alias": [
+      "Moisés"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚡",
+    "css_alias": "moises",
+    "color_texto": "#facc15",
+    "color_fondo": "rgba(113, 63, 18, 0.45)",
+    "color_borde": "rgba(202, 138, 4, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Legislador mencionado por la ley de purificación"
+  },
+  "suegra_de_simon": {
+    "nombre_mostrar": "Suegra de Simón",
+    "alias": [
+      "la suegra de Simón"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👵",
+    "css_alias": "suegra",
+    "color_texto": "#7D6608",
+    "color_fondo": "#FCF3CF",
+    "color_borde": "#F9E79F",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Hospitalaria y servicial tras ser sanada de la fiebre."
+  },
+  "espiritu_maligno_de_capernaum": {
+    "nombre_mostrar": "Espíritu maligno de Capernaúm",
+    "alias": [
+      "demonio en la sinagoga",
+      "el espíritu maligno",
+      "espíritu impuro",
+      "espíritu maligno",
+      "un espíritu maligno"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👤",
+    "css_alias": "espiritu",
+    "color_texto": "#FFFFFF",
+    "color_fondo": "#3E2723",
+    "color_borde": "#795548",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Hostil, desafiante y temeroso ante la autoridad divina."
+  }
+}
