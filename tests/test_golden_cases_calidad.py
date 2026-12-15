@@ -122,7 +122,7 @@ def test_gc04_pensamientos_indirectos_p_vs_enfasis_em_y_audit_4b() -> None:
     )
     assert any("thought-badge" in e.contenido_html and "Marco" in e.contenido_html for e in elems)
     p_enfasis = elems[-1]
-    assert "<em>completamente</em>" in p_enfasis.contenido_html and "thought-badge" not in p_enfasis.contenido_html
+    assert '<em class="enfasis-lexico">completamente</em>' in p_enfasis.contenido_html and "thought-badge" not in p_enfasis.contenido_html
 
     d_esc = ElementoTexto(tipo="dialogo", contenido_raw="—Firme.", contenido_html='<p class="linea-dialogo">—<span class="dialogo-habla c-marco">Firme.</span></p>', personaje_id="marco")
     p_amb = ElementoTexto(tipo="parrafo", contenido_raw="<em>Estoy lista.</em>", contenido_html='<p><span class="thought-badge c-marco">[ 💭 Marco ]</span> <em>Estoy lista.</em></p>', metadata={"es_narracion": True, "pensador_id": "marco"})

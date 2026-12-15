@@ -97,6 +97,9 @@ def _extraer_pista(item: Dict[str, Any]) -> str:
     return " ".join(partes)
 
 
+_ANIMACIONES_SIN_TRANSFORM: Tuple[str, ...] = ("nv-fx-aura-pulso", "nv-fx-eco")
+
+
 def generar_css_efectos_personalizados(
     reglas: Iterable[Dict[str, Any]],
     propuestas: Iterable[Dict[str, Any]] = (),
@@ -126,8 +129,14 @@ def generar_css_efectos_personalizados(
         est = _seleccionar_arquetipo_fx(cls_seg, pista)
         extra = f" {est['extra']}" if est.get("extra") else ""
         selectores.append(f".{cls_seg}")
+        usa_solo_flujo = est["anim"].startswith(_ANIMACIONES_SIN_TRANSFORM)
+        display_css = (
+            "display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone;"
+            if usa_solo_flujo
+            else "display: inline-block; max-width: 100%;"
+        )
         lineas.append(
-            f".{cls_seg} {{ display: inline-block; max-width: 100%; --fx-aura: {est['aura']}; "
+            f".{cls_seg} {{ {display_css} --fx-aura: {est['aura']}; "
             f"color: {est['color']}; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); "
             f"animation: {est['anim']};{extra} }}"
         )

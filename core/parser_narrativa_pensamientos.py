@@ -14,7 +14,7 @@ from core.parser_modelos import (
 )
 from core.parser_pensamiento_cierre import (
     deduplicar_em_eco_p_tag, detectar_cita_efimera_sola, es_enfasis_lexico_breve,
-    evaluar_corte_escena_tras_pensamiento, normalizar_comillas_texto_p, procesar_cierre_penso_dual,
+    evaluar_corte_escena_tras_pensamiento, marcar_enfasis_lexico_em, normalizar_comillas_texto_p, procesar_cierre_penso_dual,
 )
 from core.parser_sincronizador_pov import SincronizadorCognitivoPOV
 from core.parser_sitios_h2 import inyectar_subtitulo_sitio_antes_de_parrafo
@@ -209,6 +209,8 @@ class ProcesadorNarrativaPensamientos:
 
         # Anti-Saturación de Insignias de Pensamiento
         es_enfasis = es_enfasis_lexico_breve(parrafo_em, p_tag_raw)
+        if es_enfasis:
+            parrafo_em = marcar_enfasis_lexico_em(parrafo_em)
         if "<em>" in parrafo_em and pensador_parrafo and not es_enfasis:
             incap = getattr(self.ctx, "personajes_incapacitados_escena", set())
             if not p_tag_resuelto and pensador_parrafo in incap:

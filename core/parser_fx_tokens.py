@@ -11,7 +11,10 @@ from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
 MAX_PROPUESTAS_FX_CAPITULO: int = 4
-_CLASES_FX_RESERVADAS = frozenset({"fx-dinamico", "fx-bloque", "fx-materia"})
+MAX_PALABRAS_FX_BLOQUE_INLINE: int = 5
+MAX_CHARS_FX_BLOQUE_INLINE: int = 33
+_CLASES_FX_RESERVADAS = frozenset({"fx-dinamico", "fx-bloque", "fx-materia", "fx-flujo"})
+_RE_HTML_TAG = re.compile(r'<[^>]+>')
 
 _ESCALAS_FX_PERMITIDAS = frozenset({
     "escala-susurro", "escala-fuerte", "escala-grito",
@@ -139,22 +142,34 @@ def clasificar_capas_fx(
     return capa_ab, capa_c
 
 
+def _es_fx_flujo_multipalabra(texto: str) -> bool:
+    """Retorna True si el texto plano (sin tags HTML) corresponde a prosa multilínea (>33 chars o >=5 palabras con >28 chars)."""
+    texto_plano = re.sub(r'\s+', ' ', _RE_HTML_TAG.sub('', str(texto or ""))).strip()
+    if not texto_plano:
+        return False
+    palabras = [w for w in texto_plano.split() if w]
+    return len(texto_plano) > MAX_CHARS_FX_BLOQUE_INLINE or (len(palabras) >= MAX_PALABRAS_FX_BLOQUE_INLINE and len(texto_plano) > 28)
+
+
 def formatear_fx_dinamico_match(
     m: re.Match,
     extra_capa_c: Optional[AbstractSet[str]] = None,
 ) -> str:
     """Valida tokens combinables ⟦FX:...⟧ por lista blanca y separa capas A/B y C en nodos anidados."""
     capa_ab, capa_c = clasificar_capas_fx(m.group("style"), extra_capa_c=extra_capa_c)
-    texto_seguro = escapar_html(m.group("text"))
+    raw_text = m.group("text")
+    es_flujo = _es_fx_flujo_multipalabra(raw_text)
+    texto_seguro = escapar_html(raw_text)
     if not capa_ab and not capa_c:
         return texto_seguro
+    flujo_suf = " fx-flujo" if es_flujo else ""
     if capa_ab and capa_c:
         return (
-            f'<span class="fx-dinamico {" ".join(capa_ab)}">'
+            f'<span class="fx-dinamico {" ".join(capa_ab)}{flujo_suf}">'
             f'<span class="{" ".join(capa_c)}">{texto_seguro}</span></span>'
         )
     clases = " ".join(capa_ab or capa_c)
-    return f'<span class="fx-dinamico {clases}">{texto_seguro}</span>'
+    return f'<span class="fx-dinamico {clases}{flujo_suf}">{texto_seguro}</span>'
 
 
 _formatear_fx_dinamico_match = formatear_fx_dinamico_match

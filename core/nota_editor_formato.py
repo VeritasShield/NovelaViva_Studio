@@ -9,7 +9,7 @@ from core.sanitizador_html_css import escapar_html
 
 EMOJI_NOTA_DEFECTO = "🍿"
 TITULO_NOTA_EDITOR = "Nota del Editor:"
-_RE_EM_LEX_NOTA = re.compile(r'<em\s+class=["\']enfasis-lexico["\']>([\s\S]*?)</em>', re.IGNORECASE)
+_RE_EM_LEX_NOTA = re.compile(r'<em(?:\s+class=["\']enfasis-lexico["\'])?>([\s\S]*?)</em>', re.IGNORECASE)
 _RE_SENTINEL_EM_LEX = re.compile(r'⟦NV_EM_LEX:([^⟧]+)⟧')
 _RE_CABECERA_NOTA = re.compile(
     r'^\s*(?:'

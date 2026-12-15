@@ -44,7 +44,9 @@ em, .pensamiento-interno {
   text-shadow: 0 0 10px rgba(196, 181, 253, 0.18);
 }
 
-em.enfasis-lexico {
+em.enfasis-lexico,
+.editor-note em,
+p.linea-dialogo em {
   font-style: italic;
   color: inherit;
   text-shadow: none;

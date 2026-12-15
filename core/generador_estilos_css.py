@@ -54,7 +54,7 @@ body > svg {
 
 _PATRON_SLOT_ID_CSS = re.compile(r'^ilus_(0[1-9]|[1-9]\d)$')
 _CLASES_FX_ESTATICAS = frozenset({
-    "fx-dinamico", "fx-bloque", "fx-materia", "fx-agonia", "fx-apodo-amenaza",
+    "fx-dinamico", "fx-bloque", "fx-materia", "fx-flujo", "fx-agonia", "fx-apodo-amenaza",
     "fx-arma-maldita", "fx-aura-tabu", "fx-coro-voces", "fx-ejecucion-bestial",
     "fx-escritura-efimera", "fx-impacto-metalico", "fx-inscripcion-liquida",
     "fx-letania-dogma", "fx-palabra-poder", "fx-portada-libro", "fx-rango-poder",

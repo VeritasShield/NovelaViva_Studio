@@ -38,6 +38,13 @@
   background: var(--box-top-bar);
 }
 
+.special-box em,
+.system-box em {
+  font-style: italic;
+  color: inherit;
+  text-shadow: none;
+}
+
 .system-box .box-header, .special-box .box-header {
   display: flex;
   align-items: center;

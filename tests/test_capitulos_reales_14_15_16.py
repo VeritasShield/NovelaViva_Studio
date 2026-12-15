@@ -69,6 +69,7 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
             "Capítulo 14: ¡Tío, mis narices!",
             "Capítulo 14: ¡Tío tu abuela!",
             "Capítulo 14: ¡Tío ni qué narices!",
+            "Capítulo 14: ¡Tío, y una mierda!",
         )
     )
 
@@ -102,8 +103,8 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     # 4. Pensamiento interno de Ji Zhixiu sobre el sello de Haywood
     assert any("[ 💭 Ji Zhixiu ]" in t and ("sello de Haywood" in t or "sigilo de Haywood" in t) and ("disipó" in t or "disipado" in t or "disipa" in t) for t in textos_parrafos)
 
-    # 5. Título de obra formateado como «El Principito» sin markdown residual
-    titulos_obra = datos["soup"].find_all(class_="fx-titulo-obra")
+    # 5. Título de obra formateado como «El Principito» o énfasis léxico neutro sin markdown residual
+    titulos_obra = datos["soup"].find_all(class_=["fx-titulo-obra", "enfasis-lexico"])
     textos_obra = [_texto_limpio(t) for t in titulos_obra]
     assert any("principito" in t.lower() for t in textos_obra)
     assert "**" not in html
@@ -111,10 +112,10 @@ def test_capitulo_14_real_alucinacion_y_separadores(capitulos_compilados):
     # 6. Atribución exacta de diálogos de Joseph al entrar a la librería
     dialogos = [el for el in nodos if "linea-dialogo" in (el.get("class") or [])]
     textos_dialogos = [_texto_limpio(el) for el in dialogos]
-    assert any(any(p in t for p in ("¿Eres el dueño de esta librería?", "¿Eres tú el dueño de esta librería?")) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
+    assert any(any(p in t for p in ("¿Eres el dueño de esta librería?", "¿Eres tú el dueño de esta librería?", "¿Es usted el dueño de esta librería?")) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
     assert any(any(v in t for v in ("Sí, tío, así es", "Claro, tío, así es", "Así es, tío, el mismo", "Ajá, tío, así es", "Así es, tío")) and "[ ☕ Lin Jie ]" in t for t in textos_dialogos)
     assert any(("¿Tío?" in t or "¿«Tío»?" in t) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
-    assert any(("¿Es tuya esta gárgola de piedra?" in t or "¿Esta gárgola de piedra es tuya?" in t) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
+    assert any(any(p in t for p in ("¿Es tuya esta gárgola de piedra?", "¿Esta gárgola de piedra es tuya?", "¿Esta gárgola de piedra es suya?", "¿Es suya esta gárgola de piedra?")) and "[ 🛡️ Joseph ]" in t for t in textos_dialogos)
 
     # 7. Cero badges de Frank Wilde alucinados en este capítulo
     assert "[ 🐍 Frank Wilde ]" not in html

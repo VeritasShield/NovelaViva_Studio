@@ -185,6 +185,14 @@ def normalizar_comillas_texto_p(texto_p: str) -> str:
 
 
 _RE_EM_ENFASIS_LEXICO = re.compile(r'<em\s+class=["\']enfasis-lexico["\']>([\s\S]*?)</em>', re.IGNORECASE)
+_RE_EM_SIN_CLASE = re.compile(r'<em>([\s\S]*?)</em>')
+
+
+def marcar_enfasis_lexico_em(parrafo_em: str) -> str:
+    """Etiqueta spans <em> sin clase en párrafos de énfasis léxico breve como <em class="enfasis-lexico">."""
+    if not parrafo_em or "<em>" not in parrafo_em:
+        return parrafo_em
+    return _RE_EM_SIN_CLASE.sub(r'<em class="enfasis-lexico">\1</em>', parrafo_em)
 
 
 def es_enfasis_lexico_breve(parrafo_em: str, p_tag_raw: Optional[str] = None) -> bool:
