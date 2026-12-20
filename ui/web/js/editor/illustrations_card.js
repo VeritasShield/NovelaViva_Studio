@@ -4,6 +4,57 @@
 
 import { crearNodo } from "../dom_utils.js";
 
+function resumirEtiquetaContinuidad(cue, esPersonaje) {
+  const texto = String(cue || "").trim();
+  if (!texto) return "";
+  if (!esPersonaje) {
+    return texto.split(/[(:]/)[0].trim() || texto;
+  }
+  const idxParen = texto.indexOf("(");
+  const nombre = (idxParen > 0 ? texto.slice(0, idxParen) : texto.split(":")[0]).trim();
+  if (idxParen < 0) return nombre;
+  const detalle = texto.slice(idxParen + 1).toLowerCase();
+  if (detalle.startsWith("mujer")) return `${nombre} (F)`;
+  if (detalle.startsWith("hombre")) return `${nombre} (M)`;
+  if (detalle.startsWith("neutro")) return `${nombre} (N)`;
+  return nombre;
+}
+
+function construirBarraContinuidad(meta) {
+  const personajes = Array.isArray(meta?.personajes) ? meta.personajes : [];
+  const sitios = Array.isArray(meta?.sitios) ? meta.sitios : [];
+  if (personajes.length === 0 && sitios.length === 0) {
+    return crearNodo("div", { className: "ilus-continuity-bar" }, [
+      crearNodo("span", {
+        className: "ilus-continuity-chip is-empty",
+        text: "Sin entidades de continuidad detectadas",
+      }),
+    ]);
+  }
+  const chips = [crearNodo("span", { className: "ilus-continuity-label", text: "Continuidad:" })];
+  personajes.forEach((cue) => {
+    const label = resumirEtiquetaContinuidad(cue, true);
+    if (label) {
+      chips.push(crearNodo("span", {
+        className: "ilus-continuity-chip",
+        text: label,
+        attrs: { title: String(cue) },
+      }));
+    }
+  });
+  sitios.forEach((cue) => {
+    const label = resumirEtiquetaContinuidad(cue, false);
+    if (label) {
+      chips.push(crearNodo("span", {
+        className: "ilus-continuity-chip",
+        text: label,
+        attrs: { title: String(cue) },
+      }));
+    }
+  });
+  return crearNodo("div", { className: "ilus-continuity-bar" }, chips);
+}
+
 export function construirTarjetaSlotIlustracion(
   slot,
   {
@@ -117,6 +168,7 @@ export function construirTarjetaSlotIlustracion(
   }, [
     header,
     ...descNodes,
+    construirBarraContinuidad(slot?.continuidad_entidades),
     promptArea,
     crearNodo("div", { className: "ilus-media-row" }, mediaChildren),
     crearNodo("div", { className: "ilus-actions" }, actions),

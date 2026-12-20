@@ -96,6 +96,8 @@ export class IllustrationsModal {
     return diag;
   }
 
+  estaAbierto() { return Boolean(this.modal?.classList.contains("active")); }
+
   async abrir() {
     if (!this.modal) {
       mostrarToast("Modal de ilustraciones no disponible en la interfaz.", "error");

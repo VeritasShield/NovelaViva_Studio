@@ -41,8 +41,8 @@ REGLA_ENTIDAD_TEXTO: str = (
     "Si descubres una forma evolutiva, título, epíteto o apodo nuevo para un personaje YA listado, usa su id existente y añade "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧` (NUNCA lo declares como personaje separado). "
     "Opcional: `\"apariencia_visual\"` (rasgos físicos permanentes) en personajes nuevos y `\"descripcion_visual\"` en sitios nuevos; para un cambio "
-    "PERMANENTE ya establecido (cicatriz, prótesis, objeto fijo del lugar) usa `{\"id\":\"id_existente\",\"accion\":\"rasgo_visual\",\"rasgo\":\"...\"}` "
-    "(personaje) o `{\"id\":\"sitio_existente\",\"tipo\":\"sitio\",\"accion\":\"cambio_visual\",\"detalle\":\"...\"}` (sitio); PROHIBIDO registrar "
+    "PERMANENTE ya establecido (cicatriz, prótesis, objeto fijo del lugar) usa `{\"id\":\"id_existente\",\"accion\":\"rasgo_visual\",\"rasgo\":\"descripción concisa <= 120 caracteres\"}` "
+    "(personaje) o `{\"id\":\"sitio_existente\",\"tipo\":\"sitio\",\"accion\":\"cambio_visual\",\"detalle\":\"descripción concisa <= 120 caracteres\"}` (sitio); PROHIBIDO registrar "
     "detalles efímeros de un solo capítulo (lluvia, sangrado, barro, moretones, poses pasajeras). "
     "PROHIBIDO re-declarar entidades listadas, proponer facciones/civilizaciones/imperios/organizaciones colectivas que no hablan como individuos, "
     "especies o formas evolutivas genéricas, o roles genéricos sin nombre (guardia, transeúnte). Si no hay novedades, no emitas nada."
@@ -69,7 +69,8 @@ def formatear_regla_ilustraciones(limite: int) -> str:
     return (
         f'ILUSTRACIONES EDITORIALES (1–{lim} MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada '
         f'(fuera de cajas y diálogos) de 1 a {lim} marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. '
-        'Incluye SIEMPRE género y rasgo visual clave de cada personaje presente, anclaje espacial explícito (interior vs. exterior) y escala real de objetos clave '
+        'Nombra SIEMPRE por su nombre propio del glosario (nunca solo descripciones genéricas como "una mujer" o "un anciano"), junto con su género y rasgo visual clave, a cada personaje presente; '
+        'incluye anclaje espacial explícito (interior vs. exterior) y escala real de objetos clave '
         '(nunca traslades al exterior objetos situados en interiores), con composición limpia de 1–2 planos. PROHIBIDO describir texto superpuesto o globos de diálogo.'
     )
 

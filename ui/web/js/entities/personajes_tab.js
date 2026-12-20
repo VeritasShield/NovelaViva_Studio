@@ -2,7 +2,8 @@
  * Entity Manager - Personajes Tab Renderer & CRUD Bindings (ES Module).
  */
 
-import { escapeHtml, mostrarToast, sanitizeCssColor } from "../dom_utils.js";
+import { crearNodo, escapeHtml, mostrarToast, sanitizeCssColor } from "../dom_utils.js";
+import { crearEditorRasgosVisuales } from "./visual_traits_editor.js";
 
 export function renderPersonajesTab({ container, novelaSlug, datos, onReload, onChanged }) {
   const personajes = datos.personajes || {};
@@ -110,6 +111,41 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
   html += `</div>`;
   container.innerHTML = html;
 
+  const visualEditors = new Map();
+  container.querySelectorAll(".entity-card[data-pid]").forEach((card) => {
+    const pid = card.getAttribute("data-pid");
+    const p = personajes[pid] || {};
+    const form = card.querySelector(".entity-card-form");
+    const actions = card.querySelector(".entity-actions");
+    if (!form || !actions) return;
+
+    const aparienciaInput = crearNodo("input", {
+      className: "input-custom field-apariencia-visual",
+      attrs: {
+        type: "text",
+        maxlength: "220",
+        placeholder: "Ej. Cabello negro largo, abrigo oscuro, ojos gris acero",
+        "aria-label": `Apariencia visual de ${p.nombre_mostrar || pid}`,
+      },
+    });
+    aparienciaInput.value = String(p.apariencia_visual || "");
+
+    const traitsEditor = crearEditorRasgosVisuales({
+      items: p.rasgos_evolutivos || [],
+      fieldKey: "rasgo",
+      label: "Rasgos evolutivos permanentes (por capítulo)",
+      placeholder: "Ej. Cicatriz en la mejilla derecha",
+    });
+    visualEditors.set(pid, traitsEditor);
+
+    const visualSection = crearNodo("div", { className: "entity-visual-section" }, [
+      crearNodo("label", { className: "form-label-small", text: "Apariencia visual base (ilustraciones, máx. 220)" }),
+      aparienciaInput,
+      traitsEditor.element,
+    ]);
+    form.insertBefore(visualSection, actions);
+  });
+
   document.getElementById("btn-nuevo-personaje")?.addEventListener("click", () => {
     const nuevoId = prompt("Ingresa el ID del nuevo personaje (ej. lord_valerius):");
     if (!nuevoId) return;
@@ -125,6 +161,8 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
       css_alias: cleanId.split("_")[0],
       fuente_especial: "Cinzel",
       personalidad: "Nuevo personaje",
+      apariencia_visual: "",
+      rasgos_evolutivos: [],
     };
     onReload?.();
   });
@@ -144,6 +182,8 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
       const cssAlias = card.querySelector(".field-css-alias").value.trim();
       const rawAlias = card.querySelector(".field-alias").value;
       const personalidad = card.querySelector(".field-personalidad").value.trim();
+      const aparienciaVisual = (card.querySelector(".field-apariencia-visual")?.value || "").trim().slice(0, 220);
+      const rasgosEvolutivos = visualEditors.get(pid)?.getValues() || [];
       const fuentePrevia = datos.personajes?.[pid]?.fuente_especial || "Cinzel";
       const aliasList = rawAlias.split(",").map((a) => a.trim()).filter(Boolean);
 
@@ -162,6 +202,8 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
             color_borde: colorBorde,
             fuente_especial: fuentePrevia,
             personalidad: personalidad,
+            apariencia_visual: aparienciaVisual,
+            rasgos_evolutivos: rasgosEvolutivos,
           }),
         });
         if (!res.ok) throw new Error("Error guardando personaje.");

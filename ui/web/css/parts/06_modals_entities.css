@@ -275,3 +275,59 @@
 .wb-alert-error { background: var(--bg-surface); border: 1px solid var(--accent-crimson); color: var(--accent-crimson-soft); }
 .wb-force-row { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--accent-amber-light); cursor: pointer; }
 .is-hidden-initial { display: none; }
+
+/* Visual Continuity & Chapter-Aware Traits Editor (Wave B) */
+.entity-visual-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+.visual-traits-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+.visual-traits-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.visual-traits-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.visual-trait-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.visual-trait-text {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.visual-trait-cap-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.visual-trait-cap {
+  width: 64px;
+  text-align: center;
+}
+.visual-trait-del {
+  padding: 0.25rem 0.5rem;
+}
+.visual-traits-empty {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  padding: var(--space-xs) 0;
+}

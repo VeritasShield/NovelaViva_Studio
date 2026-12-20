@@ -332,3 +332,9 @@
 .preview-fx-chip { font-size: 0.72rem; font-family: var(--font-mono); padding: 0.18rem 0.5rem; border-radius: 999px; background: rgba(56, 189, 248, 0.14); border: 1px solid var(--border-glow); color: var(--accent-cyan); cursor: pointer; }
 .preview-fx-empty { font-size: 0.75rem; color: var(--text-dim); }
 .preview-estado-texto { margin: 0; font-size: 0.76rem; color: var(--text-muted); padding: 0.25rem 0.1rem; }
+
+/* Continuity chip bar (Wave B) */
+.ilus-continuity-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.25rem; }
+.ilus-continuity-label { font-size: var(--text-xs); color: var(--text-dim); font-weight: 600; }
+.ilus-continuity-chip { font-size: var(--text-xs); color: var(--accent-light); background: var(--bg-input); border: 1px solid var(--border-glow); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; }
+.ilus-continuity-chip.is-empty { color: var(--text-dim); border-color: var(--border-subtle); }

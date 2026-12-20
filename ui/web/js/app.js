@@ -89,8 +89,11 @@ export function bootstrapStudio() {
 
   entityManager = new EntityManager({
     getCurrentSlug,
-    onEntityChanged: (slug) => {
+    onEntityChanged: async (slug) => {
       if (editorWorkbench.novelaActual === slug) {
+        if (editorWorkbench.illustrationsModal?.estaAbierto?.()) {
+          await editorWorkbench.illustrationsModal.cargarSlots();
+        }
         editorWorkbench.hotReloadLector();
       }
     },

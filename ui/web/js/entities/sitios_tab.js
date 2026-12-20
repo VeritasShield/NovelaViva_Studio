@@ -2,7 +2,8 @@
  * Entity Manager - Sitios Tab Renderer & CRUD Bindings (ES Module).
  */
 
-import { escapeHtml, mostrarToast } from "../dom_utils.js";
+import { crearNodo, escapeHtml, mostrarToast } from "../dom_utils.js";
+import { crearEditorRasgosVisuales } from "./visual_traits_editor.js";
 
 export function renderSitiosTab({ container, novelaSlug, datos, onReload, onChanged }) {
   const sitios = datos.sitios || {};
@@ -90,6 +91,41 @@ export function renderSitiosTab({ container, novelaSlug, datos, onReload, onChan
   html += `</div>`;
   container.innerHTML = html;
 
+  const siteVisualEditors = new Map();
+  container.querySelectorAll(".entity-card[data-sid]").forEach((card) => {
+    const sid = card.getAttribute("data-sid");
+    const s = sitios[sid] || {};
+    const form = card.querySelector(".entity-card-form");
+    const actions = card.querySelector(".entity-actions");
+    if (!form || !actions) return;
+
+    const descInput = crearNodo("input", {
+      className: "input-custom field-descripcion-visual",
+      attrs: {
+        type: "text",
+        maxlength: "220",
+        placeholder: "Ej. Interior estrecho con estanterías oscuras, mostrador con estatua pequeña",
+        "aria-label": `Descripción visual de ${s.subtitulo_escena || sid}`,
+      },
+    });
+    descInput.value = String(s.descripcion_visual || "");
+
+    const cambiosEditor = crearEditorRasgosVisuales({
+      items: s.cambios_visuales || [],
+      fieldKey: "detalle",
+      label: "Cambios visuales permanentes del escenario",
+      placeholder: "Ej. Lámpara de bronce sobre el mostrador",
+    });
+    siteVisualEditors.set(sid, cambiosEditor);
+
+    const visualSection = crearNodo("div", { className: "entity-visual-section" }, [
+      crearNodo("label", { className: "form-label-small", text: "Descripción visual / anclaje espacial (ilustraciones, máx. 220)" }),
+      descInput,
+      cambiosEditor.element,
+    ]);
+    form.insertBefore(visualSection, actions);
+  });
+
   document.getElementById("btn-nuevo-sitio")?.addEventListener("click", () => {
     const nuevoId = prompt("Ingresa el ID del nuevo sitio (ej. bosque_ancestral):");
     if (!nuevoId) return;
@@ -102,6 +138,8 @@ export function renderSitiosTab({ container, novelaSlug, datos, onReload, onChan
       svg_predeterminado: "bosque_oscuro",
       color_atmosfera: "#312e81",
       clase_extra: "",
+      descripcion_visual: "",
+      cambios_visuales: [],
     };
     onReload?.();
   });
@@ -118,6 +156,8 @@ export function renderSitiosTab({ container, novelaSlug, datos, onReload, onChan
       const cita = card.querySelector(".field-cita").value.trim();
       const colorAt = card.querySelector(".field-color-at").value.trim();
       const claseExtra = card.querySelector(".field-clase-extra").value.trim();
+      const descripcionVisual = (card.querySelector(".field-descripcion-visual")?.value || "").trim().slice(0, 220);
+      const cambiosVisuales = siteVisualEditors.get(sid)?.getValues() || [];
       const rawClaves = card.querySelector(".field-claves").value;
       const clavesList = rawClaves.split(",").map((c) => c.trim()).filter(Boolean);
 
@@ -133,6 +173,8 @@ export function renderSitiosTab({ container, novelaSlug, datos, onReload, onChan
             svg_predeterminado: svg,
             color_atmosfera: colorAt,
             clase_extra: claseExtra,
+            descripcion_visual: descripcionVisual,
+            cambios_visuales: cambiosVisuales,
           }),
         });
         if (!res.ok) throw new Error("Error guardando sitio.");
