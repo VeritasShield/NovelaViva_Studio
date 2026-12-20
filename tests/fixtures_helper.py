@@ -230,3 +230,65 @@ def compilar_sintetica_si_falta(engine: Any, slug: str = "sss_class_suicide_hunt
     html_file = engine.biblioteca_path / slug / "capitulos_html" / f"{cap}.html"
     if not html_file.exists():
         engine.compilar_capitulo(slug, cap, exportar_pdf=False)
+
+
+def preparar_engine_capitulos_reales_hermetico(
+    base_dir: Path, tmp_bib: Path, slug: str, capitulos: Tuple[str, ...],
+) -> Any:
+    """Prepara StudioEngine para tests de capítulos reales garantizando $0 COP (sin Gemini en vivo)."""
+    from core.sanitizador_literario import SanitizadorLiterario
+    from main import StudioEngine
+
+    copiar_novela_solo_lectura(base_dir / "biblioteca_novelas", tmp_bib, slug)
+    if os.environ.get("NV_ALLOW_LIVE_GEMINI_TESTS") == "1":
+        return StudioEngine(base_dir=base_dir, biblioteca_path=tmp_bib)
+
+    cfg_path = tmp_bib.parent / "config_reales_hermetico.json"
+    cfg_data: Dict[str, Any] = {
+        "paths": {"global_db": str(base_dir / "global_db"), "biblioteca_novelas": str(tmp_bib)},
+        "ia": {
+            "provider": "gemini",
+            "fallback_to_offline": False,
+            "modo_descubrimiento_entidades": "offline",
+            "descubrimiento_entidades_solo_offline": True,
+            "gemini": {"api_key": "", "api_keys": [], "api_key_env": "__NV_TEST_NO_LIVE_KEY__"},
+        },
+        "compilador": {
+            "permitir_vinetas_decorativas_genericas": False,
+            "max_vinetas_por_capitulo": 4,
+            "max_notas_editor_por_capitulo": 2,
+        },
+    }
+    asegurar_prompts_defecto_config(cfg_data)
+    cfg_path.write_text(json.dumps(cfg_data, indent=2, ensure_ascii=False), encoding="utf-8")
+    engine = StudioEngine(base_dir=base_dir, biblioteca_path=tmp_bib, config_path=cfg_path, ejecutar_migraciones=False)
+
+    _, db_p, db_s = engine.cargar_datos_novela(slug)
+    faltantes = []
+    for cap in capitulos:
+        raw_p = tmp_bib / slug / "capitulos_crudos" / f"{cap}.txt"
+        if not raw_p.exists():
+            faltantes.append(cap)
+            continue
+        seg = SanitizadorLiterario.segmentar_bloques_narrativos(
+            SanitizadorLiterario.limpiar_ruido_scraper(raw_p.read_text(encoding="utf-8"))
+        )
+        ck = engine.gestor_ia.calcular_hash_traduccion(seg, db_p, db_s)
+        cached = engine.gestor_ia._obtener_traduccion_cache(
+            ck, slug=slug, biblioteca_path=tmp_bib, tier="gemini",
+            nombre_capitulo=cap, texto_referencia=seg,
+        )
+        if cached is None:
+            faltantes.append(cap)
+
+    if faltantes:
+        pytest.skip(
+            f"Caché local determinista ausente para {slug}/{faltantes} "
+            "($0 COP: sin llamadas Gemini en vivo; define NV_ALLOW_LIVE_GEMINI_TESTS=1 para optar por API real)"
+        )
+
+    async def _bloquear_gemini_vivo(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("Prohibida llamada Gemini en vivo durante pytest $0 COP")
+
+    engine.gestor_ia.async_traducir_lote_literario = _bloquear_gemini_vivo
+    return engine

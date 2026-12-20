@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from typing import Any, Callable, Dict, Tuple
 
+from core.ia_entidades_visual import fusionar_visual_sitio
 from core.repositorio_io import (
     guardar_json_atomico,
     leer_json_con_lock,
@@ -102,6 +103,7 @@ def actualizar_o_crear_sitio_atomico(
     slug: str,
     sid: str,
     datos_s: Dict[str, Any],
+    proteger_existente: bool = False,
 ) -> None:
     from core.ia_descubrimiento_offline import DescubridorOffline
     test_sitios, fue_purgado = DescubridorOffline.purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}})
@@ -114,7 +116,18 @@ def actualizar_o_crear_sitio_atomico(
 
     def _mutador(datos: Any) -> Tuple[Dict[str, Any], bool, None]:
         d = datos if isinstance(datos, dict) else {"sitios": {}, "cajas_especiales": {}}
-        d.setdefault("sitios", {})[sid] = test_sitios["sitios"].get(sid, datos_s)
+        nuevo = test_sitios["sitios"].get(sid, datos_s)
+        previo = d.setdefault("sitios", {}).get(sid)
+        if proteger_existente and isinstance(previo, dict):
+            claves = list(dict.fromkeys([*(previo.get("nombres_clave") or []), *(nuevo.get("nombres_clave") or [])]))
+            previo["nombres_clave"] = claves
+            for campo in ("subtitulo_escena", "titulo_ornamental", "cita_impacto"):
+                val_prev = str(previo.get(campo) or "").strip()
+                if (not val_prev or ("_" in val_prev and val_prev == val_prev.lower())) and nuevo.get(campo):
+                    previo[campo] = nuevo[campo]
+            fusionar_visual_sitio(previo, nuevo)
+        else:
+            d["sitios"][sid] = nuevo
         d, _ = DescubridorOffline.purgar_sitios_polucionados(d)
         return d, True, None
 

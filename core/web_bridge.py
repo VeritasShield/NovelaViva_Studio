@@ -55,13 +55,14 @@ def _construir_paquete_prompt(
     db_sitios: Dict[str, Any],
     max_vinetas_svg: int,
     max_ilustraciones: Optional[int] = None,
+    nombre_capitulo: Optional[str] = None,
 ) -> Dict[str, Any]:
     ia_cfg = cfg_snap.get("ia", {}) if isinstance(cfg_snap, dict) else {}
     prompts = cfg_snap.get("prompts", {}) if isinstance(cfg_snap, dict) else {}
     max_notas = resolver_max_notas_editor(config=cfg_snap, ia_config=ia_cfg)
     catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
     glosario_txt, glosario_meta = formatear_micro_glosario_estructurado(
-        texto_segmentado, db_personajes, db_sitios
+        texto_segmentado, db_personajes, db_sitios, nombre_capitulo=nombre_capitulo
     )
     sys_instr = construir_system_instruction_traduccion(
         prompts=prompts,
@@ -115,7 +116,8 @@ def preparar_prompt_web_bridge(
         else max(0, min(5, resolver_max_ilustraciones(config=cfg_snap)))
     )
     paquete = _construir_paquete_prompt(
-        cfg_snap, texto_segmentado, db_personajes, db_sitios, vinetas_cfg, max_ilustraciones=ilus_cfg
+        cfg_snap, texto_segmentado, db_personajes, db_sitios, vinetas_cfg, max_ilustraciones=ilus_cfg,
+        nombre_capitulo=clean_cap,
     )
     chars_fuente = len(texto_segmentado)
     adv_longitud = None

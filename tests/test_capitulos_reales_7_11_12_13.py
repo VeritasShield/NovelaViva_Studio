@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup, Tag
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from main import StudioEngine
-from tests.fixtures_helper import copiar_novela_solo_lectura, requiere_novela_local
+from tests.fixtures_helper import preparar_engine_capitulos_reales_hermetico, requiere_novela_local
 
 pytestmark = requiere_novela_local("no_soy_vasallo_del_dios_demonio", "capitulos_crudos/capitulo_7.txt")
 
@@ -25,8 +25,9 @@ def capitulos_compilados(tmp_path_factory):
     base_dir = Path(__file__).resolve().parent.parent
     tmp_bib = tmp_path_factory.mktemp("reales_7_11_12_13")
     slug = "no_soy_vasallo_del_dios_demonio"
-    copiar_novela_solo_lectura(base_dir / "biblioteca_novelas", tmp_bib, slug)
-    engine = StudioEngine(base_dir=base_dir, biblioteca_path=tmp_bib)
+    engine = preparar_engine_capitulos_reales_hermetico(
+        base_dir, tmp_bib, slug, ("capitulo_7", "capitulo_11", "capitulo_12", "capitulo_13"),
+    )
     resultados = {}
     for cap in ("capitulo_7", "capitulo_11", "capitulo_12", "capitulo_13"):
         html_path, _, html_str = engine.compilar_capitulo(slug, cap)

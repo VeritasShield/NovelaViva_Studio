@@ -128,6 +128,7 @@ def ejecutar_ingesta_web_bridge(
         db_sitios,
         max_vinetas_svg,
         max_ilustraciones=resolver_max_ilustraciones(config=cfg_snap),
+        nombre_capitulo=nombre_capitulo,
     )
 
     if callback_progreso:
@@ -145,6 +146,7 @@ def ejecutar_ingesta_web_bridge(
         slug=slug,
         repositorio=engine.repositorio,
         biblioteca_path=engine.biblioteca_path,
+        nombre_capitulo=nombre_capitulo,
     )
     metadata, db_personajes, db_sitios = engine.cargar_datos_novela(slug)
 

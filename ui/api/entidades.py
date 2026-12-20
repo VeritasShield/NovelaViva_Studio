@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 
 from core.gestor_ia import NuevaEntidad
+from core.ia_entidades_visual import limpiar_descripcion_visual, normalizar_lista_eventos_visuales
 from core.repositorio_novela import RepositorioNovela
 from core.sanitizador_html_css import validar_tema_caja_especial
 from core.seguridad_rutas import (
@@ -48,6 +49,23 @@ def _validar_novela_y_id(engine: StudioEngine, slug: str, entity_id: Optional[st
         raise HTTPException(status_code=400, detail=str(err)) from err
     except FileNotFoundError as fnf:
         raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+
+
+def _resolver_visual(datos: Any, prev: Any, base: str, lista: str, campo_texto: str) -> Dict[str, Any]:
+    """Campos visuales para PUT: `None` conserva lo guardado en disco; valor explícito lo actualiza/limpia."""
+    previo = prev if isinstance(prev, dict) else {}
+    salida: Dict[str, Any] = {}
+    val_base, val_lista = getattr(datos, base, None), getattr(datos, lista, None)
+    base_final = previo.get(base) if val_base is None else limpiar_descripcion_visual(val_base)
+    if base_final:
+        salida[base] = base_final
+    lista_final = (
+        previo.get(lista) if val_lista is None
+        else normalizar_lista_eventos_visuales([i.model_dump() for i in val_lista], campo_texto)
+    )
+    if lista_final:
+        salida[lista] = lista_final
+    return salida
 
 
 @router.get("/{novela_slug}")
@@ -132,6 +150,9 @@ def actualizar_personaje(
         "fuente_especial": datos.fuente_especial,
         "personalidad": datos.personalidad
     }
+    datos_personaje.update(_resolver_visual(
+        datos, repo.leer_personajes(clean_slug).get(clean_pid), "apariencia_visual", "rasgos_evolutivos", "rasgo",
+    ))
 
     repo.actualizar_o_crear_personaje(clean_slug, clean_pid, datos_personaje, proteger_existente=False)
 
@@ -182,6 +203,10 @@ def actualizar_sitio(
         "color_atmosfera": datos.color_atmosfera,
         "clase_extra": datos.clase_extra
     }
+    datos_sitio.update(_resolver_visual(
+        datos, (repo.leer_sitios_y_sistemas(clean_slug).get("sitios") or {}).get(clean_sid),
+        "descripcion_visual", "cambios_visuales", "detalle",
+    ))
 
     repo.actualizar_o_crear_sitio(clean_slug, clean_sid, datos_sitio)
 

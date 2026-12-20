@@ -25,6 +25,8 @@ from core.ia_gemini_config import (
     construir_payload_traduccion,
     formatear_regla_notas_editor,
 )
+from core.ia_gemini_reglas import formatear_regla_ilustraciones
+from core.ia_entidades_visual import resumir_visual_para_glosario
 from core.parser_modelos import es_linea_separador_escena
 
 _RE_LINEA_VINETA_LEGACY = re.compile(
@@ -119,14 +121,7 @@ def construir_system_instruction_traduccion(
         bloque3[1] = formatear_regla_notas_editor(max(0, int(max_notas_editor)))
     if max_ilustraciones is not None:
         limite_i = max(0, int(max_ilustraciones))
-        if limite_i == 0:
-            bloque3[2] = 'ILUSTRACIONES EDITORIALES: (DESACTIVADAS) PROHIBIDO emitir marcadores `⟦ILUSTRACION:...⟧` en este capítulo.'
-        else:
-            bloque3[2] = (
-                f'ILUSTRACIONES EDITORIALES (1–{limite_i} MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada '
-                f'(fuera de cajas y diálogos) de 1 a {limite_i} marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. '
-                'PROHIBIDO describir texto superpuesto o globos de diálogo.'
-            )
+        bloque3[2] = formatear_regla_ilustraciones(limite_i)
 
     lineas_reglas: List[str] = []
     for r in bloque1:
@@ -167,7 +162,7 @@ def proteger_separadores_escena(texto: str) -> str:
 
 def formatear_micro_glosario_estructurado(
     texto: str, db_personajes: Optional[Dict[str, Any]] = None,
-    db_sitios: Optional[Dict[str, Any]] = None, max_rol_chars: int = 60,
+    db_sitios: Optional[Dict[str, Any]] = None, max_rol_chars: int = 60, nombre_capitulo: Optional[str] = None,
 ) -> Tuple[str, Dict[str, Any]]:
     """Genera micro-glosario determinista (`id | nombre | genero | alias | rol`) y su mapa de auditoría."""
     texto_lower = texto.lower() if texto and texto.strip() else None
@@ -187,7 +182,9 @@ def formatear_micro_glosario_estructurado(
         genero = str(pdata.get("genero") or "O").strip().upper() or "O"
         rol_breve = _limpiar_texto_breve(pdata.get("personalidad") or pdata.get("rol"), max_chars=max_rol_chars)
         alias_csv = ", ".join(aliases) if aliases else "-"
-        lineas.append(f"- id={pid} | nombre={nombre} | genero={genero} | alias={alias_csv} | rol={rol_breve}")
+        vis_p = resumir_visual_para_glosario(pdata, "personaje", nombre_capitulo)
+        extra_p = f" | visual={vis_p}" if vis_p else ""
+        lineas.append(f"- id={pid} | nombre={nombre} | genero={genero} | alias={alias_csv} | rol={rol_breve}{extra_p}")
         meta_p[pid] = {"nombre": nombre, "genero": genero, "alias": aliases, "rol": rol_breve}
 
     sitios = db_sitios.get("sitios", {}) if isinstance(db_sitios, dict) else {}
@@ -201,7 +198,9 @@ def formatear_micro_glosario_estructurado(
             if texto_lower is not None and not any(c.lower() in texto_lower for c in (sid, nombre_s, *claves) if c):
                 continue
             claves_csv = ", ".join(claves) if claves else "-"
-            lineas.append(f"- sitio_id={sid} | nombre={nombre_s} | claves={claves_csv}")
+            vis_s = resumir_visual_para_glosario(sdata, "sitio", nombre_capitulo)
+            extra_s = f" | visual={vis_s}" if vis_s else ""
+            lineas.append(f"- sitio_id={sid} | nombre={nombre_s} | claves={claves_csv}{extra_s}")
             meta_s[sid] = {"nombre": nombre_s, "claves": claves}
 
     bloque = "\n".join(lineas) if lineas else "Ninguno"

@@ -240,7 +240,8 @@ async def async_traducir_capitulo_orquestado(
                     detalle_api=gestor.ultimo_error_gemini,
                 )
             glosario_fn = getattr(gestor, "formatear_micro_glosario_estructurado", formatear_micro_glosario_estructurado)
-            glosario_str, glosario_meta = glosario_fn(lote, db_p_trab, db_s_trab)
+            kw_g = {"nombre_capitulo": nombre_capitulo} if glosario_fn is formatear_micro_glosario_estructurado else {}
+            glosario_str, glosario_meta = glosario_fn(lote, db_p_trab, db_s_trab, **kw_g)
             trad_lote = await gestor.async_traducir_lote_literario(
                 lote, glosario=glosario_str, audit=audit, lote_index=idx_lote,
                 lotes_total=lotes_tot, micro_glosario=glosario_meta, incluir_entidades_unificadas=es_unificado,
@@ -256,6 +257,7 @@ async def async_traducir_capitulo_orquestado(
                     trad_lote, db_p_trab, db_s_trab, slug=slug,
                     repositorio=getattr(gestor, "repositorio", None),
                     biblioteca_path=biblioteca_path or getattr(gestor, "biblioteca_path", None),
+                    nombre_capitulo=nombre_capitulo,
                 )
                 for dk, dv in d_lote.items():
                     acum_deltas[dk] = acum_deltas.get(dk, 0) + dv

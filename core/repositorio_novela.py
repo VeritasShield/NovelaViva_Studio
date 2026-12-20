@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import weakref
 
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
+from core.ia_entidades_visual import fusionar_visual_personaje
 from core.repositorio_cache_curacion import traducir_parrafo_ingles_sync
 from core.repositorio_cache_traduccion import (
     GestorCacheTraduccion,
@@ -155,6 +156,7 @@ class RepositorioNovela:
                         if a_norm:
                             vistos_norm.add(a_norm)
                 existente["alias"] = sorted(alias_lista)
+                fusionar_visual_personaje(existente, datos_p_limpio)
                 if not existente.get("nombre_mostrar") and datos_p_limpio.get("nombre_mostrar"):
                     existente["nombre_mostrar"] = datos_p_limpio["nombre_mostrar"]
             else:
@@ -211,8 +213,10 @@ class RepositorioNovela:
     def guardar_sitios_y_sistemas(self, slug: str, datos: Dict[str, Any]) -> None:
         guardar_sitios_y_sistemas_atomico(self._get_novel_dir, slug, datos)
 
-    def actualizar_o_crear_sitio(self, slug: str, sid: str, datos_s: Dict[str, Any]) -> None:
-        actualizar_o_crear_sitio_atomico(self._get_novel_dir, slug, sid, datos_s)
+    def actualizar_o_crear_sitio(
+        self, slug: str, sid: str, datos_s: Dict[str, Any], proteger_existente: bool = False
+    ) -> None:
+        actualizar_o_crear_sitio_atomico(self._get_novel_dir, slug, sid, datos_s, proteger_existente=proteger_existente)
 
     def eliminar_sitio(self, slug: str, sid: str) -> bool:
         return eliminar_sitio_atomico(self._get_novel_dir, slug, sid)

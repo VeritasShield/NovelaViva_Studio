@@ -29,6 +29,11 @@ from core.ia_entidades_rescate import (
     rescatar_cold_start_offline,
     rescatar_entidades_desde_tags_inline,
 )
+from core.ia_entidades_visual import (
+    extraer_capitulo_delta,
+    fusionar_visual_personaje,
+    fusionar_visual_sitio,
+)
 from core.ia_purga_entidades import (
     es_alias_polucionado,
     es_nombre_valido,
@@ -41,6 +46,16 @@ logger = logging.getLogger("NovelaViva.EntidadesUnificadas")
 
 MAX_AUTO_REGISTRO_POR_LOTE: int = 8
 MAX_PROPUESTAS_POR_LOTE: int = 12
+
+
+def _delta_visual(item: Dict[str, Any], base: str, lista: str, singular: Tuple[str, ...], cap_num: int) -> Dict[str, Any]:
+    """Normaliza campos visuales de un delta (base + lista + forma singular) a un `incoming` para fusionar."""
+    crudo = item.get(lista)
+    inc: Dict[str, Any] = {base: item.get(base), lista: list(crudo) if isinstance(crudo, list) else []}
+    unico = next((item.get(k) for k in singular if item.get(k)), None)
+    if unico:
+        inc[lista].append({singular[0]: unico, "desde_capitulo": cap_num})
+    return inc
 
 
 def _encolar_propuesta(
@@ -75,7 +90,7 @@ def _extraer_cita_sitio(texto_limpio: str, claves: List[str]) -> Optional[str]:
 def _procesar_delta_sitio(
     item: Dict[str, Any], sid: str, db_sitios: Dict[str, Any],
     slug: Optional[str], repositorio: Optional[Any], rechazados: Iterable[str],
-    stats: Dict[str, int], rech_norm: Set[str], falsos: Set[str], texto_limpio: str = "",
+    stats: Dict[str, int], rech_norm: Set[str], falsos: Set[str], texto_limpio: str = "", cap_num: int = 0,
 ) -> None:
     claves_raw = limpiar_lista_cadenas(item.get("claves") or item.get("alias"))
     nombre = elegir_nombre_legible_sitio(item, sid, claves_raw)
@@ -90,11 +105,14 @@ def _procesar_delta_sitio(
         claves_act = list(sitio_act.get("nombres_clave") or [])
         exist_low = {str(c).lower() for c in claves_act}
         exist_norm = {normalizar_slug_entidad(c) for c in claves_act if normalizar_slug_entidad(c)}
-        nuevas_c = [
+        nuevas_c = [] if accion == "cambio_visual" else [
             c for c in claves
             if c.lower() not in exist_low and (not normalizar_slug_entidad(c) or normalizar_slug_entidad(c) not in exist_norm)
         ]
         modificado = False
+        if fusionar_visual_sitio(sitio_act, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num):
+            modificado = True
+            stats["cambios_visuales"] = stats.get("cambios_visuales", 0) + 1
         if nuevas_c:
             sitio_act["nombres_clave"] = [*claves_act, *nuevas_c]
             modificado = True
@@ -105,7 +123,10 @@ def _procesar_delta_sitio(
                 sitio_act[campo] = nombre
                 modificado = True
         if modificado and repositorio and slug:
-            repositorio.actualizar_o_crear_sitio(slug, canon_sid, sitio_act)
+            repositorio.actualizar_o_crear_sitio(slug, canon_sid, sitio_act, proteger_existente=True)
+        return
+    if accion == "cambio_visual":
+        stats["descartadas"] += 1
         return
     cita_sitio = item.get("cita_impacto") or _extraer_cita_sitio(texto_limpio, claves)
     datos_s = {
@@ -113,6 +134,7 @@ def _procesar_delta_sitio(
         "cita_impacto": cita_sitio, "svg_predeterminado": None,
         "color_atmosfera": "#1e1b4b", "clase_extra": "",
     }
+    fusionar_visual_sitio(datos_s, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num)
     test_s, fue_purgado = purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}}, texto_contexto=texto_limpio)
     if fue_purgado and sid not in test_s.get("sitios", {}):
         stats["descartadas"] += 1
@@ -120,7 +142,7 @@ def _procesar_delta_sitio(
     if accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE:
         db_sitios.setdefault("sitios", {})[sid] = test_s["sitios"][sid]
         if repositorio and slug:
-            repositorio.actualizar_o_crear_sitio(slug, sid, test_s["sitios"][sid])
+            repositorio.actualizar_o_crear_sitio(slug, sid, test_s["sitios"][sid], proteger_existente=True)
         stats["auto_registradas"] += 1
     elif stats["propuestas"] < MAX_PROPUESTAS_POR_LOTE:
         prop = {"id": sid, "tipo": "sitio", "nombre_mostrar": nombre, "alias": claves or [nombre]}
@@ -132,11 +154,14 @@ def procesar_deltas_entidades(
     deltas: List[Dict[str, Any]], texto_limpio: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
     *, slug: Optional[str] = None, repositorio: Optional[Any] = None, novel_dir: Optional[Path] = None,
     rechazados: Optional[Iterable[str]] = None, slugs_evaluados: Optional[Set[str]] = None,
+    nombre_capitulo: Optional[str] = None,
 ) -> Tuple[Dict[str, str], Dict[str, int]]:
     """Valida, deduplica y persiste deltas de personajes y sitios retornando mapa de remapeo y telemetría."""
+    cap_num = extraer_capitulo_delta(nombre_capitulo)
     stats = {
         "auto_registradas": 0, "alias_fusionados": 0, "propuestas": 0, "descartadas": 0,
         "slugs_remapeados": 0, "malformadas": 0, "rescatadas_inline": 0, "rescatadas_cold_start": 0,
+        "cambios_visuales": 0,
     }
     mapa_remap: Dict[str, str] = {}
     if not deltas:
@@ -158,7 +183,7 @@ def procesar_deltas_entidades(
             stats["descartadas"] += 1
             continue
         if tipo == "sitio":
-            _procesar_delta_sitio(item, ent_id, db_sitios, slug, repositorio, lista_rech, stats, rech_norm, falsos, texto_limpio=texto_limpio)
+            _procesar_delta_sitio(item, ent_id, db_sitios, slug, repositorio, lista_rech, stats, rech_norm, falsos, texto_limpio=texto_limpio, cap_num=cap_num)
             continue
 
         nombre = str(item.get("nombre_mostrar") or item.get("nombre") or raw_id).strip()
@@ -195,10 +220,14 @@ def procesar_deltas_entidades(
                 if repositorio and slug:
                     repositorio.actualizar_o_crear_personaje(slug, canon_pid, {**pdata, "alias": pdata["alias"]}, proteger_existente=True)
                 stats["alias_fusionados"] += 1
+            if fusionar_visual_personaje(pdata, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num):
+                if repositorio and slug:
+                    repositorio.actualizar_o_crear_personaje(slug, canon_pid, dict(pdata), proteger_existente=True)
+                stats["cambios_visuales"] += 1
             if ent_id != canon_pid:
                 mapa_remap[ent_id] = canon_pid
             continue
-        if accion == "alias":
+        if accion in ("alias", "rasgo_visual"):
             stats["descartadas"] += 1
             continue
         if nombre and nombre not in aliases:
@@ -207,6 +236,8 @@ def procesar_deltas_entidades(
         genero = genero if genero in ("M", "F", "O") else "O"
         rol = str(item.get("rol") or item.get("personalidad") or "Personaje detectado en contexto narrativo").strip()
         cand_p = {"nombre_mostrar": nombre, "alias": aliases, "genero": genero, "personalidad": rol}
+        vis_p: Dict[str, Any] = {}
+        fusionar_visual_personaje(vis_p, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num)
         purged, _ = purgar_entidades_polucionadas({ent_id: cand_p})
         if ent_id not in purged or not es_nombre_valido(nombre, texto_completo=texto_limpio):
             stats["descartadas"] += 1
@@ -221,7 +252,7 @@ def procesar_deltas_entidades(
                 "nombre_mostrar": nombre, "alias": aliases, "genero": genero, "es_protagonista_1ra_persona": False,
                 "emoji": item.get("emoji") or estilo["emoji"], "css_alias": generar_css_alias(ent_id),
                 "color_texto": estilo["texto"], "color_fondo": estilo["fondo"], "color_borde": estilo["borde"],
-                "fuente_especial": "Cinzel", "personalidad": rol,
+                "fuente_especial": "Cinzel", "personalidad": rol, **vis_p,
             }
             db_personajes[ent_id] = datos_p
             if repositorio and slug:
@@ -232,7 +263,7 @@ def procesar_deltas_entidades(
             prop = {
                 "id": ent_id, "tipo": "personaje", "nombre_mostrar": nombre, "alias": aliases, "genero": genero,
                 "emoji": item.get("emoji") or estilo["emoji"], "color_texto": estilo["texto"],
-                "color_fondo": estilo["fondo"], "color_borde": estilo["borde"], "fuente_especial": "Cinzel", "personalidad": rol,
+                "color_fondo": estilo["fondo"], "color_borde": estilo["borde"], "fuente_especial": "Cinzel", "personalidad": rol, **vis_p,
             }
             if _encolar_propuesta(prop, repositorio, slug, db_personajes, db_sitios, lista_rech):
                 stats["propuestas"] += 1
@@ -242,6 +273,7 @@ def procesar_deltas_entidades(
 def aplicar_deltas_entidades_lote(
     texto: str, db_personajes: Dict[str, Any], db_sitios: Dict[str, Any],
     *, slug: Optional[str] = None, repositorio: Optional[Any] = None, biblioteca_path: Optional[Path] = None,
+    nombre_capitulo: Optional[str] = None,
 ) -> Tuple[str, Dict[str, int]]:
     """Extrae deltas, deduplica/persiste, aplica rescate cold-start y remapea/degrada slugs en un lote."""
     limpio, deltas, malformadas = extraer_y_limpiar_deltas_entidades(texto)
@@ -249,7 +281,7 @@ def aplicar_deltas_entidades_lote(
     slugs_evaluados: Set[str] = set()
     mapa_remap, stats = procesar_deltas_entidades(
         deltas, limpio, db_personajes, db_sitios, slug=slug, repositorio=repositorio,
-        novel_dir=novel_dir, slugs_evaluados=slugs_evaluados,
+        novel_dir=novel_dir, slugs_evaluados=slugs_evaluados, nombre_capitulo=nombre_capitulo,
     )
     stats["rescatadas_inline"] = rescatar_entidades_desde_tags_inline(
         limpio, mapa_remap, db_personajes, slugs_evaluados=slugs_evaluados,

@@ -11,6 +11,16 @@ from core.sanitizador_html_css import (
 )
 
 
+class RasgoEvolutivoItem(BaseModel):
+    rasgo: str = Field(..., min_length=1, max_length=200)
+    desde_capitulo: int = Field(0, ge=0)
+
+
+class CambioVisualSitioItem(BaseModel):
+    detalle: str = Field(..., min_length=1, max_length=200)
+    desde_capitulo: int = Field(0, ge=0)
+
+
 class NuevaEntidadPersistirRequest(BaseModel):
     novela_slug: str
     id: str
@@ -53,6 +63,8 @@ class ActualizarPersonajeRequest(BaseModel):
     fuente_especial: str = "Cinzel"
     personalidad: str = ""
     es_protagonista_1ra_persona: bool = False
+    apariencia_visual: Optional[str] = None
+    rasgos_evolutivos: Optional[List[RasgoEvolutivoItem]] = None
 
     @field_validator("color_texto", "color_fondo", "color_borde")
     @classmethod
@@ -80,6 +92,8 @@ class ActualizarSitioRequest(BaseModel):
     svg_predeterminado: str = "bosque_oscuro"
     color_atmosfera: str = "#312e81"
     clase_extra: str = ""
+    descripcion_visual: Optional[str] = None
+    cambios_visuales: Optional[List[CambioVisualSitioItem]] = None
 
     @field_validator("color_atmosfera")
     @classmethod

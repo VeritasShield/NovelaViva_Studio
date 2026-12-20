@@ -25,12 +25,12 @@ from core.ia_imagenes_diagnostico import (
     estado_circuit_breakers_imagenes,
     obtener_cb_modelo_imagen,
 )
+from core.ilustraciones_continuidad import listar_slots_con_continuidad
 from core.ilustraciones_editorial import (
     MAX_BYTES_ILUSTRACION,
     actualizar_escala_slot,
     eliminar_ilustracion_webp,
     guardar_ilustracion_webp,
-    listar_slots_ilustraciones,
     obtener_ruta_webp,
     validar_slot_id,
 )
@@ -77,6 +77,10 @@ def _resolver_claves_o_400(cfg: Dict[str, Any]) -> List[str]:
     return claves
 
 
+def _listar_slots_enriquecidos(engine: StudioEngine, novel_dir: Path, clean_slug: str, clean_cap: str) -> List[Dict[str, Any]]:
+    _, db_p, db_s = engine.cargar_datos_novela(clean_slug)
+    return listar_slots_con_continuidad(novel_dir, clean_cap, slug=clean_slug, db_personajes=db_p, db_sitios=db_s)
+
 def _validar_cap_y_slot(cap: str, slot_id: Optional[str] = None) -> tuple[str, Optional[str]]:
     """Valida nombre de capítulo y slot_id devolviendo HTTP 400 ante rutas inseguras."""
     try:
@@ -116,7 +120,7 @@ def listar_ilustraciones_capitulo(
     """Lista las ranuras del manifiesto enriquecidas dinámicamente con existencia real en disco."""
     novel_dir, clean_slug = validar_novela_dir(engine, slug)
     clean_cap, _ = _validar_cap_y_slot(cap)
-    slots = listar_slots_ilustraciones(novel_dir, clean_cap, slug=clean_slug)
+    slots = _listar_slots_enriquecidos(engine, novel_dir, clean_slug, clean_cap)
     return {"status": "ok", "slug": clean_slug, "capitulo": clean_cap, "slots": slots}
 
 
@@ -158,7 +162,7 @@ async def generar_ilustraciones_faltantes(
     """Genera bajo demanda secuencialmente solo las ranuras pendientes (existe_webp == False)."""
     novel_dir, clean_slug = validar_novela_dir(engine, slug)
     clean_cap, _ = _validar_cap_y_slot(cap)
-    slots = listar_slots_ilustraciones(novel_dir, clean_cap, slug=clean_slug)
+    slots = _listar_slots_enriquecidos(engine, novel_dir, clean_slug, clean_cap)
     pendientes = [s for s in slots if not s.get("existe_webp")]
     if not pendientes:
         return {
@@ -223,7 +227,7 @@ async def generar_ilustracion_slot(
     assert clean_slot is not None
 
     req = body or GenerarIlustracionRequest()
-    slots = listar_slots_ilustraciones(novel_dir, clean_cap, slug=clean_slug)
+    slots = _listar_slots_enriquecidos(engine, novel_dir, clean_slug, clean_cap)
     slot_info = next((s for s in slots if s.get("id") == clean_slot), None)
     prompt = str(req.prompt_override or (slot_info or {}).get("prompt_nano_banana") or "").strip()
     if not prompt:

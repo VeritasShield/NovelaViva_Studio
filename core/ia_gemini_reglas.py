@@ -40,6 +40,10 @@ REGLA_ENTIDAD_TEXTO: str = (
     "(o `\"tipo\":\"sitio\",\"nombre_mostrar\":\"Nombre Legible\",\"claves\":[\"Nombre Legible\"]`). "
     "Si descubres una forma evolutiva, título, epíteto o apodo nuevo para un personaje YA listado, usa su id existente y añade "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧` (NUNCA lo declares como personaje separado). "
+    "Opcional: `\"apariencia_visual\"` (rasgos físicos permanentes) en personajes nuevos y `\"descripcion_visual\"` en sitios nuevos; para un cambio "
+    "PERMANENTE ya establecido (cicatriz, prótesis, objeto fijo del lugar) usa `{\"id\":\"id_existente\",\"accion\":\"rasgo_visual\",\"rasgo\":\"...\"}` "
+    "(personaje) o `{\"id\":\"sitio_existente\",\"tipo\":\"sitio\",\"accion\":\"cambio_visual\",\"detalle\":\"...\"}` (sitio); PROHIBIDO registrar "
+    "detalles efímeros de un solo capítulo (lluvia, sangrado, barro, moretones, poses pasajeras). "
     "PROHIBIDO re-declarar entidades listadas, proponer facciones/civilizaciones/imperios/organizaciones colectivas que no hablan como individuos, "
     "especies o formas evolutivas genéricas, o roles genéricos sin nombre (guardia, transeúnte). Si no hay novedades, no emitas nada."
 )
@@ -57,13 +61,26 @@ def formatear_regla_notas_editor(limite: int) -> str:
     )
 
 
+def formatear_regla_ilustraciones(limite: int) -> str:
+    """SSOT de la Regla 14 (ilustraciones editoriales) para Gemini y Puente Web."""
+    lim = max(0, int(limite))
+    if lim == 0:
+        return 'ILUSTRACIONES EDITORIALES: (DESACTIVADAS) PROHIBIDO emitir marcadores `⟦ILUSTRACION:...⟧` en este capítulo.'
+    return (
+        f'ILUSTRACIONES EDITORIALES (1–{lim} MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada '
+        f'(fuera de cajas y diálogos) de 1 a {lim} marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. '
+        'Incluye SIEMPRE género y rasgo visual clave de cada personaje presente, anclaje espacial explícito (interior vs. exterior) y escala real de objetos clave '
+        '(nunca traslades al exterior objetos situados en interiores), con composición limpia de 1–2 planos. PROHIBIDO describir texto superpuesto o globos de diálogo.'
+    )
+
+
 REGLA_BLOQUE_3_DIRECCION: tuple[str, ...] = (
     "DIRECCIÓN DE ESCALA Y FX COMBINABLES (2–4 MOMENTOS): Prioriza activamente de 2 a 4 clímax clave (onomatopeyas, exclamaciones cortas, reacciones de pánico o revelaciones) aplicando combinaciones de 3 capas con `+` (`⟦FX:escala-susurro+fx-susurro+fx-oscuridad|...⟧`, `⟦FX:escala-grito+fx-terror+fx-fuego|¡Arde todo!⟧`, `⟦FX:escala-colosal+fx-revelacion+fx-luz|¡Despierta!⟧`; Capa A `escala-susurro`/`escala-grito`/`escala-rugido`/`escala-colosal`, Capa B `fx-grito`/`fx-terror`/`fx-impacto`/`fx-revelacion`/`fx-locura`/`fx-susurro`, Capa C `fx-sangre`/`fx-corte`/`fx-fuego`/`fx-hielo`/`fx-veneno`/`fx-luz`/`fx-oscuridad`). "
     "Aplica `escala-grito`, `escala-rugido` y `escala-colosal` SOLO a exclamaciones cortas, onomatopeyas o frases de 1–5 palabras de alto impacto (NUNCA a oraciones largas multi-cláusula); si es un estallido independiente de 1–5 palabras SIN marcadores `⟦H:...⟧` ni `⟦P:...⟧`, colócalo en su propia línea separada para activarlo como bloque clímax visual (.fx-bloque) (si lleva `⟦H:...⟧` o `⟦P:...⟧` permanece en línea). En pensamientos de pánico, terror o conmoción genuina SÍ puedes usar `escala-grito` con física/materia; prohíbe `escala-colosal` o `fx-sangre` en pensamientos cotidianos o cómicos y PROHIBIDO duplicar gritos eco. "
     "RIQUEZA EXPRESIVA (8–14 FX POR CAPÍTULO): Dosifica de 8 a 14 marcas `⟦FX:...⟧` variadas entre onomatopeyas, impactos físicos súbitos, sensaciones viscerales, susurros y remates memorables (incluso dentro de `<div class=\"special-box\" data-tema=\"sistema|pergamino|expediente\">...</div>`, eligiendo el `data-tema` exacto según la naturaleza de cada caja). "
     "Como complemento secundario usa estilos de `[FX ACTIVOS]` con `⟦FX:estilo|texto⟧` y, cuando surja una estética característica nueva de la escena no cubierta por `[FX ACTIVOS]`, propón activamente de 1 a 2 líneas al final: `⟦PROPUESTA_FX: {\"id_efecto\":\"slug_unico\",\"clases_aplicar\":[\"fx-slug-unico\"],\"contexto_previo_requerido\":[\"ctx1\"],\"frases_o_palabras_dialogo\":[\"gatillo1\"]}⟧` (cualquier `⟦FX:slug|texto⟧` respaldado por una `PROPUESTA_FX` declarada en este capítulo se renderiza desde esta misma compilación y en recompilaciones, mientras que slugs inventados sin propuesta degradan a texto plano).",
     formatear_regla_notas_editor(2),
-    "ILUSTRACIONES EDITORIALES (1–2 MOMENTOS VISUALES): Si el capítulo ofrece escenas visuales icónicas, sugiere en su propia línea separada (fuera de cajas y diálogos) de 1 a 2 marcadores ligeros con formato `⟦ILUSTRACION: descripción visual cinematográfica en español | pie breve opcional⟧`. PROHIBIDO describir texto superpuesto o globos de diálogo.",
+    formatear_regla_ilustraciones(2),
 )
 
 REGLAS_MARCADORES_TRADUCCION: str = "\n".join([
