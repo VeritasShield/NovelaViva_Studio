@@ -4,26 +4,27 @@
 
 import { crearNodo } from "../dom_utils.js";
 
-function resumirEtiquetaContinuidad(cue, esPersonaje) {
-  const texto = String(cue || "").trim();
-  if (!texto) return "";
-  if (!esPersonaje) {
-    return texto.split(/[(:]/)[0].trim() || texto;
-  }
-  const idxParen = texto.indexOf("(");
-  const nombre = (idxParen > 0 ? texto.slice(0, idxParen) : texto.split(":")[0]).trim();
-  if (idxParen < 0) return nombre;
-  const detalle = texto.slice(idxParen + 1).toLowerCase();
-  if (detalle.startsWith("mujer")) return `${nombre} (F)`;
-  if (detalle.startsWith("hombre")) return `${nombre} (M)`;
-  if (detalle.startsWith("neutro")) return `${nombre} (N)`;
-  return nombre;
+function formatearChipPersonaje(item) {
+  const nombre = String(item?.nombre || "").trim();
+  if (!nombre) return "";
+  const gen = String(item?.genero || "").trim().toUpperCase();
+  return ["F", "M", "N"].includes(gen) ? `${nombre} (${gen})` : nombre;
 }
 
-function construirBarraContinuidad(meta) {
-  const personajes = Array.isArray(meta?.personajes) ? meta.personajes : [];
-  const sitios = Array.isArray(meta?.sitios) ? meta.sitios : [];
-  if (personajes.length === 0 && sitios.length === 0) {
+function construirBarraContinuidad(slot) {
+  const metaP = Array.isArray(slot?.continuidad_personajes_meta) ? slot.continuidad_personajes_meta : null;
+  const metaS = Array.isArray(slot?.continuidad_sitios_meta) ? slot.continuidad_sitios_meta : null;
+  const usaEstructurado = metaP !== null || metaS !== null;
+  const pItems = usaEstructurado
+    ? (metaP || []).map((m) => ({ label: formatearChipPersonaje(m), title: String(m?.resumen || m?.nombre || "") })).filter((x) => x.label)
+    : (Array.isArray(slot?.continuidad_entidades?.personajes) ? slot.continuidad_entidades.personajes : [])
+      .map((cue) => ({ label: String(cue || "").trim(), title: String(cue || "") })).filter((x) => x.label);
+  const sItems = usaEstructurado
+    ? (metaS || []).map((m) => ({ label: String(m?.nombre || "").trim(), title: String(m?.resumen || m?.nombre || "") })).filter((x) => x.label)
+    : (Array.isArray(slot?.continuidad_entidades?.sitios) ? slot.continuidad_entidades.sitios : [])
+      .map((cue) => ({ label: String(cue || "").trim(), title: String(cue || "") })).filter((x) => x.label);
+
+  if (pItems.length === 0 && sItems.length === 0) {
     return crearNodo("div", { className: "ilus-continuity-bar" }, [
       crearNodo("span", {
         className: "ilus-continuity-chip is-empty",
@@ -32,25 +33,12 @@ function construirBarraContinuidad(meta) {
     ]);
   }
   const chips = [crearNodo("span", { className: "ilus-continuity-label", text: "Continuidad:" })];
-  personajes.forEach((cue) => {
-    const label = resumirEtiquetaContinuidad(cue, true);
-    if (label) {
-      chips.push(crearNodo("span", {
-        className: "ilus-continuity-chip",
-        text: label,
-        attrs: { title: String(cue) },
-      }));
-    }
-  });
-  sitios.forEach((cue) => {
-    const label = resumirEtiquetaContinuidad(cue, false);
-    if (label) {
-      chips.push(crearNodo("span", {
-        className: "ilus-continuity-chip",
-        text: label,
-        attrs: { title: String(cue) },
-      }));
-    }
+  [...pItems, ...sItems].forEach(({ label, title }) => {
+    chips.push(crearNodo("span", {
+      className: "ilus-continuity-chip",
+      text: label,
+      attrs: { title },
+    }));
   });
   return crearNodo("div", { className: "ilus-continuity-bar" }, chips);
 }
@@ -168,7 +156,7 @@ export function construirTarjetaSlotIlustracion(
   }, [
     header,
     ...descNodes,
-    construirBarraContinuidad(slot?.continuidad_entidades),
+    construirBarraContinuidad(slot),
     promptArea,
     crearNodo("div", { className: "ilus-media-row" }, mediaChildren),
     crearNodo("div", { className: "ilus-actions" }, actions),

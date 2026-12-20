@@ -7,7 +7,11 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 
 from core.gestor_ia import NuevaEntidad
-from core.ia_entidades_visual import limpiar_descripcion_visual, normalizar_lista_eventos_visuales
+from core.ia_entidades_visual import (
+    MAX_CHARS_ATUENDO_HABITUAL,
+    limpiar_descripcion_visual,
+    normalizar_lista_eventos_visuales,
+)
 from core.repositorio_novela import RepositorioNovela
 from core.sanitizador_html_css import validar_tema_caja_especial
 from core.seguridad_rutas import (
@@ -150,9 +154,14 @@ def actualizar_personaje(
         "fuente_especial": datos.fuente_especial,
         "personalidad": datos.personalidad
     }
+    prev_p = repo.leer_personajes(clean_slug).get(clean_pid)
     datos_personaje.update(_resolver_visual(
-        datos, repo.leer_personajes(clean_slug).get(clean_pid), "apariencia_visual", "rasgos_evolutivos", "rasgo",
+        datos, prev_p, "apariencia_visual", "rasgos_evolutivos", "rasgo",
     ))
+    prev_at = prev_p.get("atuendo_habitual") if isinstance(prev_p, dict) else None
+    at_final = prev_at if datos.atuendo_habitual is None else limpiar_descripcion_visual(datos.atuendo_habitual, MAX_CHARS_ATUENDO_HABITUAL)
+    if at_final:
+        datos_personaje["atuendo_habitual"] = at_final
 
     repo.actualizar_o_crear_personaje(clean_slug, clean_pid, datos_personaje, proteger_existente=False)
 

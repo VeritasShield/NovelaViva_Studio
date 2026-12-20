@@ -64,6 +64,7 @@ class ActualizarPersonajeRequest(BaseModel):
     personalidad: str = ""
     es_protagonista_1ra_persona: bool = False
     apariencia_visual: Optional[str] = None
+    atuendo_habitual: Optional[str] = None
     rasgos_evolutivos: Optional[List[RasgoEvolutivoItem]] = None
 
     @field_validator("color_texto", "color_fondo", "color_borde")

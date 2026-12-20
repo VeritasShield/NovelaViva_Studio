@@ -133,6 +133,7 @@ class TrazaElementoNarrativo:
     efectos_capa_c: Tuple[str, ...] = ()
     reglas_fx_disparadas: Tuple[str, ...] = ()
     onomatopeya_aplicada: Optional[str] = None
+    ilustracion_meta: Optional[Mapping[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,10 @@ class RegistroAuditoriaCapitulo:
     errores_y_advertencias: Tuple[str, ...] = ()
 
     def to_dict(self) -> Dict[str, Any]:
-        return _to_plain(self)
+        datos = _to_plain(self)
+        if isinstance(datos.get("etapas"), list):
+            datos["etapas"].sort(key=lambda e: (float(e.get("inicio_ms", 0.0)), -float(e.get("duracion_ms", 0.0))))
+        return datos
 
 
 def resolver_auditoria_habilitada(
@@ -282,7 +286,8 @@ class ColectorAuditoriaCapitulo:
                 timestamp_utc=self.timestamp_utc, idioma_detectado=self.idioma_detectado,
                 modo_validacion=self.modo_validacion, duracion_total_ms=self.elapsed_ms(),
                 system_instructions=MappingProxyType(dict(self._system_instructions)),
-                etapas=tuple(self._etapas), llamadas_ia=tuple(self._llamadas_ia),
+                etapas=tuple(sorted(self._etapas, key=lambda e: (e.inicio_ms, -e.duracion_ms))),
+                llamadas_ia=tuple(self._llamadas_ia),
                 decisiones_validador=tuple(self._decisiones), auditorias_dom=tuple(self._auditorias_dom),
                 traza_elementos=tuple(self._elementos), metricas_calidad=_freeze_dict(metricas_calidad),
                 errores_y_advertencias=tuple(self._advertencias),

@@ -300,6 +300,7 @@ export class LiveReaderController {
           novela_slug: slug,
           nombre_capitulo: nombreCap,
           exportar_pdf: false,
+          preservar_manifest_si_vacio: true,
           opciones_ui: this.obtenerOpcionesUI(),
         }),
       });

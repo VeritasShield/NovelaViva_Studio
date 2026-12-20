@@ -188,6 +188,8 @@ def formatear_micro_glosario_estructurado(
         meta_p[pid] = {"nombre": nombre, "genero": genero, "alias": aliases, "rol": rol_breve}
 
     sitios = db_sitios.get("sitios", {}) if isinstance(db_sitios, dict) else {}
+    sitios_totales_db = len(sitios) if isinstance(sitios, dict) else 0
+    sitios_descartados = 0
     if isinstance(sitios, dict):
         for sid in sorted(sitios.keys()):
             sdata = sitios.get(sid)
@@ -196,6 +198,7 @@ def formatear_micro_glosario_estructurado(
             nombre_s = str(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid).strip()
             claves = list(dict.fromkeys(str(c).strip() for c in (sdata.get("nombres_clave") or []) if str(c).strip()))
             if texto_lower is not None and not any(c.lower() in texto_lower for c in (sid, nombre_s, *claves) if c):
+                sitios_descartados += 1
                 continue
             claves_csv = ", ".join(claves) if claves else "-"
             vis_s = resumir_visual_para_glosario(sdata, "sitio", nombre_capitulo)
@@ -204,7 +207,13 @@ def formatear_micro_glosario_estructurado(
             meta_s[sid] = {"nombre": nombre_s, "claves": claves}
 
     bloque = "\n".join(lineas) if lineas else "Ninguno"
-    return bloque, {"schema_version": PROMPT_SCHEMA_VERSION, "personajes": meta_p, "sitios": meta_s}
+    return bloque, {
+        "schema_version": PROMPT_SCHEMA_VERSION,
+        "personajes": meta_p,
+        "sitios": meta_s,
+        "sitios_totales_db": sitios_totales_db,
+        "sitios_descartados_sin_match": sitios_descartados,
+    }
 
 
 def construir_prompt_usuario_traduccion(texto: str, glosario_texto: str) -> str:

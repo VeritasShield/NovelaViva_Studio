@@ -12,6 +12,7 @@ class CompilarCapituloRequest(BaseModel):
     forzar_re_traduccion: Optional[bool] = False
     opciones_ui: Optional[Dict[str, Any]] = None
     generar_auditoria: Optional[bool] = None
+    preservar_manifest_si_vacio: bool = False
 
 
 class ExportarImagenesRequest(BaseModel):

@@ -165,6 +165,8 @@ def ejecutar_ingesta_web_bridge(
         tier="gemini",
         nombre_capitulo=nombre_capitulo,
         prompt_schema_version=PROMPT_SCHEMA_VERSION,
+        origen_proveedor="web_bridge",
+        modelo_efectivo="web_bridge_manual",
     )
     engine.repositorio.consolidar_cache_traduccion(slug)
 

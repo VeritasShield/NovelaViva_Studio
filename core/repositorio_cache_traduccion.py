@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from filelock import FileLock
 
+from core.cache_traduccion_meta import MODELO_CACHE_LEGADO, normalizar_origen_cache_escritura, resolver_origen_cache_lectura
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.ia_terminos_y_cache import GestorTerminosYCache
 from core.repositorio_cache_curacion import (
@@ -77,6 +78,14 @@ class GestorCacheTraduccion:
     @ultimo_cache_schema_stale.setter
     def ultimo_cache_schema_stale(self, val: bool) -> None:
         self._estado_local.ultimo_cache_schema_stale = bool(val)
+
+    @property
+    def ultimo_cache_meta(self) -> Tuple[Optional[str], str]:
+        return getattr(self._estado_local, "ultimo_cache_meta", (None, MODELO_CACHE_LEGADO))
+
+    @ultimo_cache_meta.setter
+    def ultimo_cache_meta(self, val: Tuple[Optional[str], str]) -> None:
+        self._estado_local.ultimo_cache_meta = val
 
     def _get_novel_dir(self, slug: str, crear: bool = False) -> Path:
         return resolver_directorio_novela(self.biblioteca_path, slug, debe_existir=False, crear=crear)
@@ -170,6 +179,7 @@ class GestorCacheTraduccion:
         """Recupera una traducción en caché según el tier con curación atómica e inmunidad de hash."""
         self.ultimo_cache_schema_version = None
         self.ultimo_cache_schema_stale = False
+        self.ultimo_cache_meta = (None, MODELO_CACHE_LEGADO)
         hash_key = validar_hash_hex(hash_key)
         tier_efectivo = tier_requerido if tier_requerido is not None else tier
         cache_dir = self._get_novel_dir(slug, crear=False) / ".cache_traduccion"
@@ -233,15 +243,17 @@ class GestorCacheTraduccion:
                 self.ultimo_cache_schema_version = schema_ver
                 self.ultimo_cache_schema_stale = es_stale
                 orig, es_gemini = texto, cache_file.name.endswith("_gemini.json")
+                self.ultimo_cache_meta = resolver_origen_cache_lectura(datos, es_gemini)
                 texto, conteo = self._aplicar_curacion_memoria_con_conteo(texto, es_gemini, cache_dir, hash_key)
                 self.ultimos_parrafos_curados_memoria = conteo
                 target_hash = re.sub(r'_(?:gemini|fallback)\.json$', '', cache_file.name)
                 if texto != orig and slug:
                     try:
+                        orig_prov, mod_ef = self.ultimo_cache_meta
                         self.guardar_traduccion_cache(
-                            slug, target_hash, texto,
-                            tier="gemini" if es_gemini else "fallback",
-                            prompt_schema_version=schema_ver,
+                            slug, target_hash, texto, tier="gemini" if es_gemini else "fallback",
+                            prompt_schema_version=schema_ver, origen_proveedor=orig_prov,
+                            modelo_efectivo=None if mod_ef == MODELO_CACHE_LEGADO else mod_ef,
                         )
                     except Exception as err:
                         logger.warning(f"No se pudo persistir caché curada ({target_hash}): {err}")
@@ -260,12 +272,9 @@ class GestorCacheTraduccion:
         return None
 
     def guardar_traduccion_cache(
-        self,
-        slug: str,
-        hash_key: str,
-        texto_traducido: str,
-        tier: str = "fallback",
+        self, slug: str, hash_key: str, texto_traducido: str, tier: str = "fallback",
         prompt_schema_version: Optional[str] = PROMPT_SCHEMA_VERSION,
+        origen_proveedor: Optional[str] = None, modelo_efectivo: Optional[str] = None,
     ) -> None:
         """Almacena la traducción bajo FileLock con versión de esquema sin sobreescribir Gemini con Fallback."""
         hash_key = validar_hash_hex(hash_key)
@@ -291,6 +300,7 @@ class GestorCacheTraduccion:
         }
         if prompt_schema_version is not None:
             datos["prompt_schema_version"] = str(prompt_schema_version)
+        datos.update(normalizar_origen_cache_escritura(origen_proveedor, modelo_efectivo))
         try:
             guardar_json_atomico(cache_file, lock_file, datos, timeout=10.0)
         except Exception as err:

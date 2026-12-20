@@ -130,6 +130,17 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
     });
     aparienciaInput.value = String(p.apariencia_visual || "");
 
+    const atuendoInput = crearNodo("input", {
+      className: "input-custom field-atuendo-habitual",
+      attrs: {
+        type: "text",
+        maxlength: "140",
+        placeholder: "Ej. Gabardina azul marino, botas oscuras",
+        "aria-label": `Atuendo habitual de ${p.nombre_mostrar || pid}`,
+      },
+    });
+    atuendoInput.value = String(p.atuendo_habitual || "");
+
     const traitsEditor = crearEditorRasgosVisuales({
       items: p.rasgos_evolutivos || [],
       fieldKey: "rasgo",
@@ -141,6 +152,8 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
     const visualSection = crearNodo("div", { className: "entity-visual-section" }, [
       crearNodo("label", { className: "form-label-small", text: "Apariencia visual base (ilustraciones, máx. 220)" }),
       aparienciaInput,
+      crearNodo("label", { className: "form-label-small", text: "Atuendo habitual del arco (ilustraciones, máx. 140)" }),
+      atuendoInput,
       traitsEditor.element,
     ]);
     form.insertBefore(visualSection, actions);
@@ -162,6 +175,7 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
       fuente_especial: "Cinzel",
       personalidad: "Nuevo personaje",
       apariencia_visual: "",
+      atuendo_habitual: "",
       rasgos_evolutivos: [],
     };
     onReload?.();
@@ -183,6 +197,7 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
       const rawAlias = card.querySelector(".field-alias").value;
       const personalidad = card.querySelector(".field-personalidad").value.trim();
       const aparienciaVisual = (card.querySelector(".field-apariencia-visual")?.value || "").trim().slice(0, 220);
+      const atuendoHabitual = (card.querySelector(".field-atuendo-habitual")?.value || "").trim().slice(0, 140);
       const rasgosEvolutivos = visualEditors.get(pid)?.getValues() || [];
       const fuentePrevia = datos.personajes?.[pid]?.fuente_especial || "Cinzel";
       const aliasList = rawAlias.split(",").map((a) => a.trim()).filter(Boolean);
@@ -203,6 +218,7 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
             fuente_especial: fuentePrevia,
             personalidad: personalidad,
             apariencia_visual: aparienciaVisual,
+            atuendo_habitual: atuendoHabitual,
             rasgos_evolutivos: rasgosEvolutivos,
           }),
         });

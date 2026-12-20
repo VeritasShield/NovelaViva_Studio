@@ -10,6 +10,10 @@ import threading
 from typing import Any, Coroutine, Dict, List, Optional, Set
 
 from core.auditoria_hooks import contar_tags_inline
+from core.cache_traduccion_meta import (
+    MODELO_CACHE_LEGADO, construir_reporte_traduccion as _construir_reporte_trad,
+    fusionar_deltas_entidades_acum, guardar_meta_lru, leer_meta_lru, resolver_auditoria_cache_hit,
+)
 from core.ia_circuit_breaker import GeminiTraduccionError
 from core.ia_descubrimiento_offline import DescubridorOffline
 from core.ia_entidades_unificadas import aplicar_deltas_entidades_lote
@@ -32,6 +36,7 @@ def obtener_traduccion_cache_gestor(
     """Consulta LRU thread-safe y disco preservando metadatos de esquema por hilo."""
     gestor.ultimo_cache_schema_version = None
     gestor.ultimo_cache_schema_stale = False
+    gestor.ultimo_cache_meta = (None, MODELO_CACHE_LEGADO)
     gestor.ultimos_deltas_entidades = {}
     tier_norm = None if tier is None else ("gemini" if tier == "gemini" else "fallback")
     lru_k = _construir_lru_key(cache_key, slug, nombre_capitulo, tier_norm or "gemini")
@@ -41,8 +46,8 @@ def obtener_traduccion_cache_gestor(
             es_stale = schema_ver != PROMPT_SCHEMA_VERSION
             if not (requerir_schema_actual and es_stale):
                 gestor._cache_traduccion.move_to_end(lru_k)
-                gestor.ultimo_cache_schema_version = schema_ver
-                gestor.ultimo_cache_schema_stale = es_stale
+                gestor.ultimo_cache_schema_version, gestor.ultimo_cache_schema_stale = schema_ver, es_stale
+                gestor.ultimo_cache_meta = leer_meta_lru(gestor, lru_k)
                 return gestor._cache_traduccion[lru_k]
     repo = gestor.repositorio or (GestorCacheTraduccion(biblioteca_path or gestor.biblioteca_path) if (slug and (biblioteca_path or gestor.biblioteca_path)) else None)
     if not (repo and slug):
@@ -54,6 +59,7 @@ def obtener_traduccion_cache_gestor(
     if txt is not None:
         gestor.ultimo_cache_schema_version = getattr(repo, "ultimo_cache_schema_version", None)
         gestor.ultimo_cache_schema_stale = bool(getattr(repo, "ultimo_cache_schema_stale", False))
+        gestor.ultimo_cache_meta = getattr(repo, "ultimo_cache_meta", (None, MODELO_CACHE_LEGADO))
     return txt
 
 
@@ -61,47 +67,25 @@ def guardar_traduccion_cache_gestor(
     gestor: Any, cache_key: str, texto_traducido: str, slug: Optional[str] = None,
     biblioteca_path: Optional[Path] = None, tier: str = "gemini", nombre_capitulo: Optional[str] = None,
     prompt_schema_version: Optional[str] = PROMPT_SCHEMA_VERSION,
+    origen_proveedor: Optional[str] = None, modelo_efectivo: Optional[str] = None,
 ) -> None:
     """Guarda traducción en LRU (acotada a 50) y en caché persistente con versión de esquema."""
     tier_norm = "gemini" if tier == "gemini" else "fallback"
     lru_k = _construir_lru_key(cache_key, slug, nombre_capitulo, tier_norm)
     with gestor._lock:
-        gestor._cache_traduccion[lru_k] = texto_traducido
-        gestor._cache_schema_versions[lru_k] = prompt_schema_version
+        gestor._cache_traduccion[lru_k], gestor._cache_schema_versions[lru_k] = texto_traducido, prompt_schema_version
+        guardar_meta_lru(gestor, lru_k, origen_proveedor, modelo_efectivo)
         gestor._cache_traduccion.move_to_end(lru_k)
         if len(gestor._cache_traduccion) > 50:
             evicted_k, _ = gestor._cache_traduccion.popitem(last=False)
             gestor._cache_schema_versions.pop(evicted_k, None)
+            (getattr(gestor, "_cache_meta_lru", None) or {}).pop(evicted_k, None)
     repo = gestor.repositorio or (GestorCacheTraduccion(biblioteca_path or gestor.biblioteca_path) if (slug and (biblioteca_path or gestor.biblioteca_path)) else None)
     if repo and slug:
         repo.guardar_traduccion_cache(
             slug, cache_key, texto_traducido, tier=tier_norm, prompt_schema_version=prompt_schema_version,
+            origen_proveedor=origen_proveedor, modelo_efectivo=modelo_efectivo,
         )
-
-
-def _construir_reporte_trad(
-    proveedor: str,
-    es_fallback: bool,
-    cache_hit: bool,
-    cache_hash: str,
-    schema_version: Optional[str],
-    cache_stale: bool,
-    calidad_ia: str,
-    lotes_totales: int = 1,
-) -> Dict[str, Any]:
-    return {
-        "proveedor_usado": proveedor,
-        "es_fallback": es_fallback,
-        "cache_hit": cache_hit,
-        "cache_hash": cache_hash,
-        "prompt_schema_version": schema_version,
-        "cache_schema_stale": cache_stale,
-        "calidad_ia": calidad_ia,
-        "porcentaje_procesado": 100,
-        "lotes_totales": lotes_totales,
-        "lotes_completados": lotes_totales,
-        "advertencias": ["cache_schema_stale"] if cache_stale else [],
-    }
 
 
 def resetear_estado_traduccion_hilo(gestor: Any, es_ingles: bool) -> None:
@@ -110,6 +94,7 @@ def resetear_estado_traduccion_hilo(gestor: Any, es_ingles: bool) -> None:
         return
     gestor.ultimo_cache_schema_version = None
     gestor.ultimo_cache_schema_stale = False
+    gestor.ultimo_cache_meta = (None, MODELO_CACHE_LEGADO)
     gestor.ultimos_deltas_entidades = {}
     if es_ingles:
         gestor.ultimo_reporte_traduccion = {}
@@ -188,12 +173,11 @@ async def async_traducir_capitulo_orquestado(
             gestor.ultimos_deltas_entidades = {}
             schema_ver = getattr(gestor, "ultimo_cache_schema_version", None)
             es_stale = bool(getattr(gestor, "ultimo_cache_schema_stale", False))
-            gestor.ultimo_reporte_traduccion = _construir_reporte_trad(
-                "gemini_cache", False, True, cache_key, schema_ver, es_stale, "Caché Gemini",
-            )
+            prov_rep, prov_aud, mod_aud, cal_lbl = resolver_auditoria_cache_hit(gestor)
+            gestor.ultimo_reporte_traduccion = _construir_reporte_trad(prov_rep, False, True, cache_key, schema_ver, es_stale, cal_lbl)
             if aud_on:
                 audit.registrar_llamada_ia(
-                    "traduccion_cache", proveedor="gemini_cache", modelo_efectivo=gestor._obtener_modelo_gemini_valido(),
+                    "traduccion_cache", proveedor=prov_aud, modelo_efectivo=mod_aud,
                     cache_hit=True, cache_hash=cache_key, es_fallback=False,
                     prompt_schema_version=schema_ver, cache_schema_stale=es_stale,
                     respuesta_cruda=cached_gemini, tags_detectados_raw=contar_tags_inline(cached_gemini),
@@ -229,7 +213,7 @@ async def async_traducir_capitulo_orquestado(
     es_unificado = (gestor.provider == "gemini" and modo_desc == "unificado")
     db_p_trab = copy.deepcopy(db_personajes or {})
     db_s_trab = copy.deepcopy(db_sitios or {"sitios": {}, "cajas_especiales": {}})
-    acum_deltas: Dict[str, int] = {}
+    acum_deltas: Dict[str, Any] = {}
 
     for idx_lote, lote in enumerate(lotes):
         if gestor.provider == "gemini":
@@ -259,8 +243,7 @@ async def async_traducir_capitulo_orquestado(
                     biblioteca_path=biblioteca_path or getattr(gestor, "biblioteca_path", None),
                     nombre_capitulo=nombre_capitulo,
                 )
-                for dk, dv in d_lote.items():
-                    acum_deltas[dk] = acum_deltas.get(dk, 0) + dv
+                fusionar_deltas_entidades_acum(acum_deltas, d_lote)
         else:
             tier_usado = "fallback"
             glosario_raw = gestor.extraer_micro_glosario(lote, db_p_trab, db_s_trab)
@@ -287,10 +270,11 @@ async def async_traducir_capitulo_orquestado(
             f"Traducción incompleta detectada ({len(texto_final.strip())} vs {len(texto.strip())} caracteres). Reintentando.",
             detalle_api=gestor.ultimo_error_gemini,
         )
-    gestor._guardar_traduccion_cache(
-        cache_key, texto_final, slug=slug, biblioteca_path=biblioteca_path,
-        tier=tier_usado, nombre_capitulo=nombre_capitulo,
-        prompt_schema_version=PROMPT_SCHEMA_VERSION,
+    guardar_traduccion_cache_gestor(
+        gestor, cache_key, texto_final, slug=slug, biblioteca_path=biblioteca_path, tier=tier_usado,
+        nombre_capitulo=nombre_capitulo, prompt_schema_version=PROMPT_SCHEMA_VERSION,
+        origen_proveedor="gemini" if tier_usado == "gemini" else "free_httpx",
+        modelo_efectivo=gestor._obtener_modelo_gemini_valido() if tier_usado == "gemini" else "free_httpx",
     )
     gestor.ultimo_reporte_traduccion = _construir_reporte_trad(
         "gemini" if tier_usado == "gemini" else "free_httpx",

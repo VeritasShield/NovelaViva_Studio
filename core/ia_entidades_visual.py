@@ -1,41 +1,56 @@
 """
-core/ia_entidades_visual.py - SSOT de continuidad visual de personajes y sitios (<= 250 LOC).
-Esquema simétrico opcional: base visual + lista evolutiva con `desde_capitulo`, filtro anti-efímeros e idempotencia.
+core/ia_entidades_visual.py - SSOT de continuidad visual de personajes y sitios (<= 260 LOC).
+Esquema opcional: base visual + `atuendo_habitual` (reemplazo por arco) + lista evolutiva `desde_capitulo`.
+Re-exporta constantes, truncado por palabra y filtros ES/EN desde `core.ia_entidades_visual_filtros`.
 """
 
 import re
-import unicodedata
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
-MAX_CHARS_VISUAL_BASE: int = 220
-MAX_CHARS_EVENTO_VISUAL: int = 120
-MAX_EVENTOS_VISUALES: int = 8
-MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE: int = 80
-MAX_CHARS_GLOSARIO_VISUAL_SITIO: int = 90
+from core.ia_entidades_visual_filtros import (
+    MAX_CHARS_ATUENDO_HABITUAL,
+    MAX_CHARS_EVENTO_VISUAL,
+    MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE,
+    MAX_CHARS_GLOSARIO_VISUAL_SITIO,
+    MAX_CHARS_VISUAL_BASE,
+    MAX_EVENTOS_VISUALES,
+    es_atuendo_situacional_o_efimero,
+    es_detalle_visual_efimero,
+    es_rasgo_adquirido_evolutivo,
+    escena_omite_atuendo_habitual,
+    limpiar_descripcion_visual,
+    limpiar_descripcion_visual_con_flag,
+    normalizar_texto_visual,
+    truncar_por_palabras,
+)
 
-_RE_HTML = re.compile(r'<[^>]+>')
-_RE_CTRL = re.compile(r'[\x00-\x1f\x7f]+')
 _RE_NUM = re.compile(r'(\d+)')
 _RE_PROLOGO = re.compile(r'prologo|prologue|prefacio')
 _RE_EPILOGO = re.compile(r'epilogo|epilogue')
-_RE_PLACEHOLDER = re.compile(
-    r'^(?:personaje detectado|nuevo personaje|entidad|sin descripcion|ninguno|n/?a|desconocido|personaje rescatado)\b'
-)
-_RE_EFIMERO = re.compile(
-    r'sangrado nasal|hemorragia nasal|nariz sangr|sangrando ligeramente|rasguno(?:s)? leve|moreton(?:es)?|hematoma|'
-    r'golpe reciente|herida leve|cortada leve|bajo la lluvia|empapad[oa]|mojad[oa]|calad[oa] hasta los huesos|'
-    r'cubiert[oa] de (?:lluvia|barro|polvo|lodo|nieve)|manchad[oa] de (?:barro|tierra|polvo|salsa|vino)|sucio de barro|'
-    r'ropa sucia|sudor|sudando|lagrimas|llorando|ojos llorosos|temblando|sonrojad[oa]|palid[oa] por el susto|'
-    r'con el ceno fruncido|sonriendo|frunciendo|mirando hacia|sosteniendo un[ao]? (?:taza|vaso|hoja|carta|pluma|linterna)|'
-    r'ropa rasgada temporal|temporalmente|momentaneamente|por un instante|en ese momento'
-)
 
-
-def normalizar_texto_visual(texto: Any) -> str:
-    """Normaliza NFKD sin tildes, minúsculas y espacios colapsados para comparar/deduplicar."""
-    nfkd = unicodedata.normalize("NFKD", str(texto or ""))
-    sin_tildes = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-    return re.sub(r'\s+', ' ', sin_tildes).strip().lower()
+__all__ = [
+    "MAX_CHARS_ATUENDO_HABITUAL",
+    "MAX_CHARS_EVENTO_VISUAL",
+    "MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE",
+    "MAX_CHARS_GLOSARIO_VISUAL_SITIO",
+    "MAX_CHARS_VISUAL_BASE",
+    "MAX_EVENTOS_VISUALES",
+    "es_atuendo_situacional_o_efimero",
+    "es_detalle_visual_efimero",
+    "es_rasgo_adquirido_evolutivo",
+    "escena_omite_atuendo_habitual",
+    "extraer_capitulo_delta",
+    "fusionar_visual_personaje",
+    "fusionar_visual_sitio",
+    "limpiar_descripcion_visual",
+    "limpiar_descripcion_visual_con_flag",
+    "normalizar_lista_eventos_visuales",
+    "normalizar_texto_visual",
+    "obtener_eventos_activos",
+    "resolver_limite_capitulo_visual",
+    "resumir_visual_para_glosario",
+    "truncar_por_palabras",
+]
 
 
 def resolver_limite_capitulo_visual(cap_stem: Optional[str]) -> Union[int, float]:
@@ -60,23 +75,6 @@ def extraer_capitulo_delta(nombre_capitulo: Optional[str]) -> int:
     return int(m.group(1)) if m else 0
 
 
-def limpiar_descripcion_visual(valor: Any, max_chars: int = MAX_CHARS_VISUAL_BASE) -> str:
-    """Elimina HTML/control, colapsa espacios y trunca de forma limpia."""
-    limpio = _RE_CTRL.sub(" ", _RE_HTML.sub(" ", str(valor or "")))
-    limpio = re.sub(r'\s+', ' ', limpio).strip()
-    if len(limpio) <= max_chars:
-        return limpio
-    return limpio[: max(1, max_chars - 3)].rstrip() + "..."
-
-
-def es_detalle_visual_efimero(texto: Any) -> bool:
-    """True si el detalle es vacío, placeholder o un estado transitorio de un solo capítulo."""
-    norm = normalizar_texto_visual(texto)
-    if len(norm) < 6 or _RE_PLACEHOLDER.match(norm):
-        return True
-    return bool(_RE_EFIMERO.search(norm))
-
-
 def _es_duplicado(nuevo: str, existentes: List[str]) -> bool:
     toks_n = set(nuevo.split())
     for ex in existentes:
@@ -97,12 +95,14 @@ def _desde_capitulo(item: Any, defecto: int) -> int:
         return max(0, int(defecto))
 
 
-def _texto_evento(item: Any, campo_texto: str) -> str:
+def _crudo_evento(item: Any, campo_texto: str) -> Any:
     if isinstance(item, dict):
-        crudo = item.get(campo_texto) or item.get("rasgo") or item.get("detalle")
-    else:
-        crudo = item
-    return limpiar_descripcion_visual(crudo, MAX_CHARS_EVENTO_VISUAL)
+        return item.get(campo_texto) or item.get("rasgo") or item.get("detalle")
+    return item
+
+
+def _texto_evento(item: Any, campo_texto: str) -> str:
+    return limpiar_descripcion_visual(_crudo_evento(item, campo_texto), MAX_CHARS_EVENTO_VISUAL)
 
 
 def normalizar_lista_eventos_visuales(raw: Any, campo_texto: str) -> List[Dict[str, Any]]:
@@ -123,53 +123,124 @@ def normalizar_lista_eventos_visuales(raw: Any, campo_texto: str) -> List[Dict[s
     return salida
 
 
+def _bump(telemetria: Optional[Dict[str, int]], clave: str) -> None:
+    if telemetria is not None:
+        telemetria[clave] = telemetria.get(clave, 0) + 1
+
+
+def _fusionar_atuendo_habitual(
+    existente: Dict[str, Any],
+    incoming: Dict[str, Any],
+    permitir_reemplazar: bool,
+    telemetria: Optional[Dict[str, int]],
+) -> bool:
+    raw = incoming.get("atuendo_habitual")
+    if raw is None or not str(raw).strip():
+        return False
+    atuendo, fue_trunc = limpiar_descripcion_visual_con_flag(raw, MAX_CHARS_ATUENDO_HABITUAL)
+    if not atuendo or es_atuendo_situacional_o_efimero(atuendo):
+        _bump(telemetria, "rechazados_efimero")
+        return False
+    actual = str(existente.get("atuendo_habitual") or "").strip()
+    if actual and not permitir_reemplazar:
+        return False
+    if actual and normalizar_texto_visual(actual) == normalizar_texto_visual(atuendo):
+        _bump(telemetria, "duplicados")
+        return False
+    existente["atuendo_habitual"] = atuendo
+    if fue_trunc:
+        _bump(telemetria, "truncados")
+    return True
+
+
 def _fusionar_visual(
     existente: Dict[str, Any], incoming: Dict[str, Any], cap_num: int, permitir_sobrescribir_base: bool,
     campo_base: str, campo_lista: str, campo_texto: str,
+    *, es_personaje: bool = False, permitir_reemplazar_atuendo: bool = True,
+    telemetria: Optional[Dict[str, int]] = None,
 ) -> bool:
     cambiado = False
-    base = limpiar_descripcion_visual(incoming.get(campo_base))
-    if base and not es_detalle_visual_efimero(base) and (permitir_sobrescribir_base or not str(existente.get(campo_base) or "").strip()):
-        if existente.get(campo_base) != base:
-            existente[campo_base] = base
-            cambiado = True
+    raw_base = incoming.get(campo_base)
+    if raw_base is not None and str(raw_base).strip():
+        base, base_trunc = limpiar_descripcion_visual_con_flag(raw_base, MAX_CHARS_VISUAL_BASE)
+        if not base or es_detalle_visual_efimero(base):
+            _bump(telemetria, "rechazados_efimero")
+        elif permitir_sobrescribir_base or not str(existente.get(campo_base) or "").strip():
+            if existente.get(campo_base) != base:
+                existente[campo_base] = base
+                cambiado = True
+                if base_trunc:
+                    _bump(telemetria, "truncados")
+    if es_personaje and _fusionar_atuendo_habitual(existente, incoming, permitir_reemplazar_atuendo, telemetria):
+        cambiado = True
     lista_in = incoming.get(campo_lista)
     if not isinstance(lista_in, (list, tuple)):
         return cambiado
     lista_ex = [dict(x) for x in (existente.get(campo_lista) or []) if isinstance(x, dict)]
     vistos = [normalizar_texto_visual(x.get(campo_texto)) for x in lista_ex]
+    lista_mod = False
     for item in lista_in:
+        crudo = _crudo_evento(item, campo_texto)
+        if crudo is None or not str(crudo).strip():
+            continue
+        if es_personaje and not str(existente.get(campo_base) or "").strip():
+            cand_base, cand_trunc = limpiar_descripcion_visual_con_flag(crudo, MAX_CHARS_VISUAL_BASE)
+            norm_base = normalizar_texto_visual(cand_base)
+            if es_detalle_visual_efimero(cand_base):
+                _bump(telemetria, "rechazados_efimero")
+                continue
+            if not es_rasgo_adquirido_evolutivo(norm_base):
+                existente[campo_base] = cand_base
+                cambiado = True
+                if cand_trunc:
+                    _bump(telemetria, "truncados")
+                continue
         if len(lista_ex) >= MAX_EVENTOS_VISUALES:
             break
-        texto = _texto_evento(item, campo_texto)
+        texto, fue_trunc = limpiar_descripcion_visual_con_flag(crudo, MAX_CHARS_EVENTO_VISUAL)
         norm = normalizar_texto_visual(texto)
-        if es_detalle_visual_efimero(texto) or _es_duplicado(norm, vistos):
+        if es_detalle_visual_efimero(texto):
+            _bump(telemetria, "rechazados_efimero")
+            continue
+        if _es_duplicado(norm, vistos):
+            _bump(telemetria, "duplicados")
             continue
         lista_ex.append({campo_texto: texto, "desde_capitulo": _desde_capitulo(item, cap_num)})
         vistos.append(norm)
         cambiado = True
-    if cambiado and lista_ex:
+        lista_mod = True
+        if fue_trunc:
+            _bump(telemetria, "truncados")
+    if lista_mod and lista_ex:
         existente[campo_lista] = lista_ex
     return cambiado
 
 
 def fusionar_visual_personaje(
-    existente: Dict[str, Any], incoming: Dict[str, Any], cap_num: int = 0, permitir_sobrescribir_base: bool = False,
+    existente: Dict[str, Any], incoming: Dict[str, Any], cap_num: int = 0,
+    permitir_sobrescribir_base: bool = False,
+    *, permitir_reemplazar_atuendo: bool = True,
+    telemetria: Optional[Dict[str, int]] = None,
 ) -> bool:
-    """Backfill de `apariencia_visual` y fusión idempotente de `rasgos_evolutivos`. True si hubo cambio."""
+    """Backfill de `apariencia_visual`, reemplazo de `atuendo_habitual` y fusión de `rasgos_evolutivos`."""
     return _fusionar_visual(
         existente, incoming or {}, cap_num, permitir_sobrescribir_base,
         "apariencia_visual", "rasgos_evolutivos", "rasgo",
+        es_personaje=True, permitir_reemplazar_atuendo=permitir_reemplazar_atuendo,
+        telemetria=telemetria,
     )
 
 
 def fusionar_visual_sitio(
-    existente: Dict[str, Any], incoming: Dict[str, Any], cap_num: int = 0, permitir_sobrescribir_base: bool = False,
+    existente: Dict[str, Any], incoming: Dict[str, Any], cap_num: int = 0,
+    permitir_sobrescribir_base: bool = False,
+    *, telemetria: Optional[Dict[str, int]] = None,
 ) -> bool:
     """Backfill de `descripcion_visual` y fusión idempotente de `cambios_visuales`. True si hubo cambio."""
     return _fusionar_visual(
         existente, incoming or {}, cap_num, permitir_sobrescribir_base,
         "descripcion_visual", "cambios_visuales", "detalle",
+        es_personaje=False, telemetria=telemetria,
     )
 
 
@@ -196,8 +267,8 @@ def resumir_visual_para_glosario(entidad: Dict[str, Any], tipo: str, cap_stem: O
     )
     tope_chars = MAX_CHARS_GLOSARIO_VISUAL_SITIO if es_sitio else MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE
     partes = [limpiar_descripcion_visual(entidad.get(campo_base), tope_chars)]
+    if not es_sitio and entidad.get("atuendo_habitual"):
+        partes.append(limpiar_descripcion_visual(entidad.get("atuendo_habitual"), tope_chars))
     partes.extend(obtener_eventos_activos(entidad.get(campo_lista), campo_texto, cap_stem, 3))
     resumen = "; ".join(p for p in partes if p).replace("|", "/")
-    if len(resumen) > tope_chars:
-        resumen = resumen[: tope_chars - 3].rstrip() + "..."
-    return resumen
+    return truncar_por_palabras(resumen, tope_chars)[0]

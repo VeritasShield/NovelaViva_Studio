@@ -51,7 +51,7 @@ def construir_diagnostico_motor(
     """Construye el diccionario diagnóstico aislado de la compilación actual."""
     prov_usado = str(reporte_trad.get("proveedor_usado", "desconocido"))
     if "web_bridge" in prov_usado.lower():
-        origen_traduccion = "web_bridge"
+        origen_traduccion = "cache_web_bridge" if "cache" in prov_usado.lower() else "web_bridge"
     elif not es_ingles:
         origen_traduccion = "nativo_espanol"
     elif "cache" in prov_usado.lower():

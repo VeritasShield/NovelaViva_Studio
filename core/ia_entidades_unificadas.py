@@ -49,13 +49,25 @@ MAX_PROPUESTAS_POR_LOTE: int = 12
 
 
 def _delta_visual(item: Dict[str, Any], base: str, lista: str, singular: Tuple[str, ...], cap_num: int) -> Dict[str, Any]:
-    """Normaliza campos visuales de un delta (base + lista + forma singular) a un `incoming` para fusionar."""
+    """Normaliza campos visuales de un delta (base + `atuendo_habitual` + lista + singular) para fusionar."""
     crudo = item.get(lista)
     inc: Dict[str, Any] = {base: item.get(base), lista: list(crudo) if isinstance(crudo, list) else []}
+    if base == "apariencia_visual" and (item.get("atuendo_habitual") or item.get("atuendo")):
+        inc["atuendo_habitual"] = item.get("atuendo_habitual") or item.get("atuendo")
     unico = next((item.get(k) for k in singular if item.get(k)), None)
     if unico:
         inc[lista].append({singular[0]: unico, "desde_capitulo": cap_num})
     return inc
+
+
+def _acumular_vis_tel(stats: Dict[str, Any], tel: Dict[str, int], ent_id: Optional[str] = None) -> None:
+    stats["cambios_visuales_rechazados_efimero"] += tel.get("rechazados_efimero", 0)
+    stats["cambios_visuales_duplicados"] += tel.get("duplicados", 0)
+    stats["cambios_visuales_truncados"] += tel.get("truncados", 0)
+    if ent_id:
+        ids = stats.setdefault("cambios_visuales_ids", [])
+        if ent_id not in ids:
+            ids.append(ent_id)
 
 
 def _encolar_propuesta(
@@ -110,9 +122,13 @@ def _procesar_delta_sitio(
             if c.lower() not in exist_low and (not normalizar_slug_entidad(c) or normalizar_slug_entidad(c) not in exist_norm)
         ]
         modificado = False
-        if fusionar_visual_sitio(sitio_act, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num):
+        vis_tel: Dict[str, int] = {}
+        if fusionar_visual_sitio(sitio_act, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel):
             modificado = True
             stats["cambios_visuales"] = stats.get("cambios_visuales", 0) + 1
+            _acumular_vis_tel(stats, vis_tel, canon_sid)
+        else:
+            _acumular_vis_tel(stats, vis_tel)
         if nuevas_c:
             sitio_act["nombres_clave"] = [*claves_act, *nuevas_c]
             modificado = True
@@ -134,7 +150,11 @@ def _procesar_delta_sitio(
         "cita_impacto": cita_sitio, "svg_predeterminado": None,
         "color_atmosfera": "#1e1b4b", "clase_extra": "",
     }
-    fusionar_visual_sitio(datos_s, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num)
+    vis_tel_n: Dict[str, int] = {}
+    if fusionar_visual_sitio(datos_s, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel_n):
+        _acumular_vis_tel(stats, vis_tel_n, sid)
+    else:
+        _acumular_vis_tel(stats, vis_tel_n)
     test_s, fue_purgado = purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}}, texto_contexto=texto_limpio)
     if fue_purgado and sid not in test_s.get("sitios", {}):
         stats["descartadas"] += 1
@@ -158,10 +178,12 @@ def procesar_deltas_entidades(
 ) -> Tuple[Dict[str, str], Dict[str, int]]:
     """Valida, deduplica y persiste deltas de personajes y sitios retornando mapa de remapeo y telemetría."""
     cap_num = extraer_capitulo_delta(nombre_capitulo)
-    stats = {
+    stats: Dict[str, Any] = {
         "auto_registradas": 0, "alias_fusionados": 0, "propuestas": 0, "descartadas": 0,
         "slugs_remapeados": 0, "malformadas": 0, "rescatadas_inline": 0, "rescatadas_cold_start": 0,
-        "cambios_visuales": 0,
+        "cambios_visuales": 0, "cambios_visuales_rechazados_efimero": 0,
+        "cambios_visuales_duplicados": 0, "cambios_visuales_truncados": 0,
+        "cambios_visuales_ids": [],
     }
     mapa_remap: Dict[str, str] = {}
     if not deltas:
@@ -220,14 +242,18 @@ def procesar_deltas_entidades(
                 if repositorio and slug:
                     repositorio.actualizar_o_crear_personaje(slug, canon_pid, {**pdata, "alias": pdata["alias"]}, proteger_existente=True)
                 stats["alias_fusionados"] += 1
-            if fusionar_visual_personaje(pdata, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num):
+            vis_tel_p: Dict[str, int] = {}
+            if fusionar_visual_personaje(pdata, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_p):
                 if repositorio and slug:
                     repositorio.actualizar_o_crear_personaje(slug, canon_pid, dict(pdata), proteger_existente=True)
                 stats["cambios_visuales"] += 1
+                _acumular_vis_tel(stats, vis_tel_p, canon_pid)
+            else:
+                _acumular_vis_tel(stats, vis_tel_p)
             if ent_id != canon_pid:
                 mapa_remap[ent_id] = canon_pid
             continue
-        if accion in ("alias", "rasgo_visual"):
+        if accion in ("alias", "rasgo_visual", "atuendo_habitual"):
             stats["descartadas"] += 1
             continue
         if nombre and nombre not in aliases:
@@ -237,7 +263,11 @@ def procesar_deltas_entidades(
         rol = str(item.get("rol") or item.get("personalidad") or "Personaje detectado en contexto narrativo").strip()
         cand_p = {"nombre_mostrar": nombre, "alias": aliases, "genero": genero, "personalidad": rol}
         vis_p: Dict[str, Any] = {}
-        fusionar_visual_personaje(vis_p, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num)
+        vis_tel_np: Dict[str, int] = {}
+        if fusionar_visual_personaje(vis_p, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_np):
+            _acumular_vis_tel(stats, vis_tel_np, ent_id)
+        else:
+            _acumular_vis_tel(stats, vis_tel_np)
         purged, _ = purgar_entidades_polucionadas({ent_id: cand_p})
         if ent_id not in purged or not es_nombre_valido(nombre, texto_completo=texto_limpio):
             stats["descartadas"] += 1

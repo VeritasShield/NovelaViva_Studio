@@ -91,10 +91,10 @@ export function bootstrapStudio() {
     getCurrentSlug,
     onEntityChanged: async (slug) => {
       if (editorWorkbench.novelaActual === slug) {
+        await editorWorkbench.hotReloadLector();
         if (editorWorkbench.illustrationsModal?.estaAbierto?.()) {
           await editorWorkbench.illustrationsModal.cargarSlots();
         }
-        editorWorkbench.hotReloadLector();
       }
     },
     onOpenProposals: (slug) => entityProposals.cargarPropuestas(slug),

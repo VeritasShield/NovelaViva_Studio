@@ -4,6 +4,7 @@ Mantiene los módulos cercanos al límite de 350 LOC libres de boilerplate de te
 """
 
 import hashlib
+import json
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -79,12 +80,53 @@ def _resolver_origen(raw_val: Any, es_rol_anonimo: bool) -> OrigenAtribucion:
     return OrigenAtribucion.ROL_ANONIMO if es_rol_anonimo else OrigenAtribucion.SIN_ATRIBUIR
 
 
+def _cargar_dbs_para_audit(novel_dir_str: Optional[str], cache: Dict[str, Tuple[Dict[str, Any], Dict[str, Any]]]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    if not novel_dir_str:
+        return {}, {}
+    if novel_dir_str in cache:
+        return cache[novel_dir_str]
+    nd = Path(novel_dir_str)
+    db_p: Dict[str, Any] = {}
+    db_s: Dict[str, Any] = {}
+    for path_obj, target in ((nd / "db_personajes.json", "p"), (nd / "db_sitios_y_sistemas.json", "s")):
+        if path_obj.is_file():
+            try:
+                raw = json.loads(path_obj.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    if target == "p":
+                        db_p = raw
+                    else:
+                        db_s = raw
+            except (OSError, ValueError):
+                pass
+    cache[novel_dir_str] = (db_p, db_s)
+    return db_p, db_s
+
+
+def _construir_ilustracion_meta(meta: Any, audit: Any, db_cache: Dict[str, Tuple[Dict[str, Any], Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
+    if not isinstance(meta, dict) or not isinstance(meta.get("ilustracion_slot"), dict):
+        return None
+    from core.ilustraciones_continuidad import detectar_ids_continuidad_slot
+    slot = meta["ilustracion_slot"]
+    escena = str(slot.get("escena") or "")
+    pie = str(slot.get("pie") or "")
+    db_p, db_s = _cargar_dbs_para_audit(meta.get("novel_dir"), db_cache)
+    p_ids, s_ids = detectar_ids_continuidad_slot(escena, pie, db_p, db_s, getattr(audit, "nombre_capitulo", None)) if (db_p or db_s) else ([], [])
+    return {
+        "id": str(slot.get("id") or ""),
+        "pie_len": len(pie.strip()),
+        "personajes_ids": p_ids,
+        "sitios_ids": s_ids,
+    }
+
+
 def registrar_elementos_en_auditoria(audit: Any, elementos: List[Any]) -> None:
     """Extrae y purga metadata['_audit'] de los elementos finales registrando TrazaElementoNarrativo."""
     if not elementos:
         return
     habilitado = bool(audit and getattr(audit, "habilitado", False))
     notas_inline = 0
+    db_cache: Dict[str, Tuple[Dict[str, Any], Dict[str, Any]]] = {}
     for idx, elem in enumerate(elementos):
         meta = getattr(elem, "metadata", None)
         audit_box = meta.pop("_audit", {}) if isinstance(meta, dict) else {}
@@ -120,6 +162,7 @@ def registrar_elementos_en_auditoria(audit: Any, elementos: List[Any]) -> None:
                 efectos_capa_c=tuple(str(x) for x in audit_box.get("efectos_capa_c", ())),
                 reglas_fx_disparadas=tuple(str(x) for x in audit_box.get("reglas_fx_disparadas", ())),
                 onomatopeya_aplicada=audit_box.get("onomatopeya_aplicada"),
+                ilustracion_meta=_construir_ilustracion_meta(meta, audit, db_cache) if tipo_final == "ilustracion_slot" else None,
             )
         )
     if habilitado and notas_inline > 0 and hasattr(audit, "actualizar_delta_etapa"):

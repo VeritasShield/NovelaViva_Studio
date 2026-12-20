@@ -156,7 +156,7 @@ class RepositorioNovela:
                         if a_norm:
                             vistos_norm.add(a_norm)
                 existente["alias"] = sorted(alias_lista)
-                fusionar_visual_personaje(existente, datos_p_limpio)
+                fusionar_visual_personaje(existente, datos_p_limpio, permitir_reemplazar_atuendo=True)
                 if not existente.get("nombre_mostrar") and datos_p_limpio.get("nombre_mostrar"):
                     existente["nombre_mostrar"] = datos_p_limpio["nombre_mostrar"]
             else:
@@ -271,6 +271,10 @@ class RepositorioNovela:
     def ultimo_cache_schema_stale(self) -> bool:
         return self._cache_gestor.ultimo_cache_schema_stale
 
+    @property
+    def ultimo_cache_meta(self) -> Tuple[Optional[str], str]:
+        return self._cache_gestor.ultimo_cache_meta
+
     def obtener_traduccion_cache(
         self, slug: str, hash_key: str, tier: Optional[str] = None,
         tier_requerido: Optional[str] = None, nombre_capitulo: Optional[str] = None,
@@ -288,9 +292,12 @@ class RepositorioNovela:
     def guardar_traduccion_cache(
         self, slug: str, hash_key: str, texto_traducido: str, tier: str = "fallback",
         prompt_schema_version: Optional[str] = PROMPT_SCHEMA_VERSION,
+        origen_proveedor: Optional[str] = None,
+        modelo_efectivo: Optional[str] = None,
     ) -> None:
         self._cache_gestor.guardar_traduccion_cache(
             slug, hash_key, texto_traducido, tier=tier, prompt_schema_version=prompt_schema_version,
+            origen_proveedor=origen_proveedor, modelo_efectivo=modelo_efectivo,
         )
 
     def consolidar_cache_traduccion(self, slug: str, hashes_validos: Optional[Set[str]] = None) -> int:
