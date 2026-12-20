@@ -2,7 +2,8 @@
   "lin_jie": {
     "nombre_mostrar": "Lin Jie",
     "alias": [
-      "Lin Jie"
+      "Lin Jie",
+      "Señor Lin"
     ],
     "genero": "M",
     "es_protagonista_1ra_persona": false,
@@ -28,7 +29,13 @@
     "color_fondo": "rgba(153, 27, 27, 0.45)",
     "color_borde": "rgba(239, 68, 68, 0.4)",
     "fuente_especial": "Cinzel",
-    "personalidad": "Personaje detectado en contexto narrativo"
+    "personalidad": "Personaje detectado en contexto narrativo",
+    "rasgos_evolutivos": [
+      {
+        "rasgo": "Ojos de color gris hierro",
+        "desde_capitulo": 14
+      }
+    ]
   },
   "centro_meteorologico": {
     "nombre_mostrar": "Centro Meteorológico",
@@ -80,7 +87,13 @@
     "color_fondo": "rgba(30, 58, 138, 0.45)",
     "color_borde": "rgba(96, 165, 250, 0.4)",
     "fuente_especial": "Cinzel",
-    "personalidad": "Veterano jefe de caballeros con brazo mecánico, mal genio y gran determinación."
+    "personalidad": "Veterano jefe de caballeros con brazo mecánico, mal genio y gran determinación.",
+    "rasgos_evolutivos": [
+      {
+        "rasgo": "Complexión alta y muy robusta, cabello completamente blanco, rostro demacrado con mirada aguda y cansada, viste un tr...",
+        "desde_capitulo": 14
+      }
+    ]
   },
   "claude": {
     "nombre_mostrar": "Claude",

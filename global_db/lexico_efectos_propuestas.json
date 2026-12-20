@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "id_efecto": "bruma-velada",
+    "clases_aplicar": [
+      "fx-bruma-velada"
+    ],
+    "contexto_previo_requerido": [
+      "librería",
+      "alma"
+    ],
+    "frases_o_palabras_dialogo": [
+      "niebla",
+      "bruma"
+    ]
+  },
+  {
+    "id_efecto": "presencia-leonina",
+    "clases_aplicar": [
+      "fx-presencia-leonina"
+    ],
+    "contexto_previo_requerido": [
+      "mirada",
+      "cansados"
+    ],
+    "frases_o_palabras_dialogo": [
+      "león en reposo",
+      "territorio"
+    ]
+  }
+]
