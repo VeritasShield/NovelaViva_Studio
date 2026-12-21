@@ -20,6 +20,10 @@
         <input type="text" id="input-nueva-autor" class="input-custom" maxlength="100" placeholder="Nombre del autor">
       </div>
       <div class="form-group">
+        <label class="form-label" for="input-nueva-sinopsis">Sinopsis (Opcional)</label>
+        <textarea id="input-nueva-sinopsis" class="input-custom novel-textarea" maxlength="600" rows="3" placeholder="Resumen breve del universo o premisa (máx. 600 caracteres)..."></textarea>
+      </div>
+      <div class="form-group">
         <label class="form-label" for="select-nueva-estilo">Tema Visual</label>
         <select id="select-nueva-estilo" class="select-custom">
           <option value="holografico_oscuro">Holográfico Oscuro (Recomendado)</option>
@@ -27,6 +31,10 @@
           <option value="victoriano_arcano">Victoriano Arcano</option>
           <option value="celestial_arcano">Celestial Arcano</option>
           <option value="victoriano_oscuro">Victoriano Oscuro</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="fantasia_epica">Fantasía Épica</option>
+          <option value="pergamino_antiguo">Pergamino Antiguo</option>
+          <option value="minimalista_tinta">Minimalista Tinta</option>
         </select>
       </div>
       <div class="form-group">
@@ -42,6 +50,124 @@
     <div class="modal-footer">
       <button id="btn-cancelar-novela" class="btn btn-secondary" type="button">Cancelar</button>
       <button id="btn-confirmar-crear-novela" class="btn btn-primary" type="button">Crear Universo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR METADATOS DE NOVELA -->
+<div id="modal-editar-novela" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-editar-novela">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title-editar-novela" class="modal-title">Editar Universo</h3>
+      <button id="btn-cerrar-modal-editar-novela" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="input-editar-slug">Identificador / Slug (Inmutable)</label>
+        <input type="text" id="input-editar-slug" class="input-custom novel-slug-readonly" readonly disabled>
+        <small class="form-hint">El directorio y las rutas de caché dependen de este slug y no pueden cambiarse.</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-editar-titulo">Título de la Novela</label>
+        <input type="text" id="input-editar-titulo" class="input-custom" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-editar-genero">Género Literario</label>
+        <input type="text" id="input-editar-genero" class="input-custom" maxlength="200">
+        <small class="form-hint">Varios géneros separados por coma (máx. 200 caracteres).</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-editar-autor">Autor / Traductor</label>
+        <input type="text" id="input-editar-autor" class="input-custom" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-editar-sinopsis">Sinopsis (Opcional)</label>
+        <textarea id="input-editar-sinopsis" class="input-custom novel-textarea" maxlength="600" rows="3" placeholder="Resumen breve del universo (máx. 600 caracteres)..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="select-editar-estilo">Tema Visual</label>
+        <select id="select-editar-estilo" class="select-custom">
+          <option value="holografico_oscuro">Holográfico Oscuro</option>
+          <option value="grimdark_sangriento">Grimdark Sangriento</option>
+          <option value="victoriano_arcano">Victoriano Arcano</option>
+          <option value="celestial_arcano">Celestial Arcano</option>
+          <option value="victoriano_oscuro">Victoriano Oscuro</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="fantasia_epica">Fantasía Épica</option>
+          <option value="pergamino_antiguo">Pergamino Antiguo</option>
+          <option value="minimalista_tinta">Minimalista Tinta</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="select-editar-tema-cajas">Estilo de Cajas Especiales (.special-box)</label>
+        <select id="select-editar-tema-cajas" class="select-custom">
+          <option value="default">Automático (IA / Detección)</option>
+          <option value="sistema">Sistema / Sci-Fi</option>
+          <option value="pergamino">Pergamino / Fantasía</option>
+          <option value="expediente">Expediente / Misterio</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <span class="form-label">Portada</span>
+        <div class="edit-cover-row">
+          <img id="img-editar-portada-preview" class="edit-cover-preview" alt="Vista previa de portada">
+          <div class="edit-cover-actions">
+            <label class="btn btn-secondary btn-sm btn-subir-portada">
+              📷 Subir portada
+              <input type="file" id="input-editar-portada" accept="image/*" class="hidden">
+            </label>
+            <button id="btn-restaurar-portada-svg" class="btn btn-secondary btn-sm" type="button">Restaurar portada SVG</button>
+          </div>
+        </div>
+      </div>
+      <div id="edit-novel-feedback" class="novel-modal-feedback hidden" role="status" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancelar-editar-novela" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="btn-confirmar-editar-novela" class="btn btn-primary" type="button">Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REINICIO ZERO-STATE DE NOVELA -->
+<div id="modal-reiniciar-novela" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-reiniciar-novela">
+  <div class="modal-box modal-box-md">
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-title-reiniciar-novela" class="modal-title">Reiniciar Novela a Estado Cero</h3>
+        <small id="reset-novela-subtitulo" class="modal-header-tag"></small>
+      </div>
+      <button id="btn-cerrar-modal-reiniciar-novela" class="btn btn-secondary modal-close-compact" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="reset-mode-grid">
+        <label id="card-reset-editorial" class="reset-mode-card is-selected" for="radio-reset-editorial">
+          <input type="radio" id="radio-reset-editorial" name="modo-reinicio-novela" value="editorial" checked>
+          <span class="reset-mode-title">Reinicio Editorial</span>
+          <span class="reset-mode-desc">Conserva metadatos, portada y capítulos crudos (.txt). Reinicia personajes, sitios, HTML/PDF/WEBP, ilustraciones, caché y auditorías.</span>
+        </label>
+        <label id="card-reset-total" class="reset-mode-card reset-mode-card-danger" for="radio-reset-total">
+          <input type="radio" id="radio-reset-total" name="modo-reinicio-novela" value="total">
+          <span class="reset-mode-title">Reinicio Total</span>
+          <span class="reset-mode-desc">Conserva solo metadatos y portada. Elimina también todos los capítulos crudos (.txt) y deja la novela vacía.</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <span class="form-label">Resumen de artefactos actuales</span>
+        <div id="reset-artefactos-resumen" class="reset-counts-grid"></div>
+      </div>
+      <div id="reset-modo-alerta" class="novel-modal-feedback is-warning"></div>
+      <div class="reset-danger-box">
+        <label class="form-label" for="input-reset-confirmacion-slug">
+          Escribe el slug exacto <code id="reset-slug-objetivo" class="reset-slug-code"></code> para confirmar:
+        </label>
+        <input type="text" id="input-reset-confirmacion-slug" class="input-custom" autocomplete="off" spellcheck="false" placeholder="Escribe el slug exacto...">
+      </div>
+      <div id="reset-novel-feedback" class="novel-modal-feedback hidden" role="status" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancelar-reiniciar-novela" class="btn btn-secondary" type="button">Cancelar</button>
+      <button id="btn-confirmar-reiniciar-novela" class="btn btn-danger" type="button" disabled>Confirmar Reinicio</button>
     </div>
   </div>
 </div>

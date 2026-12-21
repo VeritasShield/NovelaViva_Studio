@@ -31,15 +31,29 @@ export class AppRouter {
   }
 
   mostrarDashboard() {
-    if (this.viewDashboard) this.viewDashboard.style.display = "block";
-    if (this.viewWorkbench) this.viewWorkbench.style.display = "none";
+    if (this.viewDashboard) {
+      this.viewDashboard.removeAttribute("style");
+      this.viewDashboard.classList.remove("hidden");
+    }
+    if (this.viewWorkbench) {
+      this.viewWorkbench.removeAttribute("style");
+      this.viewWorkbench.classList.remove("is-view-active");
+      this.viewWorkbench.classList.add("hidden");
+    }
     this.dashboard?.cargarNovelas();
   }
 
   async abrirNovela(slug) {
     this.novelaActual = slug;
-    if (this.viewDashboard) this.viewDashboard.style.display = "none";
-    if (this.viewWorkbench) this.viewWorkbench.style.display = "flex";
+    if (this.viewDashboard) {
+      this.viewDashboard.removeAttribute("style");
+      this.viewDashboard.classList.add("hidden");
+    }
+    if (this.viewWorkbench) {
+      this.viewWorkbench.removeAttribute("style");
+      this.viewWorkbench.classList.remove("hidden");
+      this.viewWorkbench.classList.add("is-view-active");
+    }
     await this.editorWorkbench?.inicializarNovela(slug);
   }
 }
@@ -64,8 +78,23 @@ export function bootstrapStudio() {
     },
   });
 
+  let entityManager = null;
+
   const dashboard = new DashboardController({
     onOpenNovel: (slug) => app?.abrirNovela(slug),
+    onNovelUpdated: (meta) => editorWorkbench.sincronizarMetadataNovela(meta),
+    onNovelReset: async (slug, modo) => {
+      entityManager?.limpiarSiNovelaAfectada(slug);
+      await editorWorkbench.limpiarSiNovelaAfectada(slug, modo);
+    },
+    onNovelDeleted: async (slug) => {
+      entityManager?.limpiarSiNovelaAfectada(slug);
+      await editorWorkbench.limpiarSiNovelaAfectada(slug, "delete");
+      if (app?.novelaActual === slug) {
+        app.novelaActual = null;
+        app.mostrarDashboard();
+      }
+    },
   });
 
   app = new AppRouter({ dashboard, editorWorkbench, settingsModal });
@@ -81,7 +110,6 @@ export function bootstrapStudio() {
     }),
   });
 
-  let entityManager = null;
   const entityProposals = new EntityProposalsManager({
     getCurrentSlug: () => entityManager?.novelaActual || app.novelaActual,
     onApproved: (slug) => entityManager?.cargarEntidades(slug),
@@ -114,6 +142,7 @@ export function bootstrapStudio() {
   // Exposición controlada solo para automatización Playwright E2E existente
   globalThis.app = app;
   globalThis.editorWorkbench = editorWorkbench;
+  globalThis.entityManager = entityManager;
 
   app.iniciar();
   return { app, dashboard, editorWorkbench, entityManager, entityProposals, fxStudio, settingsModal, telemetry };

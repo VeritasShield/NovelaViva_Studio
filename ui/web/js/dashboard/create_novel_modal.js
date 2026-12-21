@@ -5,6 +5,7 @@
 import { mostrarToast, parseJsonErrorSeguro } from "../dom_utils.js";
 
 const MAX_GENERO_LENGTH = 200;
+const MAX_SINOPSIS_LENGTH = 600;
 
 function normalizarGenerosCsv(valor) {
   const vistos = new Set();
@@ -54,10 +55,12 @@ export class CreateNovelModal {
     const tit = document.getElementById("input-nueva-titulo");
     const gen = document.getElementById("input-nueva-genero");
     const aut = document.getElementById("input-nueva-autor");
+    const sin = document.getElementById("input-nueva-sinopsis");
     const temaCajas = document.getElementById("select-nueva-tema-cajas");
     if (tit) tit.value = "";
     if (gen) gen.value = "";
     if (aut) aut.value = "";
+    if (sin) sin.value = "";
     if (temaCajas) temaCajas.value = "default";
   }
 
@@ -66,6 +69,7 @@ export class CreateNovelModal {
     const generoRaw = document.getElementById("input-nueva-genero")?.value || "";
     const genero = normalizarGenerosCsv(generoRaw);
     const autor = document.getElementById("input-nueva-autor")?.value.trim() || "Autor Desconocido";
+    const sinopsis = document.getElementById("input-nueva-sinopsis")?.value.trim() || "";
     const estilo = document.getElementById("select-nueva-estilo")?.value || "holografico_oscuro";
     const temaCajas = document.getElementById("select-nueva-tema-cajas")?.value || "default";
 
@@ -75,6 +79,10 @@ export class CreateNovelModal {
     }
     if (genero.length > MAX_GENERO_LENGTH) {
       mostrarToast(`El campo Género Literario admite como máximo ${MAX_GENERO_LENGTH} caracteres.`, "error");
+      return;
+    }
+    if (sinopsis.length > MAX_SINOPSIS_LENGTH) {
+      mostrarToast(`La sinopsis admite como máximo ${MAX_SINOPSIS_LENGTH} caracteres.`, "error");
       return;
     }
 
@@ -92,6 +100,7 @@ export class CreateNovelModal {
         genre: genero,
         autor,
         author: autor,
+        sinopsis,
         estilo,
         style: estilo,
         estilo_visual: estilo,

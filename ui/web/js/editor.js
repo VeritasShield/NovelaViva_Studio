@@ -312,4 +312,22 @@ export class EditorWorkbenchController {
       nombreCap,
     });
   }
+
+  sincronizarMetadataNovela(meta) {
+    if (!meta || this.novelaActual !== meta.id) return;
+    if (this.novelaData) this.novelaData.metadata = { ...this.novelaData.metadata, ...meta };
+    if (this.novelaTitulo) this.novelaTitulo.textContent = this.novelaTitulo.title = `${meta.titulo || meta.id} (${meta.genero || "Fantasía"})`;
+  }
+
+  async limpiarSiNovelaAfectada(slug, modo) {
+    if (this.novelaActual !== slug) return;
+    [this.auditViewerModal, this.webBridgeModal, this.pagePreviewModal, this.illustrationsModal].forEach((m) => m?.cerrar());
+    this.illustrationsModal.resetearBadge(); this.liveReaderCtrl.resetear(); this.compilerPanel.resetear();
+    if (modo === "delete") {
+      this.novelaActual = this.novelaData = this.capituloActual = null;
+      if (this.rawTextarea) this.rawTextarea.value = ""; if (this.novelaTitulo) this.novelaTitulo.textContent = "";
+      return;
+    }
+    await this.inicializarNovela(slug);
+  }
 }

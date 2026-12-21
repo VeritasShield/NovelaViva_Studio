@@ -3,7 +3,7 @@
  * Coordinates personajes, sitios, and cajas_especiales tabs.
  */
 
-import { mostrarToast } from "./dom_utils.js";
+import { limpiarNodo, mostrarToast } from "./dom_utils.js";
 import { renderCajasTab } from "./entities/cajas_tab.js";
 import { renderPersonajesTab } from "./entities/personajes_tab.js";
 import { renderSitiosTab } from "./entities/sitios_tab.js";
@@ -80,9 +80,9 @@ export class EntityManager {
       this.tituloNovela.textContent = `Universo: ${novelaSlug}`;
     }
     if (this.modal) {
+      this.modal.removeAttribute("style");
       this.modal.classList.remove("hidden");
       this.modal.classList.add("active");
-      this.modal.style.display = "flex";
     }
     await this.cargarDatos();
     this.onOpenProposals?.(novelaSlug);
@@ -90,10 +90,19 @@ export class EntityManager {
 
   cerrarModal() {
     if (this.modal) {
+      this.modal.removeAttribute("style");
       this.modal.classList.remove("active");
       this.modal.classList.add("hidden");
-      this.modal.style.display = "none";
     }
+  }
+
+  limpiarSiNovelaAfectada(slug) {
+    if (slug && this.novelaActual !== slug) return;
+    this.datos = { personajes: {}, sitios: {}, cajas_especiales: {} };
+    this.novelaActual = null;
+    if (this.tituloNovela) this.tituloNovela.textContent = "";
+    limpiarNodo(this.contenidoTab);
+    this.cerrarModal();
   }
 
   cambiarTab(tabName) {
@@ -101,8 +110,14 @@ export class EntityManager {
     const tabPropuestas = document.getElementById("tab-btn-propuestas");
     const panelPropuestas = document.getElementById("panel-gestor-propuestas");
     [this.tabPersonajes, this.tabSitios, this.tabCajas, tabPropuestas].forEach((btn) => btn?.classList.remove("active"));
-    if (panelPropuestas) panelPropuestas.style.display = "none";
-    if (this.contenidoTab) this.contenidoTab.style.display = "block";
+    if (panelPropuestas) {
+      panelPropuestas.removeAttribute("style");
+      panelPropuestas.classList.add("is-hidden-initial");
+    }
+    if (this.contenidoTab) {
+      this.contenidoTab.removeAttribute("style");
+      this.contenidoTab.classList.remove("is-hidden-initial");
+    }
 
     if (tabName === "personajes") this.tabPersonajes?.classList.add("active");
     if (tabName === "sitios") this.tabSitios?.classList.add("active");

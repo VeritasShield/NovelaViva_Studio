@@ -5,6 +5,7 @@ reinicio Zero-State {} en 2 niveles (editorial/total), seguridad (traversal, sym
 concurrencia HTTP 409 en rutas paralelas, evicción LRU y D3 AST tuple check.
 """
 
+from contextlib import contextmanager
 import io
 import json
 from pathlib import Path
@@ -305,3 +306,220 @@ def test_06_parallel_write_routes_and_d3_ast_tuple_gate() -> None:
     assert buscar_excepts_silenciosos_en_codigo(aud_hooks_txt) == []
     assert buscar_excepts_silenciosos_en_codigo("try:\n pass\nexcept (OSError, ValueError):\n pass\n") == [3]
     assert buscar_excepts_silenciosos_en_codigo("try:\n pass\nexcept (KeyError, TypeError):\n ...\n") == [3]
+
+
+@contextmanager
+def _servidor_ui_efimero(bib_dir: Path, cfg_path: Path):
+    import socket
+    import threading
+    import time
+    import uvicorn
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        port = int(s.getsockname()[1])
+
+    orig_engine = server_mod.app_state._engine
+    engine = StudioEngine(biblioteca_path=bib_dir, config_path=cfg_path, ejecutar_migraciones=False)
+    server_mod.app_state._engine = engine
+    app = server_mod.create_app()
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    hilo = threading.Thread(target=server.run, daemon=True)
+    hilo.start()
+    for _ in range(100):
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                break
+        except OSError:
+            time.sleep(0.05)
+    try:
+        yield port, engine
+    finally:
+        server.should_exit = True
+        hilo.join(timeout=5)
+        server_mod.app_state._engine = orig_engine
+
+
+def test_07_wave2_static_ui_hygiene_and_ceilings() -> None:
+    import re
+    import subprocess
+
+    root = Path(__file__).resolve().parent.parent
+    wave2_js = [
+        "ui/web/js/dashboard/edit_novel_modal.js",
+        "ui/web/js/dashboard/reset_novel_modal.js",
+        "ui/web/js/dashboard/create_novel_modal.js",
+        "ui/web/js/dashboard/novel_card.js",
+        "ui/web/js/dashboard.js",
+        "ui/web/js/app.js",
+        "ui/web/js/editor.js",
+        "ui/web/js/entity_manager.js",
+    ]
+    for rel in wave2_js:
+        txt = (root / rel).read_text(encoding="utf-8")
+        assert "innerHTML" not in txt, f"innerHTML prohibido en {rel}"
+        assert ".style." not in txt, f".style. prohibido en {rel}"
+        assert len(txt.splitlines()) <= 350, f"Excede 350 LOC: {rel}"
+
+    assert len((root / "ui/web/js/editor.js").read_text(encoding="utf-8").splitlines()) <= 335
+    partial_path = root / "ui/web/partials/modal_nueva_novela.html"
+    partial_txt = partial_path.read_text(encoding="utf-8")
+    assert re.search(r"\bstyle\s*=", partial_txt, re.IGNORECASE) is None
+    assert re.search(r"\son[a-z]+\s*=", partial_txt, re.IGNORECASE) is None
+    assert len(list((root / "ui/web/partials").glob("*.html"))) == 11
+    assert len(list((root / "ui/web/css/parts").glob("*.css"))) == 8
+
+    css_04 = (root / "ui/web/css/parts/04_dashboard.css").read_text(encoding="utf-8")
+    diff_css = subprocess.run(["git", "diff", "--", "ui/web/css/parts/04_dashboard.css"], cwd=root, capture_output=True, text=True).stdout
+    new_imp = [ln for ln in diff_css.splitlines() if ln.startswith("+") and not ln.startswith("+++") and "!important" in ln]
+    assert new_imp == []
+    assert len(css_04.splitlines()) <= 350
+
+    for jf in sorted((root / "ui/web/js").rglob("*.js")):
+        res = subprocess.run(["node", "--check", str(jf)], capture_output=True, text=True)
+        assert res.returncode == 0, f"Error sintaxis ESM en {jf}: {res.stderr}"
+
+
+def test_08_playwright_e2e_create_edit_cover_theme_and_xss(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from playwright.sync_api import sync_playwright
+
+    bib_dir = tmp_path / "bib_e2e_edit"
+    bib_dir.mkdir()
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(json.dumps({"ia": {"provider": "offline", "descubrimiento_entidades_solo_offline": True}}), encoding="utf-8")
+    monkeypatch.setenv("NOVELAVIVA_TESTING", "1")
+
+    with _servidor_ui_efimero(bib_dir, cfg_path) as (port, engine), sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1366, "height": 900})
+            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+
+            # Crear novela con sinopsis y payload XSS
+            page.click("#btn-nueva-novela")
+            page.fill("#input-nueva-titulo", "Saga Segura")
+            page.fill("#input-nueva-autor", "Autor Prueba")
+            page.fill("#input-nueva-sinopsis", 'Inicio <img src=x onerror="window.__xss=1"> seguro')
+            page.click("#btn-confirmar-crear-novela")
+            page.wait_for_selector("#view-workbench.is-view-active", timeout=8000)
+            assert page.evaluate("() => window.__xss") is None
+
+            # Escribir borrador sin guardar en el taller y volver al dashboard
+            page.fill("#raw-textarea", "Borrador sin guardar que debe sobrevivir.")
+            page.click("#btn-volver-dashboard")
+            page.wait_for_selector(".novela-card[data-slug='saga_segura']", timeout=8000)
+            assert page.evaluate("() => window.__xss") is None
+            sin_text = page.locator(".novela-card[data-slug='saga_segura'] .novela-synopsis").inner_text()
+            assert "Inicio" in sin_text and "<img" not in sin_text
+
+            # Editar metadatos (slug readonly, 9º tema cyberpunk)
+            page.click(".novela-card[data-slug='saga_segura'] .btn-editar-novela")
+            page.wait_for_selector("#modal-editar-novela.active", timeout=5000)
+            assert page.locator("#input-editar-slug").is_disabled()
+            page.fill("#input-editar-titulo", "Saga Editada")
+            page.fill("#input-editar-autor", "Nuevo Autor")
+            page.fill("#input-editar-genero", "Cyberpunk, Misterio")
+            page.fill("#input-editar-sinopsis", "Sinopsis actualizada")
+            page.select_option("#select-editar-estilo", "cyberpunk")
+            page.click("#btn-confirmar-editar-novela")
+            page.wait_for_selector("#modal-editar-novela.active", state="hidden", timeout=5000)
+
+            titulo_card = page.locator(".novela-card[data-slug='saga_segura'] .novela-title").inner_text()
+            assert "Saga Editada" in titulo_card, f"Título esperado 'Saga Editada', obtenido: {titulo_card!r}"
+            assert "Saga Editada" in page.locator("#workbench-novela-titulo").inner_text()
+            assert page.input_value("#raw-textarea") == "Borrador sin guardar que debe sobrevivir."
+
+            # Subir portada PNG y verificar que ciclar tema NO la sobreescribe con /portada.svg
+            png_file = tmp_path / "cover_test.png"
+            png_file.write_bytes(_crear_png_bytes((40, 120, 200)))
+            page.locator(".novela-card[data-slug='saga_segura'] .input-portada-file").set_input_files(str(png_file))
+            page.wait_for_timeout(500)
+            assert (bib_dir / "saga_segura" / "portada.webp").is_file()
+
+            page.click(".novela-card[data-slug='saga_segura'] .btn-ciclar-tema")
+            page.wait_for_timeout(500)
+            src_tras_tema = page.locator(".novela-card[data-slug='saga_segura'] .novela-cover-img").get_attribute("src") or ""
+            assert "/portada?" in src_tras_tema and "portada.svg" not in src_tras_tema
+            r_cov = page.request.get(f"http://127.0.0.1:{port}/api/novelas/saga_segura/portada")
+            assert r_cov.headers["content-type"].startswith("image/webp")
+
+            # Restaurar portada SVG desde el modal de edición
+            page.click(".novela-card[data-slug='saga_segura'] .btn-editar-novela")
+            page.wait_for_selector("#modal-editar-novela.active", timeout=5000)
+            page.click("#btn-restaurar-portada-svg")
+            page.wait_for_selector("#edit-novel-feedback.is-success", timeout=5000)
+            r_svg = page.request.get(f"http://127.0.0.1:{port}/api/novelas/saga_segura/portada")
+            assert r_svg.headers["content-type"].startswith("image/svg+xml")
+            assert not (bib_dir / "saga_segura" / "portada.webp").exists()
+            browser.close()
+        finally:
+            if browser.is_connected():
+                browser.close()
+
+
+def test_09_playwright_e2e_two_tier_reset_409_and_entity_sync(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from playwright.sync_api import sync_playwright
+
+    bib_dir = tmp_path / "bib_e2e_reset"
+    bib_dir.mkdir()
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(json.dumps({"ia": {"provider": "offline", "descubrimiento_entidades_solo_offline": True}}), encoding="utf-8")
+    monkeypatch.setenv("NOVELAVIVA_TESTING", "1")
+
+    with _servidor_ui_efimero(bib_dir, cfg_path) as (port, engine), sync_playwright() as pw:
+        slug = engine.crear_novela("Novela Reinicio E2E", "Fantasía", "Autor E2E")
+        ndir = bib_dir / slug
+        (ndir / "capitulos_crudos" / "capitulo_1.txt").write_text("Capítulo uno.", encoding="utf-8")
+        (ndir / "capitulos_html" / "capitulo_1.html").write_text("<html>cap1</html>", encoding="utf-8")
+        engine.repositorio.guardar_personajes(slug, {"elena": {"nombre_mostrar": "Elena", "alias": ["Elena"], "genero": "F"}})
+
+        browser = pw.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1366, "height": 900})
+            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            page.wait_for_selector(f".novela-card[data-slug='{slug}']", timeout=8000)
+
+            # Cargar EntityManager con la novela activa
+            page.evaluate(f"async () => {{ await globalThis.entityManager.abrirModal('{slug}'); }}")
+            page.wait_for_timeout(400)
+            assert page.evaluate("() => Object.keys(globalThis.entityManager.datos.personajes || {}).length") == 1
+            page.click("#btn-cerrar-gestor-entidades")
+
+            # Abrir modal de reinicio y validar conteos + bloqueo de confirmación
+            page.click(f".novela-card[data-slug='{slug}'] .btn-reset-novela")
+            page.wait_for_selector("#modal-reiniciar-novela.active", timeout=5000)
+            page.wait_for_selector("#reset-artefactos-resumen .reset-count-chip", timeout=5000)
+            assert page.locator("#btn-confirmar-reiniciar-novela").is_disabled()
+            page.fill("#input-reset-confirmacion-slug", "slug_incorrecto")
+            assert page.locator("#btn-confirmar-reiniciar-novela").is_disabled()
+            page.fill("#input-reset-confirmacion-slug", slug)
+            assert not page.locator("#btn-confirmar-reiniciar-novela").is_disabled()
+
+            # Simular HTTP 409 por operación activa
+            with registrar_operacion_activa(slug):
+                page.click("#btn-confirmar-reiniciar-novela")
+                page.wait_for_selector("#reset-novel-feedback.is-warning", timeout=5000)
+                assert "en curso" in page.locator("#reset-novel-feedback").inner_text().lower()
+
+            # Ejecutar Reinicio Editorial
+            page.click("#btn-confirmar-reiniciar-novela")
+            page.wait_for_selector("#modal-reiniciar-novela.active", state="hidden", timeout=5000)
+            assert (ndir / "capitulos_crudos" / "capitulo_1.txt").is_file()
+            assert not (ndir / "capitulos_html" / "capitulo_1.html").exists()
+            assert json.loads((ndir / "db_personajes.json").read_text(encoding="utf-8")) == {}
+            assert page.evaluate("() => Object.keys(globalThis.entityManager.datos.personajes || {}).length") == 0
+
+            # Ejecutar Reinicio Total
+            page.click(f".novela-card[data-slug='{slug}'] .btn-reset-novela")
+            page.wait_for_selector("#modal-reiniciar-novela.active", timeout=5000)
+            page.click("#card-reset-total")
+            page.fill("#input-reset-confirmacion-slug", slug)
+            page.click("#btn-confirmar-reiniciar-novela")
+            page.wait_for_selector("#modal-reiniciar-novela.active", state="hidden", timeout=5000)
+            assert list((ndir / "capitulos_crudos").glob("*.txt")) == []
+            assert page.locator(f".novela-card[data-slug='{slug}']").is_visible()
+            browser.close()
+        finally:
+            if browser.is_connected():
+                browser.close()

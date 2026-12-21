@@ -1,143 +1,219 @@
 /**
- * Novel Library Card Builder (XSS-Safe, ES Module).
+ * Novel Library Card Builder (Safe-DOM, ES Module).
  */
 
-import { encodePathSegment, escapeHtml, sanitizeCssColor } from "../dom_utils.js";
+import { crearNodo, encodePathSegment } from "../dom_utils.js";
 
 export function crearTarjetaNuevaNovela(onOpenModal) {
-  const createCard = document.createElement("div");
-  createCard.className = "novela-card novela-card-create glass";
-  createCard.innerHTML = `
-    <div class="create-card-content">
-      <div class="create-card-icon">➕</div>
-      <div class="create-card-title">Crear Nueva Novela</div>
-      <div class="create-card-sub">Configura un nuevo universo y taller editorial</div>
-    </div>
-  `;
-  createCard.addEventListener("click", () => onOpenModal?.());
-  return createCard;
+  return crearNodo(
+    "div",
+    {
+      className: "novela-card novela-card-create glass",
+      on: { click: () => onOpenModal?.() },
+    },
+    [
+      crearNodo("div", { className: "create-card-content" }, [
+        crearNodo("div", { className: "create-card-icon", text: "➕" }),
+        crearNodo("div", { className: "create-card-title", text: "Crear Nueva Novela" }),
+        crearNodo("div", { className: "create-card-sub", text: "Configura un nuevo universo y taller editorial" }),
+      ]),
+    ]
+  );
 }
 
 export function crearTarjetaNovela(nov, handlers = {}) {
-  const { onOpenNovel, onCiclarTema, onEliminarNovela, onSubirPortada } = handlers;
-  const card = document.createElement("div");
-  card.className = "novela-card glass";
-  card.dataset.slug = nov.id;
-  card.dataset.tema = nov.estilo_visual || nov.estilo || "holografico_oscuro";
+  const {
+    onOpenNovel,
+    onCiclarTema,
+    onEditarNovela,
+    onReiniciarNovela,
+    onEliminarNovela,
+    onSubirPortada,
+    coverVersion = 0,
+  } = handlers;
 
-  const total = nov.capitulos_count || 0;
-  const compilados = nov.capitulos_compilados_count || 0;
-  const pct = total > 0 ? Math.round((compilados / total) * 100) : 0;
-
-  let charsHtml = "";
-  if (nov.personajes_resumen && nov.personajes_resumen.length > 0) {
-    charsHtml = `
-      <div class="novela-chars-row">
-        <span class="novela-chars-label">Personajes destacados:</span>
-        <div class="novela-char-chips">
-          ${nov.personajes_resumen.map((p) => {
-            const col = sanitizeCssColor(p.color, "#e2e8f0");
-            return `
-            <span class="char-chip" style="color: ${col}; border-color: ${col}55; background: ${col}15;" title="${escapeHtml(p.nombre)}">
-              ${escapeHtml(p.emoji || "👤")} ${escapeHtml(p.nombre)}
-            </span>`;
-          }).join("")}
-          ${nov.personajes_count > nov.personajes_resumen.length ? `<span class="char-chip-more">+${Number(nov.personajes_count - nov.personajes_resumen.length)}</span>` : ""}
-        </div>
-      </div>
-    `;
-  }
-
-  const cache = nov.cache_metrics || {};
-  const fragmentos = Number(cache.fragmentos || 0);
-  const tamanoKb = Number(cache.tamano_kb || 0);
   const slugEnc = encodePathSegment(nov.id);
   const fallbackSvgUrl = `/api/novelas/${slugEnc}/portada.svg`;
-  const portadaUrl = escapeHtml(nov.portada_url || fallbackSvgUrl);
+  const basePortada = nov.portada_url || `/api/novelas/${slugEnc}/portada`;
+  const portadaSrc = coverVersion ? `${basePortada}${basePortada.includes("?") ? "&" : "?"}t=${coverVersion}` : basePortada;
 
-  card.innerHTML = `
-    <div class="novela-card-banner">
-      <img src="${portadaUrl}" data-fallback-src="${escapeHtml(fallbackSvgUrl)}" alt="Portada ${escapeHtml(nov.titulo)}" class="novela-cover-img">
-      <div class="novela-banner-overlay">
-        <span class="novela-genre-badge" title="${escapeHtml(nov.genero)}">${escapeHtml(nov.genero)}</span>
-      </div>
-    </div>
-    <div class="novela-card-body">
-      <h3 class="novela-title" title="${escapeHtml(nov.titulo)}">${escapeHtml(nov.titulo)}</h3>
-      <p class="novela-author">Por ${escapeHtml(nov.autor)}</p>
+  const total = Number(nov.capitulos_count || 0);
+  const compilados = Number(nov.capitulos_compilados_count || 0);
+  const pct = total > 0 ? Math.round((compilados / total) * 100) : 0;
 
-      <div class="novela-progress-section">
-        <div class="novela-progress-header">
-          <span>Capítulos Compilados</span>
-          <span class="novela-progress-val">${compilados} / ${total} (${pct}%)</span>
-        </div>
-        <div class="novela-progress-bar">
-          <div class="novela-progress-fill" style="width: ${pct}%;"></div>
-        </div>
-      </div>
-
-      ${charsHtml}
-
-      <div class="novela-card-footer">
-        <div class="novela-card-footer-meta">
-          <div class="novela-cache-badge" title="Fragmentos traducidos almacenados en caché">
-            <span>💾 Caché:</span> <strong>${fragmentos}</strong> (${tamanoKb} KB)
-          </div>
-        </div>
-        <div class="novela-card-actions">
-          <label class="btn btn-secondary btn-sm btn-subir-portada" title="Subir portada personalizada">
-            📷 Portada
-            <input type="file" accept="image/*" class="input-portada-file" data-slug="${escapeHtml(nov.id)}" style="display: none;">
-          </label>
-          <button class="btn btn-secondary btn-sm btn-ciclar-tema" title="Cambiar tema visual de la portada">
-            🎨 Tema
-          </button>
-          <button class="btn btn-danger btn-sm btn-delete-novela" title="Eliminar novela y sus archivos">
-            🗑️
-          </button>
-          <button class="btn btn-primary btn-sm btn-abrir-taller">
-            Taller Editorial →
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  const coverImg = card.querySelector(".novela-cover-img");
-  coverImg?.addEventListener("error", () => {
-    const fb = coverImg.getAttribute("data-fallback-src");
-    if (fb && coverImg.getAttribute("src") !== fb) {
-      coverImg.setAttribute("src", fb);
-    }
-  }, { once: true });
-
-  card.addEventListener("click", () => onOpenNovel?.(nov.id));
-
-  card.querySelector(".btn-abrir-taller")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    onOpenNovel?.(nov.id);
+  const coverImg = crearNodo("img", {
+    className: "novela-cover-img",
+    attrs: {
+      src: portadaSrc,
+      alt: `Portada ${nov.titulo || nov.id}`,
+      "data-fallback-src": fallbackSvgUrl,
+    },
   });
+  coverImg.addEventListener(
+    "error",
+    () => {
+      if (coverImg.getAttribute("src") !== fallbackSvgUrl) {
+        coverImg.setAttribute("src", fallbackSvgUrl);
+      }
+    },
+    { once: true }
+  );
 
-  card.querySelector(".btn-subir-portada")?.addEventListener("click", (e) => e.stopPropagation());
+  const sinopsisTexto = String(nov.sinopsis || "").trim();
+  const charsList = Array.isArray(nov.personajes_resumen) ? nov.personajes_resumen : [];
+  const charsRow =
+    charsList.length > 0
+      ? crearNodo("div", { className: "novela-chars-row" }, [
+          crearNodo("span", { className: "novela-chars-label", text: "Personajes destacados:" }),
+          crearNodo("div", { className: "novela-char-chips" }, [
+            ...charsList.map((p) =>
+              crearNodo("span", {
+                className: "char-chip",
+                text: `${p.emoji || "👤"} ${p.nombre || p.id || ""}`,
+                attrs: { title: p.nombre || p.id || "" },
+              })
+            ),
+            Number(nov.personajes_count || 0) > charsList.length
+              ? crearNodo("span", {
+                  className: "char-chip-more",
+                  text: `+${Number(nov.personajes_count) - charsList.length}`,
+                })
+              : null,
+          ]),
+        ])
+      : null;
 
-  card.querySelector(".btn-ciclar-tema")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    onCiclarTema?.(nov.id, card);
+  const cache = nov.cache_metrics || {};
+  const inputPortada = crearNodo("input", {
+    className: "input-portada-file hidden",
+    dataset: { slug: nov.id },
+    attrs: { type: "file", accept: "image/*" },
   });
-
-  const btnEliminar = card.querySelector(".btn-delete-novela");
-  btnEliminar?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    onEliminarNovela?.(nov.id, nov.titulo, btnEliminar);
-  });
-
-  const inputCover = card.querySelector(".input-portada-file");
-  inputCover?.addEventListener("change", async (e) => {
+  inputPortada.addEventListener("change", async (e) => {
     e.stopPropagation();
     const file = e.target.files?.[0];
     if (!file) return;
     await onSubirPortada?.(nov.id, file, card);
+    e.target.value = "";
   });
+
+  const btnEliminar = crearNodo("button", {
+    className: "btn btn-danger btn-sm btn-delete-novela",
+    text: "🗑️",
+    attrs: { type: "button", title: "Eliminar novela y sus archivos" },
+    on: {
+      click: (e) => {
+        e.stopPropagation();
+        onEliminarNovela?.(nov.id, nov.titulo, btnEliminar);
+      },
+    },
+  });
+
+  const card = crearNodo(
+    "div",
+    {
+      className: "novela-card glass",
+      dataset: { slug: nov.id, tema: nov.estilo_visual || nov.estilo || "holografico_oscuro" },
+      on: { click: () => onOpenNovel?.(nov.id) },
+    },
+    [
+      crearNodo("div", { className: "novela-card-banner" }, [
+        coverImg,
+        crearNodo("div", { className: "novela-banner-overlay" }, [
+          crearNodo("span", {
+            className: "novela-genre-badge",
+            text: nov.genero || "Fantasía",
+            attrs: { title: nov.genero || "Fantasía" },
+          }),
+        ]),
+      ]),
+      crearNodo("div", { className: "novela-card-body" }, [
+        crearNodo("h3", { className: "novela-title", text: nov.titulo || nov.id, attrs: { title: nov.titulo || nov.id } }),
+        crearNodo("p", { className: "novela-author", text: `Por ${nov.autor || "Autor Desconocido"}` }),
+        sinopsisTexto
+          ? crearNodo("p", { className: "novela-synopsis", text: sinopsisTexto, attrs: { title: sinopsisTexto } })
+          : null,
+        crearNodo("div", { className: "novela-progress-section" }, [
+          crearNodo("div", { className: "novela-progress-header" }, [
+            crearNodo("span", { text: "Capítulos Compilados" }),
+            crearNodo("span", { className: "novela-progress-val", text: `${compilados} / ${total} (${pct}%)` }),
+          ]),
+          crearNodo("div", { className: "novela-progress-bar" }, [
+            crearNodo("progress", { className: "novela-progress-native", attrs: { max: "100", value: String(pct) } }),
+          ]),
+        ]),
+        charsRow,
+        crearNodo("div", { className: "novela-card-footer" }, [
+          crearNodo("div", { className: "novela-card-footer-meta" }, [
+            crearNodo("div", {
+              className: "novela-cache-badge",
+              attrs: { title: "Fragmentos traducidos almacenados en caché" },
+            }, [
+              crearNodo("span", { text: "💾 Caché: " }),
+              crearNodo("strong", { text: String(Number(cache.fragmentos || 0)) }),
+              ` (${Number(cache.tamano_kb || 0)} KB)`,
+            ]),
+          ]),
+          crearNodo("div", { className: "novela-card-actions" }, [
+            crearNodo(
+              "label",
+              {
+                className: "btn btn-secondary btn-sm btn-subir-portada",
+                attrs: { title: "Subir portada personalizada" },
+                on: { click: (e) => e.stopPropagation() },
+              },
+              ["📷 Portada", inputPortada]
+            ),
+            crearNodo("button", {
+              className: "btn btn-secondary btn-sm btn-ciclar-tema",
+              text: "🎨 Tema",
+              attrs: { type: "button", title: "Cambiar tema visual" },
+              on: {
+                click: (e) => {
+                  e.stopPropagation();
+                  onCiclarTema?.(nov.id, card);
+                },
+              },
+            }),
+            crearNodo("button", {
+              className: "btn btn-secondary btn-sm btn-editar-novela",
+              text: "✏️ Editar",
+              attrs: { type: "button", title: "Editar metadatos y portada" },
+              on: {
+                click: (e) => {
+                  e.stopPropagation();
+                  onEditarNovela?.(nov);
+                },
+              },
+            }),
+            crearNodo("button", {
+              className: "btn btn-secondary btn-sm btn-reset-novela",
+              text: "♻️ Reiniciar",
+              attrs: { type: "button", title: "Reiniciar novela a estado cero" },
+              on: {
+                click: (e) => {
+                  e.stopPropagation();
+                  onReiniciarNovela?.(nov);
+                },
+              },
+            }),
+            btnEliminar,
+            crearNodo("button", {
+              className: "btn btn-primary btn-sm btn-abrir-taller",
+              text: "Taller Editorial →",
+              attrs: { type: "button" },
+              on: {
+                click: (e) => {
+                  e.stopPropagation();
+                  onOpenNovel?.(nov.id);
+                },
+              },
+            }),
+          ]),
+        ]),
+      ]),
+    ]
+  );
 
   return card;
 }
