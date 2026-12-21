@@ -5,12 +5,15 @@ Mantiene los módulos cercanos al límite de 350 LOC libres de boilerplate de te
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.auditoria_exportador import calcular_metricas_auditoria, persistir_auditoria_atomica
 from core.auditoria_traza import OrigenAtribucion, TrazaElementoNarrativo
+
+logger = logging.getLogger("NovelaViva.AuditoriaHooks")
 
 _RE_TAGS_H = re.compile(r'⟦H:[^⟧]+⟧')
 _RE_TAGS_P = re.compile(r'⟦P:[^⟧]+⟧')
@@ -97,8 +100,8 @@ def _cargar_dbs_para_audit(novel_dir_str: Optional[str], cache: Dict[str, Tuple[
                         db_p = raw
                     else:
                         db_s = raw
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:
+                logger.debug("No se pudo leer '%s' para metadatos de auditoría: %s", path_obj.name, exc)
     cache[novel_dir_str] = (db_p, db_s)
     return db_p, db_s
 

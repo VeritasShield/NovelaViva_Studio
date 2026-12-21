@@ -3,21 +3,36 @@ ui/api/novelas.py - Router FastAPI CRUD núcleo de novelas (<= 350 LOC).
 """
 
 import logging
-import os
-import shutil
-import stat
-import sys
 import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
+from core.novela_ciclo_vida import (
+    ConfirmacionSlugInvalidaError,
+    NovelaBloqueadaError,
+    OperacionNovelaActivaError,
+    actualizar_metadata_novela,
+    contar_artefactos_novela,
+    eliminar_novela_segura,
+    obtener_lock_novela,
+    reiniciar_novela_zero_state,
+)
 from core.sanitizador_html_css import validar_tema_caja_especial, validar_tema_novela
+from core.seguridad_rutas import RutaInseguraError
 from main import StudioEngine
 from ui.api.dependencies import get_engine, validar_novela_dir
 from ui.api.novelas_metricas import calcular_resumen_disco, router as metricas_router
 from ui.api.novelas_portadas import _generar_portada_svg_default, router as portadas_router
-from ui.schemas.novelas_schema import NovelaCrearRequest, NovelaDetalle, NovelaResumen, TemaUpdateRequest
+from ui.schemas.novelas_schema import (
+    NovelaActualizarRequest,
+    NovelaCrearRequest,
+    NovelaDetalle,
+    NovelaReiniciarRequest,
+    NovelaReiniciarResponse,
+    NovelaResumen,
+    TemaUpdateRequest,
+)
 
 logger = logging.getLogger("NovelaViva.NovelasAPI")
 router = APIRouter(prefix="/api/novelas", tags=["novelas"])
@@ -25,46 +40,48 @@ router = APIRouter(prefix="/api/novelas", tags=["novelas"])
 __all__ = ["router", "get_engine", "_generar_portada_svg_default"]
 
 
+def _construir_resumen_novela(slug: str, novel_dir: Any, meta: Dict[str, Any], personajes: Dict[str, Any]) -> NovelaResumen:
+    res = calcular_resumen_disco(novel_dir)
+    total_caps = max(res["crudos_count"], res["compilados_count"])
+    personajes_resumen = [
+        {
+            "id": pid,
+            "nombre": pdata.get("nombre_mostrar", pid.capitalize()),
+            "emoji": pdata.get("emoji", "👤"),
+            "color": pdata.get("color_texto", "#e2e8f0"),
+        }
+        for pid, pdata in list(personajes.items())[:5]
+    ]
+    return NovelaResumen(
+        id=slug,
+        titulo=meta.get("titulo", slug),
+        autor=meta.get("autor", "Autor Desconocido"),
+        genero=meta.get("genero", "Fantasía"),
+        sinopsis=str(meta.get("sinopsis") or ""),
+        estilo_visual=meta.get("estilo_visual", "holografico_oscuro"),
+        tema_cajas=validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default"),
+        capitulos_count=total_caps,
+        capitulos_crudos_count=res["crudos_count"],
+        capitulos_compilados_count=res["compilados_count"],
+        personajes_count=len(personajes),
+        personajes_resumen=personajes_resumen,
+        portada_url=f"/api/novelas/{slug}/portada",
+        cache_metrics={"fragmentos": res["cache_count"], "tamano_kb": res["cache_size_kb"]},
+    )
+
+
 @router.get("", response_model=List[NovelaResumen])
 @router.get("/", response_model=List[NovelaResumen])
 def listar_novelas(engine: StudioEngine = Depends(get_engine)) -> List[NovelaResumen]:
     """Lista todas las novelas disponibles en la biblioteca con métricas ricas para el Studio Dashboard."""
-    slugs = engine.listar_novelas()
     resumenes: List[NovelaResumen] = []
-
-    for slug in slugs:
+    for slug in engine.listar_novelas():
         novel_dir = engine.biblioteca_path / slug
         try:
             meta, personajes, _ = engine.cargar_datos_novela(slug)
-            res = calcular_resumen_disco(novel_dir)
-            total_caps = max(res["crudos_count"], res["compilados_count"])
-            personajes_resumen = [
-                {
-                    "id": pid,
-                    "nombre": pdata.get("nombre_mostrar", pid.capitalize()),
-                    "emoji": pdata.get("emoji", "👤"),
-                    "color": pdata.get("color_texto", "#e2e8f0"),
-                }
-                for pid, pdata in list(personajes.items())[:5]
-            ]
-            resumenes.append(NovelaResumen(
-                id=slug,
-                titulo=meta.get("titulo", slug),
-                autor=meta.get("autor", "Autor Desconocido"),
-                genero=meta.get("genero", "Fantasía"),
-                estilo_visual=meta.get("estilo_visual", "holografico_oscuro"),
-                tema_cajas=validar_tema_caja_especial(meta.get("tema_cajas"), defecto="default"),
-                capitulos_count=total_caps,
-                capitulos_crudos_count=res["crudos_count"],
-                capitulos_compilados_count=res["compilados_count"],
-                personajes_count=len(personajes),
-                personajes_resumen=personajes_resumen,
-                portada_url=f"/api/novelas/{slug}/portada",
-                cache_metrics={"fragmentos": res["cache_count"], "tamano_kb": res["cache_size_kb"]},
-            ))
+            resumenes.append(_construir_resumen_novela(slug, novel_dir, meta, personajes))
         except Exception as err:
             logger.warning(f"Omitiendo novela '{novel_dir.name}' en listado: {err}")
-            continue
     return resumenes
 
 
@@ -74,29 +91,16 @@ def crear_novela(datos: NovelaCrearRequest, engine: StudioEngine = Depends(get_e
     """Crea una nueva novela con su árbol de carpetas y bases de datos inicializadas."""
     try:
         slug = engine.crear_novela(
-            titulo=datos.titulo, genero=datos.genero, autor=datos.autor, estilo=datos.estilo, tema_cajas=datos.tema_cajas
+            titulo=datos.titulo, genero=datos.genero, autor=datos.autor,
+            estilo=datos.estilo, tema_cajas=datos.tema_cajas, sinopsis=datos.sinopsis,
         )
         if not slug:
             slug = engine.crear_novela(
-                titulo=f"novela_{int(time.time())}",
-                genero=datos.genero, autor=datos.autor, estilo=datos.estilo, tema_cajas=datos.tema_cajas,
+                titulo=f"novela_{int(time.time())}", genero=datos.genero, autor=datos.autor,
+                estilo=datos.estilo, tema_cajas=datos.tema_cajas, sinopsis=datos.sinopsis,
             )
         meta, personajes, _ = engine.cargar_datos_novela(slug)
-        return NovelaResumen(
-            id=slug,
-            titulo=meta.get("titulo", datos.titulo),
-            autor=meta.get("autor", datos.autor),
-            genero=meta.get("genero", datos.genero),
-            estilo_visual=meta.get("estilo_visual", datos.estilo),
-            tema_cajas=validar_tema_caja_especial(meta.get("tema_cajas", datos.tema_cajas), defecto="default"),
-            capitulos_count=0,
-            capitulos_crudos_count=0,
-            capitulos_compilados_count=0,
-            personajes_count=len(personajes),
-            personajes_resumen=[],
-            portada_url=f"/api/novelas/{slug}/portada",
-            cache_metrics={"fragmentos": 0, "tamano_kb": 0},
-        )
+        return _construir_resumen_novela(slug, engine.biblioteca_path / slug, meta, personajes)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error creando la novela: {str(exc)}")
 
@@ -106,32 +110,55 @@ router.include_router(metricas_router)
 router.include_router(portadas_router)
 
 
+@router.patch("/{slug}", response_model=NovelaResumen)
+def actualizar_novela_endpoint(
+    slug: str,
+    datos: NovelaActualizarRequest,
+    engine: StudioEngine = Depends(get_engine),
+) -> NovelaResumen:
+    """Actualiza metadatos editables de forma atómica manteniendo `slug`/`id` inmutables."""
+    novel_dir, clean_slug = validar_novela_dir(engine, slug)
+    try:
+        meta = actualizar_metadata_novela(engine, clean_slug, datos.model_dump(exclude_none=True))
+    except (ValueError, RutaInseguraError) as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except FileNotFoundError as fnf:
+        raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+    _, personajes, _ = engine.cargar_datos_novela(clean_slug)
+    return _construir_resumen_novela(clean_slug, novel_dir, meta, personajes)
+
+
+@router.post("/{slug}/reiniciar", response_model=NovelaReiniciarResponse)
+def reiniciar_novela_endpoint(
+    slug: str,
+    datos: NovelaReiniciarRequest,
+    engine: StudioEngine = Depends(get_engine),
+) -> NovelaReiniciarResponse:
+    """Ejecuta Reinicio Editorial o Total a Zero-State {} exigiendo confirmación exacta de `slug`."""
+    _, clean_slug = validar_novela_dir(engine, slug)
+    try:
+        resultado = reiniciar_novela_zero_state(engine, clean_slug, datos.modo, datos.confirmacion_slug)
+        return NovelaReiniciarResponse(**resultado)
+    except (ConfirmacionSlugInvalidaError, ValueError, RutaInseguraError) as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except FileNotFoundError as fnf:
+        raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+    except (OperacionNovelaActivaError, NovelaBloqueadaError) as err_conf:
+        raise HTTPException(status_code=409, detail=str(err_conf)) from err_conf
+
+
 @router.delete("/{slug}")
 def eliminar_novela_endpoint(slug: str, engine: StudioEngine = Depends(get_engine)) -> Dict[str, Any]:
-    """Elimina permanentemente una novela y todos sus recursos en disco de forma segura."""
-    novel_dir, slug_limpio = validar_novela_dir(engine, slug)
-
-    def _on_rm_exc(func: Any, path: str, exc: Any) -> None:
-        try:
-            os.chmod(path, stat.S_IWRITE)
-            func(path)
-        except Exception as rm_err:
-            logger.warning("No se pudo forzar borrado de '%s': %s", path, rm_err)
-
-    eliminado_ok = False
-    rm_kwargs: Dict[str, Any] = {"onexc": _on_rm_exc} if sys.version_info >= (3, 12) else {"onerror": _on_rm_exc}
-    for _ in range(5):
-        try:
-            shutil.rmtree(novel_dir, **rm_kwargs)
-            eliminado_ok = True
-            break
-        except Exception as err:
-            logger.debug("Reintentando borrado de '%s': %s", novel_dir, err)
-            time.sleep(0.08)
-
-    if not eliminado_ok and novel_dir.exists():
-        shutil.rmtree(novel_dir, ignore_errors=True)
-    return {"eliminado": True, "slug": slug_limpio, "mensaje": f"Novela '{slug_limpio}' eliminada correctamente."}
+    """Elimina permanentemente una novela protegiendo concurrencia, symlinks y caché LRU."""
+    _, slug_limpio = validar_novela_dir(engine, slug)
+    try:
+        return eliminar_novela_segura(engine, slug_limpio)
+    except RutaInseguraError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except FileNotFoundError as fnf:
+        raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+    except (OperacionNovelaActivaError, NovelaBloqueadaError) as err_conf:
+        raise HTTPException(status_code=409, detail=str(err_conf)) from err_conf
 
 
 @router.post("/{slug}/tema")
@@ -169,7 +196,8 @@ def cambiar_tema_novela(
         cajas = validar_tema_caja_especial(m.get("tema_cajas"), defecto="default")
         return m, True, (est, cajas)
 
-    estilo_final, tema_cajas_final = engine.repositorio.actualizar_metadata(clean_slug, _mutar_tema)
+    with obtener_lock_novela(clean_slug):
+        estilo_final, tema_cajas_final = engine.repositorio.actualizar_metadata(clean_slug, _mutar_tema)
     return {
         "status": "success",
         "slug": clean_slug,
@@ -180,11 +208,14 @@ def cambiar_tema_novela(
 
 @router.get("/{slug}", response_model=NovelaDetalle)
 def obtener_detalle_novela(slug: str, engine: StudioEngine = Depends(get_engine)) -> NovelaDetalle:
-    """Obtiene los metadatos completos, lista de capítulos crudos y compilados, y personajes."""
+    """Obtiene los metadatos completos, listas de capítulos, personajes y conteos pre-reinicio."""
     novel_dir, clean_slug = validar_novela_dir(engine, slug)
     meta, personajes, sitios = engine.cargar_datos_novela(clean_slug)
     crudos = sorted([f.stem for f in (novel_dir / "capitulos_crudos").glob("*.txt") if f.is_file()])
     compilados = sorted([f.stem for f in (novel_dir / "capitulos_html").glob("*.html") if f.is_file()])
+    conteos = contar_artefactos_novela(novel_dir, personajes, sitios)
     return NovelaDetalle(
-        metadata=meta, personajes=personajes, sitios=sitios, capitulos_crudos=crudos, capitulos_compilados=compilados
+        metadata=meta, personajes=personajes, sitios=sitios,
+        capitulos_crudos=crudos, capitulos_compilados=compilados,
+        conteos_artefactos=conteos,
     )

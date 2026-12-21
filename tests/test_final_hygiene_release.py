@@ -123,3 +123,44 @@ def test_06_acotacion_explicita_no_sobrescrita_por_personaje_obsoleto() -> None:
     assert "Sora" in dial_rec[-1].contenido_html
 
 
+def buscar_excepts_silenciosos_en_codigo(codigo: str) -> list[int]:
+    """Detecta cualquier ExceptHandler (simple, bare o tupla) cuyo cuerpo sea solo `pass` o `...`."""
+    import ast
+
+    tree = ast.parse(codigo)
+    lineas: list[int] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        if len(node.body) == 1:
+            stmt = node.body[0]
+            es_pass = isinstance(stmt, ast.Pass)
+            es_ellipsis = (
+                isinstance(stmt, ast.Expr)
+                and isinstance(stmt.value, ast.Constant)
+                and stmt.value.value is Ellipsis
+            )
+            if es_pass or es_ellipsis:
+                lineas.append(node.lineno)
+    return sorted(lineas)
+
+
+def test_07_zero_silent_except_handlers_including_tuples() -> None:
+    assert buscar_excepts_silenciosos_en_codigo("try:\n pass\nexcept (OSError, ValueError):\n pass\n") == [3]
+    assert buscar_excepts_silenciosos_en_codigo("try:\n pass\nexcept (KeyError, TypeError):\n ...\n") == [3]
+    assert buscar_excepts_silenciosos_en_codigo("try:\n pass\nexcept:\n pass\n") == [3]
+
+    base_dir = Path(__file__).resolve().parent.parent
+    hallazgos: list[str] = []
+    archivos = [base_dir / "main.py"]
+    for sub in ("core", "ui", "scripts"):
+        carpeta = base_dir / sub
+        if carpeta.exists():
+            archivos.extend(sorted(p for p in carpeta.rglob("*.py") if "__pycache__" not in p.parts))
+    for archivo in archivos:
+        lineas = buscar_excepts_silenciosos_en_codigo(archivo.read_text(encoding="utf-8"))
+        for ln in lineas:
+            hallazgos.append(f"{archivo.relative_to(base_dir).as_posix()}:{ln}")
+    assert hallazgos == [], f"Bloques except silenciosos detectados: {hallazgos}"
+
+

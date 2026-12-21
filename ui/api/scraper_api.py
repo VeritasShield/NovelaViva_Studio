@@ -12,6 +12,7 @@ import uuid
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from core.novela_ciclo_vida import registrar_operacion_activa
 from core.seguridad_rutas import RutaInseguraError, sanitizar_slug
 from scripts.scraper import NovelScraper
 from scripts.scraping.url_guard import URLInseguraError, interpolar_url_capitulo, validar_url_externa
@@ -97,104 +98,105 @@ async def _ejecutar_tarea_scraping(job_id: str, req: ScrapeJobRequest) -> None:
         await asyncio.sleep(0.01)
 
     try:
-        await emitir_progreso("SCRAPER_PROGRESO", 5, f"Iniciando scraper en modo '{req.mode}'...")
+        with registrar_operacion_activa(req.novela_slug):
+            await emitir_progreso("SCRAPER_PROGRESO", 5, f"Iniciando scraper en modo '{req.mode}'...")
 
-        if req.mode == "range":
-            start = req.start_chapter or 1
-            end = req.end_chapter or start
-            total = max(1, end - start + 1)
+            if req.mode == "range":
+                start = req.start_chapter or 1
+                end = req.end_chapter or start
+                total = max(1, end - start + 1)
 
-            for idx_n, n in enumerate(range(start, end + 1)):
-                if job_id in _TAREAS_CANCELADAS:
-                    await emitir_progreso("SCRAPER_CANCELADO", int((idx_n / total) * 100), "Tarea cancelada por el usuario.")
-                    return
+                for idx_n, n in enumerate(range(start, end + 1)):
+                    if job_id in _TAREAS_CANCELADAS:
+                        await emitir_progreso("SCRAPER_CANCELADO", int((idx_n / total) * 100), "Tarea cancelada por el usuario.")
+                        return
 
-                url_cap = interpolar_url_capitulo(req.url, n, resolver_dns=False)
-                pct = int(5 + (idx_n / total) * 90)
-                await emitir_progreso("SCRAPER_PROGRESO", pct, f"Descargando capítulo {n}...", cap_actual=n, total_caps=end)
+                    url_cap = interpolar_url_capitulo(req.url, n, resolver_dns=False)
+                    pct = int(5 + (idx_n / total) * 90)
+                    await emitir_progreso("SCRAPER_PROGRESO", pct, f"Descargando capítulo {n}...", cap_actual=n, total_caps=end)
 
-                try:
-                    path, _ = await asyncio.to_thread(
-                        scraper.scrape_url,
-                        url=url_cap,
-                        novel_slug=req.novela_slug,
-                        chapter_number=n,
-                        custom_selector=req.selector,
-                        overwrite=req.overwrite
-                    )
-                    capitulos_guardados.append(path.name)
-                    pct_ok = int(5 + ((idx_n + 1) / total) * 90)
-                    await emitir_progreso("SCRAPER_CAPITULO_LISTO", pct_ok, f"Guardado: {path.name}", cap_actual=n, total_caps=end, cap_guardado=path.name)
-                except Exception as err:
-                    logger.warning(f"Error descargando {url_cap}: {err}")
-                    await emitir_progreso("SCRAPER_PROGRESO", pct, f"Error en capítulo {n}: {err}", cap_actual=n, total_caps=end, error_msg=str(err))
+                    try:
+                        path, _ = await asyncio.to_thread(
+                            scraper.scrape_url,
+                            url=url_cap,
+                            novel_slug=req.novela_slug,
+                            chapter_number=n,
+                            custom_selector=req.selector,
+                            overwrite=req.overwrite
+                        )
+                        capitulos_guardados.append(path.name)
+                        pct_ok = int(5 + ((idx_n + 1) / total) * 90)
+                        await emitir_progreso("SCRAPER_CAPITULO_LISTO", pct_ok, f"Guardado: {path.name}", cap_actual=n, total_caps=end, cap_guardado=path.name)
+                    except Exception as err:
+                        logger.warning(f"Error descargando {url_cap}: {err}")
+                        await emitir_progreso("SCRAPER_PROGRESO", pct, f"Error en capítulo {n}: {err}", cap_actual=n, total_caps=end, error_msg=str(err))
 
-                if req.delay > 0:
-                    await asyncio.sleep(req.delay)
+                    if req.delay > 0:
+                        await asyncio.sleep(req.delay)
 
-        elif req.mode == "crawl":
-            max_c = req.max_chapters or 10
-            curr_url = req.url
-            curr_num = req.start_chapter
+            elif req.mode == "crawl":
+                max_c = req.max_chapters or 10
+                curr_url = req.url
+                curr_num = req.start_chapter
 
-            for idx_c in range(1, max_c + 1):
-                if job_id in _TAREAS_CANCELADAS:
-                    await emitir_progreso("SCRAPER_CANCELADO", int((idx_c / max_c) * 100), "Crawl cancelado por el usuario.")
-                    return
+                for idx_c in range(1, max_c + 1):
+                    if job_id in _TAREAS_CANCELADAS:
+                        await emitir_progreso("SCRAPER_CANCELADO", int((idx_c / max_c) * 100), "Crawl cancelado por el usuario.")
+                        return
 
-                if not curr_url:
-                    break
+                    if not curr_url:
+                        break
 
-                pct = int(5 + ((idx_c - 1) / max_c) * 90)
-                await emitir_progreso("SCRAPER_PROGRESO", pct, f"Rastreando [{idx_c}/{max_c}]: {curr_url}...", cap_actual=idx_c, total_caps=max_c)
+                    pct = int(5 + ((idx_c - 1) / max_c) * 90)
+                    await emitir_progreso("SCRAPER_PROGRESO", pct, f"Rastreando [{idx_c}/{max_c}]: {curr_url}...", cap_actual=idx_c, total_caps=max_c)
 
-                try:
-                    path, chapter = await asyncio.to_thread(
-                        scraper.scrape_url,
-                        url=curr_url,
-                        novel_slug=req.novela_slug,
-                        chapter_number=curr_num,
-                        custom_selector=req.selector,
-                        overwrite=req.overwrite
-                    )
-                    capitulos_guardados.append(path.name)
-                    pct_ok = int(5 + (idx_c / max_c) * 90)
-                    await emitir_progreso("SCRAPER_CAPITULO_LISTO", pct_ok, f"Guardado: {path.name} ({chapter.title[:30]})", cap_actual=idx_c, total_caps=max_c, cap_guardado=path.name)
-                    curr_url = chapter.next_url
-                    if curr_num is not None:
-                        curr_num += 1
-                except Exception as err:
-                    logger.error(f"Error en crawl en {curr_url}: {err}")
-                    await emitir_progreso("SCRAPER_PROGRESO", pct, f"Fallo en {curr_url}: {err}", cap_actual=idx_c, total_caps=max_c, error_msg=str(err))
-                    break
+                    try:
+                        path, chapter = await asyncio.to_thread(
+                            scraper.scrape_url,
+                            url=curr_url,
+                            novel_slug=req.novela_slug,
+                            chapter_number=curr_num,
+                            custom_selector=req.selector,
+                            overwrite=req.overwrite
+                        )
+                        capitulos_guardados.append(path.name)
+                        pct_ok = int(5 + (idx_c / max_c) * 90)
+                        await emitir_progreso("SCRAPER_CAPITULO_LISTO", pct_ok, f"Guardado: {path.name} ({chapter.title[:30]})", cap_actual=idx_c, total_caps=max_c, cap_guardado=path.name)
+                        curr_url = chapter.next_url
+                        if curr_num is not None:
+                            curr_num += 1
+                    except Exception as err:
+                        logger.error(f"Error en crawl en {curr_url}: {err}")
+                        await emitir_progreso("SCRAPER_PROGRESO", pct, f"Fallo en {curr_url}: {err}", cap_actual=idx_c, total_caps=max_c, error_msg=str(err))
+                        break
 
-                if req.delay > 0:
-                    await asyncio.sleep(req.delay)
+                    if req.delay > 0:
+                        await asyncio.sleep(req.delay)
 
-        else:
-            await emitir_progreso("SCRAPER_PROGRESO", 30, f"Descargando capítulo único desde {req.url}...")
-            path, chapter = await asyncio.to_thread(
-                scraper.scrape_url,
-                url=req.url,
-                novel_slug=req.novela_slug,
-                chapter_number=req.chapter_number,
-                custom_selector=req.selector,
-                overwrite=req.overwrite
-            )
-            capitulos_guardados.append(path.name)
-            await emitir_progreso("SCRAPER_CAPITULO_LISTO", 90, f"Guardado: {path.name}", cap_guardado=path.name)
+            else:
+                await emitir_progreso("SCRAPER_PROGRESO", 30, f"Descargando capítulo único desde {req.url}...")
+                path, chapter = await asyncio.to_thread(
+                    scraper.scrape_url,
+                    url=req.url,
+                    novel_slug=req.novela_slug,
+                    chapter_number=req.chapter_number,
+                    custom_selector=req.selector,
+                    overwrite=req.overwrite
+                )
+                capitulos_guardados.append(path.name)
+                await emitir_progreso("SCRAPER_CAPITULO_LISTO", 90, f"Guardado: {path.name}", cap_guardado=path.name)
 
-        if job_id in _TAREAS_SCRAPER:
-            _TAREAS_SCRAPER[job_id]["status"] = "COMPLETADO"
-            _TAREAS_SCRAPER[job_id]["capitulos"] = capitulos_guardados
-        await telemetry_manager.broadcast(job_id, {
-            "job_id": job_id,
-            "tipo": "SCRAPER_COMPLETADO",
-            "etapa": "COMPLETADO",
-            "progreso_porcentaje": 100,
-            "capitulos_guardados": capitulos_guardados,
-            "mensaje": f"Scraping finalizado. {len(capitulos_guardados)} capítulos guardados en 'capitulos_crudos/'."
-        })
+            if job_id in _TAREAS_SCRAPER:
+                _TAREAS_SCRAPER[job_id]["status"] = "COMPLETADO"
+                _TAREAS_SCRAPER[job_id]["capitulos"] = capitulos_guardados
+            await telemetry_manager.broadcast(job_id, {
+                "job_id": job_id,
+                "tipo": "SCRAPER_COMPLETADO",
+                "etapa": "COMPLETADO",
+                "progreso_porcentaje": 100,
+                "capitulos_guardados": capitulos_guardados,
+                "mensaje": f"Scraping finalizado. {len(capitulos_guardados)} capítulos guardados en 'capitulos_crudos/'."
+            })
 
     except Exception as exc:
         logger.error(f"Fallo general en tarea de scraper ({job_id}): {exc}", exc_info=True)

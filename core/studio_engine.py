@@ -19,6 +19,7 @@ from core.gestor_ia import GestorIA, NuevaEntidad
 from core.ia_gemini_config import construir_config_defecto, resolver_modo_descubrimiento_entidades
 from core.migraciones import migrar_db_personajes
 from core.navegacion_capitulos import obtener_vecinos_capitulo
+from core.novela_ciclo_vida import sanitizar_sinopsis_novela
 from core.repositorio_global import repositorio_global
 from core.repositorio_novela import RepositorioNovela
 from core.sanitizador_html_css import validar_tema_caja_especial
@@ -127,6 +128,7 @@ class StudioEngine:
         autor: str = "Autor Desconocido",
         estilo: str = "holografico_oscuro",
         tema_cajas: str = "default",
+        sinopsis: str = "",
     ) -> str:
         """Paso 1: Crea la estructura y base de datos para una nueva novela con slug sanitizado."""
         slug = generar_slug_novela(titulo)
@@ -148,6 +150,7 @@ class StudioEngine:
             "genero": genero,
             "estilo_visual": estilo,
             "tema_cajas": tema_cajas_limpio,
+            "sinopsis": sanitizar_sinopsis_novela(sinopsis),
         }
         if not (novel_dir / "metadata.json").exists():
             self.repositorio.guardar_metadata(slug, metadata)

@@ -13,6 +13,13 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 
+from core.novela_ciclo_vida import (
+    NovelaBloqueadaError,
+    OperacionNovelaActivaError,
+    eliminar_portada_novela,
+    obtener_lock_novela,
+    verificar_sin_operacion_activa,
+)
 from core.sanitizador_html_css import escapar_html
 from core.seguridad_rutas import RutaInseguraError, sanitizar_slug
 from main import StudioEngine
@@ -107,11 +114,13 @@ async def subir_portada_novela(
             Image.MAX_IMAGE_PIXELS = MAX_COVER_IMAGE_PIXELS
             with Image.open(io.BytesIO(raw_bytes)) as img_v:
                 img_v.verify()
-            with Image.open(io.BytesIO(raw_bytes)) as img, img.convert("RGB") as img_rgb:
-                img_rgb.thumbnail((1600, 2400))
-                tmp = dest.with_name(f"{dest.name}.{os.getpid()}.tmp")
-                img_rgb.save(str(tmp), "WEBP", quality=90)
-                os.replace(tmp, dest)
+            with obtener_lock_novela(clean_slug):
+                verificar_sin_operacion_activa(clean_slug)
+                with Image.open(io.BytesIO(raw_bytes)) as img, img.convert("RGB") as img_rgb:
+                    img_rgb.thumbnail((1600, 2400))
+                    tmp = dest.with_name(f"{dest.name}.{os.getpid()}.tmp")
+                    img_rgb.save(str(tmp), "WEBP", quality=90)
+                    os.replace(tmp, dest)
 
         salida = novel_dir / "portada.webp"
         await asyncio.to_thread(_guardar_webp_seguro, contenido, salida)
@@ -121,8 +130,24 @@ async def subir_portada_novela(
             "portada_url": f"/api/novelas/{clean_slug}/portada",
             "mensaje": f"Portada guardada exitosamente en {salida.name}",
         }
+    except OperacionNovelaActivaError as err_conf:
+        raise HTTPException(status_code=409, detail=str(err_conf)) from err_conf
     except Exception as err:
         raise HTTPException(status_code=400, detail=f"Error procesando la imagen de portada: {err}")
+
+
+@router.delete("/{slug}/portada")
+def borrar_portada_novela(slug: str, engine: StudioEngine = Depends(get_engine)) -> Dict[str, Any]:
+    """Elimina la portada personalizada (`portada.*`) para restaurar el fallback SVG dinámico."""
+    _, clean_slug = validar_novela_dir(engine, slug)
+    try:
+        return eliminar_portada_novela(engine, clean_slug)
+    except RutaInseguraError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except FileNotFoundError as fnf:
+        raise HTTPException(status_code=404, detail=str(fnf)) from fnf
+    except (OperacionNovelaActivaError, NovelaBloqueadaError) as err_conf:
+        raise HTTPException(status_code=409, detail=str(err_conf)) from err_conf
 
 
 @router.get("/{slug}/portada.svg")

@@ -231,10 +231,13 @@ async def generar_y_guardar_ilustracion_api(
     timeout_seg: float = TIMEOUT_GENERACION_IMAGEN_SEG,
 ) -> Dict[str, Any]:
     """Solicita la imagen a la API bajo demanda y la convierte/persiste atómicamente vía guardar_ilustracion_webp()."""
+    from core.novela_ciclo_vida import registrar_operacion_activa
+
     ratio_valido = validar_aspect_ratio_ilustracion(aspect_ratio)
-    img_bytes, modelo_usado = await generar_imagen_bytes_api(
-        prompt, claves=claves, modelo=modelo, aspect_ratio=ratio_valido,
-        circuit_breaker=circuit_breaker, timeout_seg=timeout_seg,
-    )
-    res = await asyncio.to_thread(guardar_ilustracion_webp, novel_dir, cap_stem, slot_id, img_bytes)
+    with registrar_operacion_activa(novel_dir.name):
+        img_bytes, modelo_usado = await generar_imagen_bytes_api(
+            prompt, claves=claves, modelo=modelo, aspect_ratio=ratio_valido,
+            circuit_breaker=circuit_breaker, timeout_seg=timeout_seg,
+        )
+        res = await asyncio.to_thread(guardar_ilustracion_webp, novel_dir, cap_stem, slot_id, img_bytes)
     return {**res, "modelo_usado": modelo_usado, "aspect_ratio": ratio_valido}

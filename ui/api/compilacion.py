@@ -4,6 +4,7 @@ import json
 import time
 from fastapi import APIRouter, HTTPException, Depends
 
+from core.novela_ciclo_vida import registrar_operacion_activa
 from core.repositorio_io import escribir_texto_atomico
 from core.seguridad_rutas import (
     RutaInseguraError,
@@ -71,27 +72,28 @@ async def compilar_capitulo_endpoint(
         raise HTTPException(status_code=404, detail=str(fnf)) from fnf
 
     job_id = f"job_{clean_slug}_{clean_cap}_{int(time.time() * 1000)}"
-    manifest_snap = _snapshot_manifest_si_tiene_slots(novel_dir, clean_cap) if datos.preservar_manifest_si_vacio else (None, None)
 
     try:
-        opciones = dict(datos.opciones_ui or {})
-        if datos.forzar_re_traduccion:
-            opciones["forzar_re_traduccion"] = True
-        if datos.generar_auditoria is not None:
-            opciones["generar_auditoria"] = datos.generar_auditoria
+        with registrar_operacion_activa(clean_slug):
+            manifest_snap = _snapshot_manifest_si_tiene_slots(novel_dir, clean_cap) if datos.preservar_manifest_si_vacio else (None, None)
+            opciones = dict(datos.opciones_ui or {})
+            if datos.forzar_re_traduccion:
+                opciones["forzar_re_traduccion"] = True
+            if datos.generar_auditoria is not None:
+                opciones["generar_auditoria"] = datos.generar_auditoria
 
-        html_salida, pdf_salida, _, reporte = await ejecutar_pipeline_con_telemetria(
-            job_id=job_id,
-            novela_slug=clean_slug,
-            capitulo_id=clean_cap,
-            engine=engine,
-            ws_manager=telemetry_manager,
-            texto_crudo=datos.texto_crudo,
-            exportar_pdf=datos.exportar_pdf,
-            opciones_ui=opciones
-        )
-        if manifest_snap[1] is not None:
-            _restaurar_manifest_si_vacio(manifest_snap[0], manifest_snap[1])
+            html_salida, pdf_salida, _, reporte = await ejecutar_pipeline_con_telemetria(
+                job_id=job_id,
+                novela_slug=clean_slug,
+                capitulo_id=clean_cap,
+                engine=engine,
+                ws_manager=telemetry_manager,
+                texto_crudo=datos.texto_crudo,
+                exportar_pdf=datos.exportar_pdf,
+                opciones_ui=opciones
+            )
+            if manifest_snap[1] is not None:
+                _restaurar_manifest_si_vacio(manifest_snap[0], manifest_snap[1])
 
         html_url = f"/api/capitulos/{clean_slug}/html/{clean_cap}"
         pdf_url = f"/api/capitulos/{clean_slug}/pdf/{clean_cap}" if pdf_salida else None

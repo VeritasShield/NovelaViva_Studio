@@ -3,6 +3,7 @@
 import time
 from fastapi import APIRouter, Depends, HTTPException
 
+from core.novela_ciclo_vida import registrar_operacion_activa
 from core.seguridad_rutas import (
     RutaInseguraError,
     resolver_directorio_novela,
@@ -67,25 +68,26 @@ async def compilar_con_puente_web(
 
     job_id = f"job_wb_{clean_slug}_{clean_cap}_{int(time.time() * 1000)}"
     try:
-        opciones = dict(datos.opciones_ui or {})
-        if datos.generar_auditoria is not None:
-            opciones["generar_auditoria"] = datos.generar_auditoria
+        with registrar_operacion_activa(clean_slug):
+            opciones = dict(datos.opciones_ui or {})
+            if datos.generar_auditoria is not None:
+                opciones["generar_auditoria"] = datos.generar_auditoria
 
-        _, pdf_salida, _, reporte = await ejecutar_pipeline_con_telemetria(
-            job_id=job_id,
-            novela_slug=clean_slug,
-            capitulo_id=clean_cap,
-            engine=engine,
-            ws_manager=telemetry_manager,
-            texto_crudo=datos.texto_crudo,
-            exportar_pdf=datos.exportar_pdf,
-            opciones_ui=opciones,
-            traduccion_externa={
-                "texto_respuesta": datos.texto_respuesta,
-                "max_vinetas_svg": datos.max_vinetas_svg,
-                "forzar_incompleto": datos.forzar_incompleto,
-            },
-        )
+            _, pdf_salida, _, reporte = await ejecutar_pipeline_con_telemetria(
+                job_id=job_id,
+                novela_slug=clean_slug,
+                capitulo_id=clean_cap,
+                engine=engine,
+                ws_manager=telemetry_manager,
+                texto_crudo=datos.texto_crudo,
+                exportar_pdf=datos.exportar_pdf,
+                opciones_ui=opciones,
+                traduccion_externa={
+                    "texto_respuesta": datos.texto_respuesta,
+                    "max_vinetas_svg": datos.max_vinetas_svg,
+                    "forzar_incompleto": datos.forzar_incompleto,
+                },
+            )
         return CompilacionResponse(
             job_id=job_id,
             novela_slug=clean_slug,

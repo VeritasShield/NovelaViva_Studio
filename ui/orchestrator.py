@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional, Set, Tuple
 
 from core.compilacion_resultado import ResultadoCompilacion
 from core.ia_circuit_breaker import GeminiTraduccionError
+from core.novela_ciclo_vida import registrar_operacion_activa
 from core.web_bridge import WebBridgeIncompletoError
 from main import StudioEngine
 from ui.api.telemetry import TelemetryManager
@@ -101,20 +102,21 @@ async def ejecutar_pipeline_con_telemetria(
             await asyncio.gather(*(asyncio.wrap_future(f) for f in pendientes), return_exceptions=True)
 
     try:
-        await emitir("TRADUCCION", 5, "Iniciando compilación y preparando entorno...")
-        forzar = bool(opciones_ui and opciones_ui.get("forzar_re_traduccion"))
+        with registrar_operacion_activa(novela_slug):
+            await emitir("TRADUCCION", 5, "Iniciando compilación y preparando entorno...")
+            forzar = bool(opciones_ui and opciones_ui.get("forzar_re_traduccion"))
 
-        resultado = await asyncio.to_thread(
-            engine.compilar_capitulo,
-            slug=novela_slug,
-            nombre_capitulo=capitulo_id,
-            texto_crudo=texto_crudo,
-            exportar_pdf=exportar_pdf,
-            callback_progreso=callback_progreso_sync,
-            opciones_ui=opciones_ui,
-            forzar_re_traduccion=forzar,
-            traduccion_externa=traduccion_externa,
-        )
+            resultado = await asyncio.to_thread(
+                engine.compilar_capitulo,
+                slug=novela_slug,
+                nombre_capitulo=capitulo_id,
+                texto_crudo=texto_crudo,
+                exportar_pdf=exportar_pdf,
+                callback_progreso=callback_progreso_sync,
+                opciones_ui=opciones_ui,
+                forzar_re_traduccion=forzar,
+                traduccion_externa=traduccion_externa,
+            )
         await _drenar_telemetria()
 
         info_trad = _obtener_info_traduccion()

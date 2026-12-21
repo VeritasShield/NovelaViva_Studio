@@ -99,3 +99,29 @@ def fusionar_deltas_entidades_acum(acum: Dict[str, Any], d_lote: Dict[str, Any])
             acum[dk] = prev
         elif isinstance(dv, (int, float)):
             acum[dk] = acum.get(dk, 0) + dv
+
+
+def evictar_cache_lru_novela(gestor: Any, slug: str) -> int:
+    """Evicta entradas LRU en memoria pertenecientes a `slug` bajo `gestor._lock` sin tocar otras novelas."""
+    clean_slug = str(slug or "").strip()
+    if gestor is None or not clean_slug:
+        return 0
+    prefijo = f"{clean_slug}:"
+    lock = getattr(gestor, "_lock", None)
+
+    def _purgar() -> int:
+        evictados: set[str] = set()
+        for attr in ("_cache_traduccion", "_cache_schema_versions", "_cache_meta_lru"):
+            mapa = getattr(gestor, attr, None)
+            if not isinstance(mapa, dict):
+                continue
+            claves = [k for k in list(mapa.keys()) if isinstance(k, str) and k.startswith(prefijo)]
+            for clave in claves:
+                mapa.pop(clave, None)
+                evictados.add(clave)
+        return len(evictados)
+
+    if lock is not None:
+        with lock:
+            return _purgar()
+    return _purgar()
