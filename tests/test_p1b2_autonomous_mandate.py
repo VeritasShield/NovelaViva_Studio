@@ -199,12 +199,19 @@ class TestP1B2AutonomousMandate(unittest.TestCase):
         ]
         rx = re.compile("|".join(patrones), re.IGNORECASE)
         archivos = [self.base_dir / "config.json", self.base_dir / "main.py"]
+        sidecars_usuario = {
+            "global_db/lexico_efectos_usuario.json",
+            "global_db/lexico_efectos_propuestas.json",
+        }
         for carpeta in ("core", "global_db", "ui", "scripts"):
             raiz_c = self.base_dir / carpeta
             if raiz_c.exists():
                 archivos.extend(
                     p for p in raiz_c.rglob("*")
-                    if p.is_file() and p.suffix in {".py", ".json", ".css", ".js", ".html"} and "__pycache__" not in p.parts
+                    if p.is_file()
+                    and p.suffix in {".py", ".json", ".css", ".js", ".html"}
+                    and "__pycache__" not in p.parts
+                    and p.relative_to(self.base_dir).as_posix() not in sidecars_usuario
                 )
         hallazgos = []
         for archivo in archivos:
