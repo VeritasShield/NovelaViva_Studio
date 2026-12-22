@@ -52,6 +52,10 @@ PATRON_SITIO_RELIGIOSO_CONDICIONAL = re.compile(
     r'\b(?:church|iglesia|cult|culto|order|orden|temple|templo|cathedral|catedral|shrine|santuario)\b',
     re.IGNORECASE
 )
+_PATRON_ARQ_FISICA_SITIO = re.compile(
+    r'\b(?:abandonad[oa]|en\s+ruinas|ruinas|derruid[oa]|deteriorad[oa]|abandoned|ruined|ventanales|vidrieras|techo|suelo|muros|paredes|altar|fachada|campanario|nave|interior|stained\s+glass|roof|walls|floor)\b',
+    re.IGNORECASE
+)
 
 PATRON_CONTEXTO_LOCATIVO_FISICO_SITIO = re.compile(
     r'\b(?:entr[oó]\s+(?:a|en)|lleg[oó]\s+a|se\s+adentr[oó]\s+en|se\s+encontraba\s+en|'
@@ -301,8 +305,9 @@ def purgar_sitios_polucionados(
             es_polucionado = True
 
         if not es_polucionado and PATRON_SITIO_RELIGIOSO_CONDICIONAL.search(texto_combinado):
+            desc_vis = str(sdata.get("descripcion_visual") or "").strip()
             texto_eval_loc = f"{cita} {texto_contexto}".strip()
-            if not PATRON_CONTEXTO_LOCATIVO_FISICO_SITIO.search(texto_eval_loc):
+            if not PATRON_CONTEXTO_LOCATIVO_FISICO_SITIO.search(texto_eval_loc) and not _PATRON_ARQ_FISICA_SITIO.search(f"{texto_combinado} {desc_vis}"):
                 es_polucionado = True
 
         if es_polucionado:

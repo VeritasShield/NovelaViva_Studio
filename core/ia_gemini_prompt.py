@@ -265,8 +265,8 @@ def filtrar_conocidos_determinista(conocidos: Iterable[str], texto: str, limite:
     """Ordena conocidos determinísticamente priorizando menciones presentes en el capítulo."""
     unicos = sorted({str(c).strip() for c in (conocidos or ()) if str(c).strip()}, key=lambda s: (s.lower(), s))
     texto_lower = (texto or "").lower()
-    presentes = [c for c in unicos if c.lower() in texto_lower]
-    ausentes = [c for c in unicos if c.lower() not in texto_lower]
+    presentes = [c for c in unicos if re.search(rf'(?<!\w){re.escape(c.lower())}(?!\w)', texto_lower)]
+    ausentes = [c for c in unicos if c not in presentes]
     return (presentes + ausentes)[: max(0, int(limite))]
 
 

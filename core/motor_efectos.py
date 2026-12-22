@@ -130,7 +130,7 @@ class MotorEfectos:
         oraciones_habla = [s.strip() for s in re.split(r'(?<=[.!?])\s+', texto_limpio) if s.strip()]
         verbos_susurro_cfg = self.categorias_verbos.get("susurros", [])
         tiene_v_sus = any(re.search(rf'\b{re.escape(v)}\b', acotacion_lower) for v in verbos_susurro_cfg)
-        if tiene_v_sus or (texto_limpio.startswith(("...", "…")) and len(palabras) <= 18 and len(oraciones_habla) <= 2):
+        if tiene_v_sus or (texto_limpio.startswith(("...", "…")) and "!" not in texto_limpio and "¡" not in texto_limpio and len(palabras) <= 18 and len(oraciones_habla) <= 2):
             clases_ab.extend(["fx-susurro", "escala-susurro"])
             return clases_ab, False, True
 

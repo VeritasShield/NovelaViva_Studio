@@ -79,8 +79,10 @@ def coincide_personaje_en_texto(
     """True si el personaje aparece por clave directa o por token nominal único (>=4 chars, límite de palabra)."""
     nombre = str(pdata.get("nombre_mostrar") or pid).strip()
     aliases = [str(a).strip() for a in (pdata.get("alias") or []) if str(a).strip()]
-    if any(c.lower() in texto_lower for c in (pid, nombre, *aliases) if c):
-        return True
+    for cand in (pid, nombre, *aliases):
+        c_norm = normalizar_busqueda(cand)
+        if c_norm and re.search(rf'(?<!\w){re.escape(c_norm)}(?!\w)', texto_norm):
+            return True
     return any(re.search(rf'(?<!\w){re.escape(tok)}(?!\w)', texto_norm) for tok in tokens_unicos_por_pid.get(pid, ()))
 
 

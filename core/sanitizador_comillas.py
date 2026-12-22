@@ -91,8 +91,41 @@ def dividir_acotacion_con_propagacion_h(texto: str) -> str:
     return resultado
 
 
+_RE_ACOT_SUJETO_TERCERA = re.compile(
+    r'^(?:[A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?|(?:El|La|Sus|Su)\s+[a-záéíóúñ]+)\s+'
+    r'(?:(?:se|le|les|lo|la)\s+)?'
+    r'(?:baj[oó]|inclin[oó]|rasc[oó]|alz[oó]|levant[oó]|mir[oó]|observ[oó]|volvi[oó]|gir[oó]|abri[oó]|cerr[oó]|'
+    r'dej[oó]|tom[oó]|sac[oó]|dio|puso|asinti[oó]|sonri[oó]|suspir[oó]|frunci[oó]|camin[oó]|avanz[oó]|retrocedi[oó]|'
+    r'inspir[oó]|exhal[oó]|apoy[oó]|sacudi[oó]|hizo|apret[oó]|extendi[oó]|cruz[oó]|llev[oó]|[a-záéíóúñ]+)\b'
+)
+_RE_VERBOS_ACCION_TERCERA = re.compile(
+    r'\b(?:baj[oó]|inclin[oó]|rasc[oó]|alz[oó]|levant[oó]|mir[oó]|observ[oó]|volvi[oó]|gir[oó]|abri[oó]|cerr[oó]|'
+    r'dej[oó]|tom[oó]|sac[oó]|dio|puso|asinti[oó]|sonri[oó]|suspir[oó]|frunci[oó]|camin[oó]|avanz[oó]|retrocedi[oó]|'
+    r'inspir[oó]|exhal[oó]|apoy[oó]|sacudi[oó]|hizo|apret[oó]|extendi[oó]|cruz[oó]|llev[oó])\b',
+    re.IGNORECASE,
+)
+_RE_COLA_MULTIORACION = re.compile(r'[.!?][ \t]+(?:[¡¿A-ZÁÉÍÓÚ]|⟦FX:)')
+
+
+def _es_acotacion_narrativa_tercera(cola: str) -> bool:
+    """True cuando el texto tras `—` inicia como acción narrativa/acotación en 3ra persona (sin comillas de habla)."""
+    c = (cola or "").strip()
+    if not c or c[0] in '¿¡«"\'“—.':
+        return False
+    m = _RE_ACOT_SUJETO_TERCERA.match(c)
+    if not m:
+        return False
+    pref = c[:min(len(c), 70)]
+    return bool(_RE_VERBOS_ACCION_TERCERA.search(pref) or _obtener_regex_verbos_habla_ssot().search(pref))
+
+
+def _es_cola_narrativa_multioracion_o_fx(cola: str) -> bool:
+    """True si la cola narrativa contiene 2+ oraciones o marcadores FX/HTML narrativos."""
+    return bool("⟦FX:" in cola or "<span" in cola or _RE_COLA_MULTIORACION.search(cola))
+
+
 def dividir_turnos_raya_preservando_h(texto: str, incluir_dos_puntos: bool = False) -> str:
-    """Separa turnos `—` tras puntuación terminal propagando `⟦H:id⟧` del fragmento previo si falta."""
+    """Separa turnos `—` tras puntuación terminal propagando `⟦H:id⟧` sin clonar sobre narrativa en 3ra persona."""
     if not texto or "—" not in texto:
         return texto or ""
     patron = _RE_TURNOS_CON_PUNTOS if incluir_dos_puntos else _RE_TURNOS_SIN_PUNTOS
@@ -103,6 +136,11 @@ def dividir_turnos_raya_preservando_h(texto: str, incluir_dos_puntos: bool = Fal
             continue
 
         def _reemp_turno(m: re.Match) -> str:
+            cola_tras_raya = linea[m.start(2) + 1:].lstrip()
+            if _es_acotacion_narrativa_tercera(cola_tras_raya):
+                if _es_cola_narrativa_multioracion_o_fx(cola_tras_raya):
+                    return f"{m.group(1)}\n\n{m.group(2)[1:]}"
+                return m.group(0)
             tags_prev = _RE_TAG_H_CUALQUIERA.findall(linea[:m.start()])
             tag_h = tags_prev[-1] if tags_prev else ""
             pref = f"{tag_h} " if tag_h else ""

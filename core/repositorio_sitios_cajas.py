@@ -104,17 +104,17 @@ def actualizar_o_crear_sitio_atomico(
     sid: str,
     datos_s: Dict[str, Any],
     proteger_existente: bool = False,
-) -> None:
+) -> bool:
     from core.ia_descubrimiento_offline import DescubridorOffline
     test_sitios, fue_purgado = DescubridorOffline.purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}})
     if fue_purgado and sid not in test_sitios.get("sitios", {}):
         logger.info(f"Gatekeeper bloqueó persistencia de sitio no escénico: {sid}")
-        return
+        return False
 
     novel_dir = get_novel_dir_fn(slug, True)
     db_file, lock_file = novel_dir / "db_sitios_y_sistemas.json", novel_dir / "db_sitios_y_sistemas.json.lock"
 
-    def _mutador(datos: Any) -> Tuple[Dict[str, Any], bool, None]:
+    def _mutador(datos: Any) -> Tuple[Dict[str, Any], bool, bool]:
         d = datos if isinstance(datos, dict) else {"sitios": {}, "cajas_especiales": {}}
         nuevo = test_sitios["sitios"].get(sid, datos_s)
         previo = d.setdefault("sitios", {}).get(sid)
@@ -129,9 +129,9 @@ def actualizar_o_crear_sitio_atomico(
         else:
             d["sitios"][sid] = nuevo
         d, _ = DescubridorOffline.purgar_sitios_polucionados(d)
-        return d, True, None
+        return d, True, sid in d.get("sitios", {})
 
-    leer_y_actualizar_json_atomico(db_file, lock_file, _mutador, default_factory=lambda: {"sitios": {}, "cajas_especiales": {}})
+    return bool(leer_y_actualizar_json_atomico(db_file, lock_file, _mutador, default_factory=lambda: {"sitios": {}, "cajas_especiales": {}}))
 
 
 def eliminar_sitio_atomico(

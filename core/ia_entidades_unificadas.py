@@ -137,13 +137,19 @@ def _procesar_delta_sitio(
         acumular_telemetria_visual(stats, vis_tel_n)
         stats["descartadas"] += 1
         return
-    acumular_telemetria_visual(stats, vis_tel_n, sid if tiene_vis_inicial_s else None, es_inicial=True)
     if accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE:
-        db_sitios.setdefault("sitios", {})[sid] = test_s["sitios"][sid]
+        persistido = True
         if repositorio and slug:
-            repositorio.actualizar_o_crear_sitio(slug, sid, test_s["sitios"][sid], proteger_existente=True)
+            persistido = bool(repositorio.actualizar_o_crear_sitio(slug, sid, test_s["sitios"][sid], proteger_existente=True))
+        if not persistido:
+            acumular_telemetria_visual(stats, vis_tel_n)
+            stats["descartadas"] += 1
+            return
+        db_sitios.setdefault("sitios", {})[sid] = test_s["sitios"][sid]
+        acumular_telemetria_visual(stats, vis_tel_n, sid if tiene_vis_inicial_s else None, es_inicial=True)
         stats["auto_registradas"] += 1
     elif stats["propuestas"] < MAX_PROPUESTAS_POR_LOTE:
+        acumular_telemetria_visual(stats, vis_tel_n, sid if tiene_vis_inicial_s else None, es_inicial=True)
         prop = {"id": sid, "tipo": "sitio", "nombre_mostrar": nombre, "alias": claves or [nombre]}
         if _encolar_propuesta(prop, repositorio, slug, {}, db_sitios, rechazados):
             stats["propuestas"] += 1

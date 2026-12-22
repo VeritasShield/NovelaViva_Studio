@@ -175,6 +175,26 @@ def _detectar_sitios(
     return [c for _, c, _ in top], [m for _, _, m in top]
 
 
+def _enmascarar_sitios_en_textos(
+    textos: Tuple[str, str], sitios_map: Dict[str, Any], sitios_ids: List[str],
+) -> Tuple[str, str]:
+    """Enmascara títulos/claves directas de sitios ya detectados (NFKD lower, mayor longitud primero)."""
+    claves: List[str] = []
+    for sid in sitios_ids:
+        sdata = sitios_map.get(sid)
+        if isinstance(sdata, dict):
+            claves.extend(_claves_sitio(sdata))
+    if not claves:
+        return textos
+    unicas = sorted(dict.fromkeys(claves), key=len, reverse=True)
+    esc, pie = textos
+    for cl in unicas:
+        pat = re.compile(rf'(?<!\w){re.escape(cl)}(?!\w)')
+        esc = pat.sub(lambda m: " " * len(m.group(0)), esc)
+        pie = pat.sub(lambda m: " " * len(m.group(0)), pie)
+    return esc, pie
+
+
 def construir_continuidad_slot_detallada(
     escena: str, pie: str = "", db_personajes: Optional[Dict[str, Any]] = None,
     db_sitios: Optional[Dict[str, Any]] = None, cap_stem: Optional[str] = None,
@@ -190,6 +210,10 @@ def construir_continuidad_slot_detallada(
     cues_s, meta_s = _detectar_sitios(
         textos, db_sitios or {}, cap_stem, db_personajes=db_personajes, personajes_activos_ids=activos_p,
     )
+    if meta_s and isinstance(db_personajes, dict):
+        sitios_map = db_sitios.get("sitios", db_sitios) if isinstance(db_sitios, dict) else {}
+        textos_p = _enmascarar_sitios_en_textos(textos, sitios_map if isinstance(sitios_map, dict) else {}, [m["id"] for m in meta_s])
+        cues_p, meta_p = _detectar_personajes(textos_p, db_personajes, cap_stem, incluir_atuendo=incluir_atuendo)
     if not cues_p and not cues_s:
         return construir_prompt_nano_banana(escena, pie), {"personajes": [], "sitios": []}, [], []
     partes = [construir_prompt_nano_banana(escena, "")]

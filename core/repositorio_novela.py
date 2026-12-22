@@ -215,8 +215,8 @@ class RepositorioNovela:
 
     def actualizar_o_crear_sitio(
         self, slug: str, sid: str, datos_s: Dict[str, Any], proteger_existente: bool = False
-    ) -> None:
-        actualizar_o_crear_sitio_atomico(self._get_novel_dir, slug, sid, datos_s, proteger_existente=proteger_existente)
+    ) -> bool:
+        return actualizar_o_crear_sitio_atomico(self._get_novel_dir, slug, sid, datos_s, proteger_existente=proteger_existente)
 
     def eliminar_sitio(self, slug: str, sid: str) -> bool:
         return eliminar_sitio_atomico(self._get_novel_dir, slug, sid)

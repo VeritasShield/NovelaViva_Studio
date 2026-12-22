@@ -213,7 +213,7 @@ def sanitizar_rayas_espurias_y_asteriscos(texto: str) -> str:
         texto = re.sub(pat, rep, texto, flags=re.IGNORECASE)
 
     # 20. Desacoplar pensamiento y acción subordinada en estilo indirecto / monólogo
-    texto = re.sub(r'([,;]\s*)¡(?=pero\b)', r'\1', texto, flags=re.IGNORECASE)
+    texto = re.sub(r'([,;]\s*)¡(?=pero\b[^!\n]*(?:\n|$))', r'\1', texto, flags=re.IGNORECASE)
     texto = _PATRON_SEPARAR_PREFACIO_INDIRECTO_DE_PENSAMIENTO.sub(r'\1\n\n', texto)
     texto = _PATRON_RESCATAR_MONOLOGO_EVALUATIVO_FALSO_DIALOGO.sub(r'<em>\1</em>', texto)
 

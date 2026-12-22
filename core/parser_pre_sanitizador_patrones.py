@@ -52,12 +52,14 @@ _PATRON_VOCAL_RESCUE_COLGADO = re.compile(
 _PATRON_ELIMINAR_ECO_NARRATIVO = re.compile(
     r'(—\s*([a-záéíóúñ]+)\s+([A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?)\.)[ \t]*\n+[ \t]*(?i:\2\s+\3\.)[ \t]*'
 )
-_PATRON_SEPARAR_DOS_PUNTOS_H_DIALOGO = re.compile(r':[ \t]*(?=(?:⟦H:[^⟧]+⟧[ \t]*)?(?:—+|«)[ \t]*[¡¿A-ZÁÉÍÓÚ\.\w])')
+_PATRON_SEPARAR_DOS_PUNTOS_H_DIALOGO = re.compile(
+    r':[ \t]*(?=(?:(?:⟦H:[^⟧]+⟧[ \t]*)?—+[ \t]*[¡¿A-ZÁÉÍÓÚ\.\w]|⟦H:[^⟧]+⟧[ \t]*«|«[^»\n]*[.!?¿¡]|«[ \t]*(?:S[íi]|No|\.\.\.|…)\.?»))'
+)
 _PATRON_DESACOPLAR_PENSAMIENTO_TRAS_SI = re.compile(r'(?:⟦H:[^⟧]+⟧\s*)?—+(S[íi]|No)\.\s+(Solo\s+[^—\n]+|Just\s+[^—\n]+)', re.IGNORECASE)
 _PATRON_CONVERTIR_RESPUESTAS_EFIMERAS_CONSECUTIVAS = re.compile(r'(?<=\n)(?:⟦H:[^⟧]+⟧\s*)?—+(S[íi]|No)\.\s*—+(?:⟦H:[^⟧]+⟧\s*)?—+(\.\.\.|…)')
 _PATRON_SEPARAR_STACKED_H_DIALOGO = re.compile(r'(?<=[.!?—])[ \t]+(?:—(?!—)[ \t]*)?(?=⟦H:[^⟧]+⟧[ \t]*—)')
 _PATRON_SEPARAR_NARRATIVA_TRAS_GUION_CIERRE = re.compile(
-    r'(—[^—\n]+?[.!?])[ \t]*—(?!—)[ \t]*((?:Toda?\s+clase\s+de\s+pensamientos|Todo\s+tipo\s+de\s+pensamientos|Tras\s+eso|[A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?\s+(?:tamborile[oó]|observ[oó]|mir[oó]|asinti[oó]|sonri[oó]|frunci[oó]|hizo|intent[oó]|trat[oó]|dio|tom[oó]|sali[oó]|se\s+[a-záéíóúñ]+))[^—\n]+)'
+    r'(—[^—\n]+?[.!?])[ \t]*—(?!—)[ \t]*(?![^\n]*—)((?:Toda?\s+clase\s+de\s+pensamientos|Todo\s+tipo\s+de\s+pensamientos|Tras\s+eso|[A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?\s+(?:tamborile[oó]|observ[oó]|mir[oó]|asinti[oó]|sonri[oó]|frunci[oó]|hizo|intent[oó]|trat[oó]|dio|tom[oó]|sali[oó]|se\s+[a-záéíóúñ]+))[^—\n]+)'
 )
 _PATRON_CONVERTIR_DIALOGO_COMILLAS_A_GUIONES = re.compile(
     r'(?m)^\s*«([^»\n]+)»,?\s*((?:se\s+|le\s+)?[a-záéíóúñ]+)\s+(?:(⟦H:[^⟧]+⟧)\s*)?([A-ZÁÉÍÓÚ][^\n]+)$'

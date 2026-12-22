@@ -19,6 +19,10 @@ _STOPWORDS_TOKENS_PERSONAJE = frozenset({
     "customer", "para", "como", "sobre", "entre", "desde", "hasta", "pero",
     "todo", "toda", "este", "esta", "otro", "otra", "aqui", "alla", "then",
     "that", "this", "with", "from", "into", "over", "they", "them", "their",
+    "negro", "negra", "blanco", "blanca", "rojo", "roja", "azul", "verde", "gris",
+    "oscuro", "oscura", "dorado", "dorada", "plateado", "plateada", "carmesi",
+    "rosa", "sombra", "sangre", "noche", "black", "white", "dark", "crimson",
+    "shadow", "night", "blood", "rose", "wolf", "iron", "gold", "silver",
 })
 
 _RE_TOKEN_ALFA = re.compile(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{4,}')

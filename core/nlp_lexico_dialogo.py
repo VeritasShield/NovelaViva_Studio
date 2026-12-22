@@ -8,6 +8,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Pattern, Set, Tuple
 
+from core.parser_dialogo_tokens import _STOPWORDS_TOKENS_PERSONAJE, _normalizar_token
+
 logger = logging.getLogger("NovelaViva.NLPLexicoDialogo")
 
 
@@ -175,6 +177,7 @@ def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tupl
     """Construye la lista ordenada de alias filtrando apellidos o tokens simples ambiguos entre personajes."""
     mapeo: List[Tuple[str, str]] = []
     duenos_tok_unico: Dict[str, Set[str]] = {}
+    nombres_primarios_low: Set[str] = set()
 
     def _registrar_token(tok: str, pid: str) -> None:
         t_low = tok.strip().lower()
@@ -186,6 +189,7 @@ def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tupl
             continue
         nombre = str(pdata.get("nombre_mostrar", pid)).strip()
         mapeo.append((nombre, pid))
+        nombres_primarios_low.add(nombre.lower())
         for tok in nombre.split():
             if len(tok) >= 3:
                 _registrar_token(tok, pid)
@@ -208,9 +212,9 @@ def construir_mapeo_alias_personajes(db_personajes: Dict[str, Any]) -> List[Tupl
             alias_adicionales.extend([(fem, pid), (f"la {fem}", pid), (f"el {alias_str}", pid)])
 
         partes_alias = alias_str.split()
-        if len(partes_alias) == 2 and partes_alias[0].lower() not in pref_omitir:
+        if len(partes_alias) == 2 and a_low in nombres_primarios_low and partes_alias[0].lower() not in pref_omitir:
             apellido = partes_alias[1]
-            if len(apellido) >= 4 and len(duenos_tok_unico.get(apellido.lower(), set())) <= 1:
+            if len(apellido) >= 4 and _normalizar_token(apellido) not in _STOPWORDS_TOKENS_PERSONAJE and len(duenos_tok_unico.get(apellido.lower(), set())) <= 1:
                 alias_adicionales.append((apellido, pid))
                 pref3 = apellido[:3]
                 alias_adicionales.extend([(f"Viejo {pref3}", pid), (f"viejo {pref3}", pid), (f"Old {pref3}", pid)])

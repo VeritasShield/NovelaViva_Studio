@@ -105,7 +105,10 @@ def buscar_menciones_personajes(
     # 1. Búsqueda exacta de alias canónicos
     for alias, pid in mapeo_alias:
         patron = rf'\b{re.escape(alias)}\b'
+        es_mono_token = " " not in alias.strip()
         for match in re.finditer(patron, texto, flags=re.IGNORECASE):
+            if es_mono_token and match.group(0) and match.group(0)[0].islower():
+                continue
             ini, fin = match.start(), match.end()
             if not any(o_ini <= ini and fin <= o_fin for o_ini, o_fin in ocupados):
                 es_obj = es_objeto_preposicional(texto, ini, fin, re_somatico_preposicional, preposiciones_objeto)
