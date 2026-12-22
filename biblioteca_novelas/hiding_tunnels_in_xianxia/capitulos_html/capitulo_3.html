@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capítulo 3: Ser cultivador - Hiding Tunnels in Xianxia | NovelaViva Studio</title>
+  <style>
+/* ==========================================================================
+   NOVELA VIVA STUDIO - MASTER CSS v4.0
+   Autonomous Dark-Engine for Immersive Fiction & Print-Ready PDF
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400;1,600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap');
+
+:root {
+  --bg-primary: #070a12;
+  --bg-deep: #070a12;
+  --bg-secondary: #0d1322;
+  --bg-card: rgba(15, 23, 42, 0.75);
+  --text-main: #e2e8f0;
+  --text-bone: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-thought: #c4b5fd;
+  --thought-color: #c4b5fd;
+  --accent-gold: #fef08a;
+  --gold: #fef08a;
+  --accent-amber: #f59e0b;
+  --accent-cyan: #38bdf8;
+  --accent-crimson: #ef4444;
+  --accent-purple: #c084fc;
+  
+  --font-serif: 'Lora', 'Merriweather', Georgia, serif;
+  --font-epic: 'Cinzel', serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --line-height-prose: 1.8;
+  --max-content-width: 900px;
+}
+
+@page {
+  size: A4;
+  margin: 0mm !important;
+  padding: 0 !important;
+}
+
+html {
+  background-color: var(--bg-deep);
+  color: var(--text-bone);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+.thought-badge {
+  font-family: var(--font-epic);
+  font-size: 0.85em;
+  font-weight: 600;
+  margin: 0 0.45em;
+  vertical-align: baseline;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 4px;
+}
+
+body {
+  font-family: 'Lora', serif;
+  background-color: var(--bg-deep);
+  background-image: 
+    radial-gradient(ellipse at 50% 0%, rgba(30, 58, 138, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 100%, rgba(15, 23, 42, 0.3) 0%, transparent 80%);
+  color: var(--text-bone);
+  font-size: 14pt;
+  line-height: 1.8;
+  padding: 3rem 1.5rem;
+  max-width: 900px;
+  margin: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.novela-container {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: 20px 10px;
+}
+
+/* ==========================================================================
+   HEADINGS & STRUCTURAL PACING
+   ========================================================================== */
+
+h1, h2, h3 {
+  font-family: 'Cinzel', serif;
+  color: var(--text-bone);
+  margin: 2.5rem 0 1.5rem 0;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.5rem;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+}
+
+h1.capitulo-titulo {
+  font-family: 'Cinzel', serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  text-align: center;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 2.5rem 0 1.5rem 0;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+  text-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.capitulo-subtitulo {
+  font-family: var(--font-epic);
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 2.5em;
+}
+
+h2 {
+  font-size: 1.8rem;
+  letter-spacing: 1px;
+  color: #cbd5e1;
+}
+
+h3 {
+  font-size: 1.4rem;
+  letter-spacing: 1px;
+  color: #94a3b8;
+}
+
+.vineta-titulo {
+  display: block;
+  font-family: 'Cinzel', serif;
+  color: var(--gold);
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.8em 0;
+  color: rgba(148, 163, 184, 0.4);
+  font-size: 1.4rem;
+  letter-spacing: 0.6em;
+}
+
+/* ==========================================================================
+   PROSE & DIALOGUE FORMATTING
+   ========================================================================== */
+
+p {
+  margin: 0 0 1.2rem 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+p.linea-dialogo {
+  margin: 0 0 1.2rem 0;
+  text-indent: -1.2em;
+  padding-left: 1.2em;
+}
+
+p.linea-dialogo .fx-grito,
+p.linea-dialogo .fx-terror,
+p.linea-dialogo .fx-impacto,
+p.linea-dialogo .fx-susurro,
+p.linea-dialogo .escala-susurro,
+p.linea-dialogo .escala-fuerte,
+p.linea-dialogo .escala-grito,
+p.linea-dialogo .escala-rugido,
+p.linea-dialogo .escala-colosal {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Pensamientos internos */
+em, .pensamiento-interno {
+  font-style: italic;
+  color: var(--thought-color);
+  text-shadow: 0 0 10px rgba(196, 181, 253, 0.18);
+}
+
+/* ==========================================================================
+   CHARACTER BADGES (.c-tag) & DIALOGUE CITATIONS (.acotacion)
+   ========================================================================== */
+
+.acotacion {
+  font-style: italic;
+  margin-left: 0.35em;
+  display: inline;
+}
+
+.c-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1px 8px;
+  border-radius: 5px;
+  font-size: 0.88em;
+  font-weight: 700;
+  font-family: var(--font-epic);
+  letter-spacing: 0.04em;
+  vertical-align: baseline;
+  line-height: 1.4;
+  margin: 0 0.45em;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.c-tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.c-tag .c-emoji {
+  font-style: normal;
+  display: inline-block;
+  font-size: 1.05em;
+}
+
+.c-tag .c-nombre {
+  font-style: normal;
+}
+
+/* ==========================================================================
+   LAYER A: FREE PROPORTIONAL SCALES (clamp)
+   ========================================================================== */
+
+.escala-susurro {
+  font-size: clamp(0.75rem, 1.5vw, 0.85rem) !important;
+  opacity: 0.82;
+  letter-spacing: 0.02em;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-fuerte {
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem) !important;
+  font-weight: 700;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-grito {
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 1rem 0;
+  display: block;
+}
+
+/* Escala Solemne: Citas filosóficas y proclamaciones extensas (>= 23 palabras) */
+.escala-solemne {
+  font-size: 1.18rem !important;
+  line-height: 1.55 !important;
+  max-width: 760px !important;
+  margin: 1.8rem auto !important;
+  padding: 16px 24px !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.25) !important;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.25) !important;
+  display: block !important;
+}
+
+/* Blindaje anti-regresión: dentro de líneas de diálogo se mantiene inline */
+p.linea-dialogo .escala-grito,
+span.escala-grito {
+  display: inline !important;
+  margin: 0 !important;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-rugido {
+  font-size: clamp(2.4rem, 5vw, 3.6rem) !important;
+  font-weight: 800;
+  font-family: var(--font-epic);
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.escala-colosal {
+  font-size: clamp(3rem, 7.5vw, 5.2rem) !important;
+  font-weight: 900;
+  font-family: var(--font-epic);
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   LAYER B: VOICE PHYSICS & MOVEMENT (@keyframes)
+   ========================================================================== */
+
+.fx-grito {
+  display: inline;
+  position: relative;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: sacudida-inline 0.08s infinite alternate;
+}
+
+@keyframes sacudida-inline {
+  0% {
+    top: -1.5px;
+    left: -1.5px;
+    text-shadow: -2px 0 8px rgba(239, 68, 68, 0.75), 2px 1px 12px rgba(220, 38, 38, 0.5);
+  }
+  50% {
+    top: 1.5px;
+    left: 2px;
+    text-shadow: 2px -1px 12px rgba(239, 68, 68, 0.9), -2px 2px 15px rgba(254, 202, 202, 0.4);
+  }
+  100% {
+    top: -1px;
+    left: 1px;
+    text-shadow: 0 2px 10px rgba(220, 38, 38, 0.8);
+  }
+}
+
+.fx-terror {
+  display: inline;
+  position: relative;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: tremor-terror 0.15s infinite alternate ease-in-out;
+  color: #cbd5e1;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.4), 0 0 16px rgba(168, 85, 247, 0.3);
+}
+
+@keyframes tremor-terror {
+  0% { top: -1px; left: 0.5px; opacity: 0.95; }
+  50% { top: 1px; left: -0.5px; opacity: 0.8; }
+  100% { top: -0.5px; left: -1px; opacity: 1; }
+}
+
+.fx-impacto {
+  display: inline-block;
+  animation: onda-expansiva 0.6s ease-out forwards;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@keyframes onda-expansiva {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+    filter: drop-shadow(0 0 0 rgba(253, 224, 71, 0.8));
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+    filter: drop-shadow(0 0 30px rgba(253, 224, 71, 0.9));
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    filter: drop-shadow(0 0 15px rgba(253, 224, 71, 0.6));
+  }
+}
+
+.fx-revelacion {
+  display: inline-block;
+  background: linear-gradient(135deg, #fef08a 0%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 25px rgba(253, 224, 71, 0.6);
+  letter-spacing: 1px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fx-locura {
+  display: inline-block;
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #e11d48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 20px rgba(168, 85, 247, 0.6);
+  letter-spacing: 1px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fx-susurro {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: breath-whisper 3s infinite ease-in-out;
+  font-style: italic;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+}
+
+@keyframes breath-whisper {
+  0%, 100% {
+    opacity: 0.68;
+    filter: blur(0px);
+    text-shadow: 0 0 2px rgba(148, 163, 184, 0.15);
+  }
+  50% {
+    opacity: 0.96;
+    filter: blur(0.45px);
+    text-shadow: 0 0 8px rgba(148, 163, 184, 0.45);
+  }
+}
+
+/* ==========================================================================
+   LAYER C: VISCERAL MATTER & ELEMENTS
+   ========================================================================== */
+
+/* Sangre Letal: Textura líquida, escurrimiento uniforme multilínea y gotas por text-shadow */
+.fx-sangre {
+  position: relative;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ff1744 0%, #dc2626 40%, #881337 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #e11d48;
+  font-weight: 900;
+  text-shadow:
+    0 1px 2px rgba(255, 23, 68, 0.75),
+    0 3px 6px rgba(185, 28, 28, 0.7),
+    0 6px 10px rgba(136, 19, 55, 0.6),
+    0 10px 16px rgba(76, 5, 25, 0.45);
+  filter: url(#viscosidad-sangre) drop-shadow(0 2px 3px rgba(136, 19, 55, 0.5));
+  padding: 0 0.1em;
+  animation: pulso-sangre 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes pulso-sangre {
+  0% {
+    filter: url(#viscosidad-sangre) drop-shadow(0 2px 3px rgba(136, 19, 55, 0.5));
+  }
+  100% {
+    filter: url(#viscosidad-sangre) drop-shadow(0 4px 8px rgba(225, 29, 72, 0.85));
+  }
+}
+
+/* Corte del vacío: Tajo diagonal que divide el texto */
+.fx-corte {
+  position: relative;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: #f8fafc;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+}
+
+.fx-corte::after {
+  content: '';
+  position: absolute;
+  left: -8%;
+  top: 50%;
+  width: 116%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 0%, #ffffff 30%, #38bdf8 70%, transparent 100%);
+  transform: rotate(-7deg);
+  box-shadow: 0 0 12px #38bdf8, 0 0 24px #ffffff;
+  animation: tajo-destello 1.8s infinite ease-in-out;
+}
+
+@keyframes tajo-destello {
+  0%, 100% { opacity: 0.3; transform: rotate(-7deg) scaleX(0.7); }
+  50% { opacity: 1; transform: rotate(-7deg) scaleX(1.1); }
+}
+
+/* Fuego Infernal: Ascenso de brasas y gradiente ardiente */
+.fx-fuego {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 35%, #f97316 70%, #dc2626 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(249, 115, 22, 0.7);
+  animation: flicker-fuego 0.8s infinite alternate ease-in-out;
+}
+
+@keyframes flicker-fuego {
+  0% { filter: drop-shadow(0 0 4px #f97316); }
+  100% { filter: drop-shadow(0 0 12px #ef4444); }
+}
+
+/* Hielo Absoluto: Cristalización y brillo glaciar */
+.fx-hielo {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 40%, #7dd3fc 80%, #0284c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.8);
+  letter-spacing: 0.05em;
+  animation: brillo-glaciar 2s infinite alternate ease-in-out;
+}
+
+@keyframes brillo-glaciar {
+  0% {
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+  }
+  100% {
+    text-shadow: 0 0 20px rgba(125, 211, 252, 1), 0 0 30px rgba(2, 132, 199, 0.8);
+  }
+}
+
+/* Veneno Corrosivo: Ácido goteante */
+.fx-veneno {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #dcfce7 0%, #4ade80 45%, #15803d 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(34, 197, 94, 0.7);
+  animation: efervescencia-veneno 1.5s infinite alternate ease-in-out;
+}
+
+/* ==========================================================================
+   DYNAMIC FX ATOMIC STYLES (Zero-Reflow)
+   ========================================================================== */
+.fx-dinamico {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  vertical-align: baseline;
+}
+.fx-aura-oscura {
+  color: #c084fc;
+  text-shadow: 0 0 8px rgba(168, 85, 247, 0.55);
+}
+.fx-susurro-mental {
+  color: #93c5fd;
+  font-style: italic;
+  text-shadow: 0 0 6px rgba(147, 197, 253, 0.45);
+}
+.fx-eco-metalico {
+  color: #e2e8f0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 5px rgba(226, 232, 240, 0.5);
+}
+.fx-resplandor-divino {
+  color: #fef08a;
+  text-shadow: 0 0 10px rgba(254, 240, 138, 0.65);
+}
+.fx-glamour-fae {
+  color: #f472b6;
+  text-shadow: 0 0 8px rgba(244, 114, 182, 0.55);
+}
+.fx-pesadilla-vacio {
+  color: #a855f7;
+  filter: drop-shadow(0 0 4px rgba(126, 34, 206, 0.6));
+}
+.fx-calor-magma {
+  color: #fb923c;
+  text-shadow: 0 0 8px rgba(249, 115, 22, 0.55);
+}
+.fx-escarcha-artica {
+  color: #67e8f9;
+  text-shadow: 0 0 8px rgba(6, 182, 212, 0.55);
+}
+.fx-chispa-electrica {
+  color: #fde047;
+  text-shadow: 0 0 7px rgba(250, 204, 21, 0.65);
+}
+.fx-intencion-asesina {
+  color: #f87171;
+  text-shadow: 0 0 10px rgba(220, 38, 38, 0.85);
+  letter-spacing: 0.03em;
+}
+.fx-inscripcion-liquida {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+  font-style: italic;
+}
+.fx-sello-contrato {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.7);
+}
+.fx-impacto-metalico {
+  color: #cbd5e1;
+  text-shadow: 0 0 6px rgba(203, 213, 225, 0.7), 0 1px 2px rgba(15, 23, 42, 0.9);
+  letter-spacing: 0.02em;
+}
+.fx-delirio-protagonista {
+  color: #fde68a;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.35);
+  font-style: italic;
+}
+
+@keyframes efervescencia-veneno {
+  0% {
+    text-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    text-shadow: 0 0 22px rgba(74, 222, 128, 0.95);
+    filter: hue-rotate(15deg);
+  }
+}
+
+/* Luz Divina: Resplandor celestial */
+.fx-luz {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 60%, #eab308 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(254, 240, 138, 0.9);
+  animation: resplandor-divino 1.6s infinite alternate ease-in-out;
+}
+
+@keyframes resplandor-divino {
+  0% {
+    text-shadow: 0 0 14px rgba(254, 240, 138, 0.75);
+    filter: brightness(1);
+  }
+  100% {
+    text-shadow: 0 0 26px rgba(254, 240, 138, 1), 0 0 40px rgba(234, 179, 8, 0.85);
+    filter: brightness(1.25);
+  }
+}
+
+/* Oscuridad Abismal: Aberración cromática y sombras del vacío */
+.fx-oscuridad {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: #c084fc;
+  font-weight: 800;
+  text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  letter-spacing: 0.06em;
+  animation: aberracion-abismal 2.2s infinite alternate ease-in-out;
+}
+
+@keyframes aberracion-abismal {
+  0% {
+    text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  }
+  100% {
+    text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1);
+  }
+}
+
+/* ==========================================================================
+   THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX
+   ========================================================================== */
+
+.system-box, .special-box {
+  margin: 2.2em 0;
+  padding: 22px 26px;
+  background: rgba(10, 17, 34, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 8px;
+  box-shadow: 
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    inset 0 0 15px rgba(56, 189, 248, 0.12);
+  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+}
+
+.system-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+}
+
+.system-box .box-header, .special-box .box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.25);
+  padding-bottom: 8px;
+}
+
+.system-box .box-content, .special-box .box-content {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+
+.system-box ul, .system-box ol, .special-box ul, .special-box ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.system-box li, .special-box li {
+  margin-bottom: 6px;
+}
+
+/* Variante victoriana / arcana para novelas como Lord of the Mysteries */
+.victoriano-box {
+  background: rgba(23, 17, 13, 0.92);
+  border: 1px solid rgba(217, 119, 6, 0.5);
+  box-shadow: 
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 20px rgba(180, 83, 9, 0.15);
+}
+
+.victoriano-box::before {
+  background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+}
+
+.victoriano-box .box-header {
+  font-family: var(--font-epic);
+  color: var(--accent-gold);
+  border-bottom-color: rgba(217, 119, 6, 0.3);
+}
+
+.victoriano-box .box-content {
+  font-family: var(--font-serif);
+  color: #fef3c7;
+}
+
+/* ==========================================================================
+   EDITOR NOTES (.editor-note)
+   ========================================================================== */
+
+.editor-note {
+  margin: 0.8em auto 1em auto;
+  padding: 4px 14px;
+  width: fit-content;
+  max-width: 90%;
+  background: rgba(30, 27, 75, 0.65);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  font-size: 0.80rem;
+  line-height: 1.35;
+  color: #fde68a;
+  font-style: italic;
+  display: block;
+}
+
+.editor-note-tag {
+  font-family: var(--font-epic);
+  font-weight: 700;
+  color: #fbbf24;
+  margin-right: 8px;
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   4 UNIVERSAL VISUAL EFFECTS (ZERO REFLOW)
+   ========================================================================== */
+
+/* 1. Portada de Libro / Registro de Autor al cierre de escena */
+.fx-portada-libro {
+  max-width: 420px;
+  margin: 1.8rem auto;
+  padding: 18px 24px;
+  border: 1px double rgba(251, 191, 36, 0.45);
+  background: radial-gradient(circle, rgba(30, 27, 75, 0.4), rgba(7, 10, 18, 0.95));
+  text-align: center;
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+.fx-portada-libro .portada-ornamento {
+  color: rgba(251, 191, 36, 0.5);
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  margin: 4px 0;
+}
+.fx-portada-libro .portada-titulo {
+  font-family: var(--font-epic, serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fef3c7;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+  margin: 6px 0;
+}
+.fx-portada-libro .portada-autor {
+  font-family: var(--font-primary, sans-serif);
+  font-size: 0.9rem;
+  color: #94a3b8;
+  font-style: italic;
+  margin: 4px 0;
+}
+
+/* 2. Rango o Jerarquía Mística (Zero Reflow) */
+.fx-rango-poder {
+  font-size: 0.95em;
+  font-family: var(--font-epic, serif);
+  font-weight: 700;
+  color: #f59e0b;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.5);
+  line-height: inherit;
+  display: inline;
+}
+
+/* 3. Palabra de Poder / Decreto Fulminante (Zero Reflow) */
+.fx-palabra-poder {
+  font-family: var(--font-epic, serif);
+  font-weight: 800;
+  color: #ef4444;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.6), 0 0 4px #7f1d1d;
+  letter-spacing: 1px;
+  line-height: inherit;
+  display: inline;
+}
+
+/* 4. Reacción Muda / Burbuja Silenciosa (Zero Reflow) */
+.fx-reaccion-muda {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-weight: bold;
+  font-family: monospace;
+  font-size: 0.9em;
+  line-height: normal;
+  vertical-align: middle;
+}
+
+/* Título de Obra / Libro / Reliquia Literaria */
+.fx-titulo-obra {
+  font-family: var(--font-epic);
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.03em;
+  font-style: italic;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.25);
+}
+
+/* Letanía / Dogma Litúrgico / Tríada de Facciones (Zero Reflow Block Card) */
+.fx-letania-dogma {
+  max-width: 640px;
+  margin: 2.2rem auto;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.85));
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-left: 4px solid var(--accent-purple);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+.fx-letania-dogma .dogma-verso {
+  font-family: var(--font-epic);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-bone);
+  margin: 8px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.fx-letania-dogma .dogma-simbolo {
+  color: var(--accent-purple);
+  font-size: 1.1rem;
+}
+
+/* Aura Tabú / Conceptos Siniestros (Zero Reflow Inline) */
+.fx-aura-tabu {
+  color: #f43f5e;
+  text-shadow: 0 0 8px rgba(159, 18, 57, 0.55);
+  font-weight: 600;
+  line-height: inherit;
+  display: inline;
+}
+
+/* Reliquia / Ítem Clave de Entrega (Zero Reflow Inline) */
+.fx-reliquia-item {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  font-weight: 600;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.4);
+  line-height: inherit;
+  display: inline;
+}
+
+/* Lore Dossier Card & Scene Separators */
+.lore-dossier-card {
+  margin: 2.2em auto;
+  padding: 16px 20px;
+  max-width: 680px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-left: 4px solid var(--accent-crimson);
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.lore-dossier-card .dossier-badge {
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ef4444;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-title {
+  font-family: var(--font-epic);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-meta {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.lore-dossier-card .rango-destructivo {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.5em 0;
+  color: rgba(148, 163, 184, 0.45);
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+}
+
+/* ==========================================================================
+   SCENE VIGNETTE CARDS (figure.vineta-escena) - COMPACT HORIZONTAL LAYOUT
+   ========================================================================== */
+
+figure.vineta-escena {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "emblem titulo"
+    "emblem caption";
+  column-gap: 18px;
+  row-gap: 4px;
+  align-items: center;
+  text-align: left;
+  margin: 2em auto;
+  max-width: 680px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  position: relative;
+  page-break-inside: avoid;
+}
+
+figure.vineta-escena .vineta-titulo {
+  grid-area: titulo;
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  padding-bottom: 4px;
+}
+
+figure.vineta-escena svg,
+figure.vineta-escena svg.svg-emblem {
+  grid-area: emblem;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  margin: 0;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+  transition: transform 0.3s ease;
+  align-self: center;
+  animation: emblema-vivo 3s infinite alternate ease-in-out;
+}
+
+@keyframes emblema-vivo {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.25));
+  }
+  100% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.65));
+  }
+}
+
+figure.vineta-escena:hover svg,
+figure.vineta-escena:hover svg.svg-emblem {
+  transform: scale(1.08);
+}
+
+figure.vineta-escena figcaption {
+  grid-area: caption;
+  font-family: var(--font-epic);
+  font-size: 0.90rem;
+  line-height: 1.45;
+  color: var(--accent-gold);
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-shadow: 0 0 8px rgba(254, 240, 138, 0.25);
+}
+
+figure.vineta-escena.v-sangre {
+  background: linear-gradient(135deg, rgba(69, 10, 10, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%) !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(185, 28, 28, 0.35), 0 0 15px rgba(220, 38, 38, 0.15) !important;
+}
+
+figure.vineta-escena.v-sangre .vineta-titulo {
+  color: #f87171 !important;
+  border-bottom-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+figure.vineta-escena.v-sangre figcaption {
+  color: #fca5a5 !important;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.3) !important;
+}
+
+@media (max-width: 580px) {
+  figure.vineta-escena {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "emblem"
+      "titulo"
+      "caption";
+    text-align: center;
+    padding: 14px 14px;
+    row-gap: 8px;
+  }
+  figure.vineta-escena svg,
+  figure.vineta-escena svg.svg-emblem {
+    margin: 0 auto;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ==========================================================================
+   CHAPTER NAVIGATION BAR (.nav-capitulo-bar)
+   ========================================================================== */
+.nav-capitulo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 1.5em 0 2.5em 0;
+  padding: 12px 18px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  font-family: var(--font-epic);
+  font-size: 0.85rem;
+  backdrop-filter: blur(6px);
+}
+
+.nav-capitulo-bar.nav-bottom {
+  margin: 3.5em 0 1em 0;
+}
+
+.nav-capitulo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: var(--text-main);
+  text-decoration: none;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: all 0.2s ease;
+}
+
+.nav-capitulo-btn:hover:not(.disabled) {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.nav-capitulo-btn.disabled {
+  opacity: 0.35;
+  pointer-events: none;
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+.nav-capitulo-actual {
+  color: var(--accent-gold);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ==========================================================================
+   EPHEMERAL WATER/SURFACE INSCRIPTIONS & THREAT EPITHETS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-escritura-efimera {
+  margin: 0.9rem auto;
+  padding: 10px 18px;
+  max-width: 85%;
+  text-align: center;
+  font-family: var(--font-epic);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+  background: linear-gradient(90deg, rgba(12, 74, 110, 0) 0%, rgba(14, 116, 144, 0.25) 50%, rgba(12, 74, 110, 0) 100%);
+  border-top: 1px solid rgba(56, 189, 248, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+.fx-escritura-efimera .efimera-gota {
+  font-style: normal;
+  margin-right: 0.35em;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+}
+
+.fx-apodo-amenaza {
+  display: inline;
+  line-height: inherit;
+  font-family: var(--font-epic);
+  font-weight: 700;
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.28);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+  padding: 0 4px;
+  border-radius: 3px;
+  text-shadow: 0 0 8px rgba(220, 38, 38, 0.45);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ==========================================================================
+   AGONY, AMBIENT CHORUS & CURSED WEAPONS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-agonia {
+  display: inline;
+  line-height: inherit;
+  color: #fda4af;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px rgba(225, 29, 72, 0.45);
+  animation: pulso-agonia 2.6s ease-in-out infinite;
+}
+
+@keyframes pulso-agonia {
+  0%, 100% { opacity: 0.92; text-shadow: 0 0 6px rgba(225, 29, 72, 0.35); }
+  50% { opacity: 0.55; text-shadow: 0 0 12px rgba(159, 18, 57, 0.65); }
+}
+
+.fx-coro-voces {
+  margin: 1.4rem auto;
+  padding: 0.85rem 1.25rem;
+  border-left: 2px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(90deg, rgba(30, 41, 59, 0.38) 0%, rgba(15, 23, 42, 0.12) 100%);
+  border-radius: 0 8px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fx-coro-voces .coro-etiqueta {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  opacity: 0.85;
+  margin-bottom: 0.15rem;
+}
+
+.fx-coro-voces .coro-voz {
+  font-style: italic;
+  color: #cbd5e1;
+  text-shadow: 0 0 6px rgba(148, 163, 184, 0.25);
+  line-height: 1.5;
+}
+
+.fx-coro-voces .coro-voz:nth-child(even) {
+  padding-left: 0.75rem;
+  opacity: 0.92;
+}
+
+.fx-coro-voces .coro-voz:nth-child(odd) {
+  padding-left: 0.25rem;
+  opacity: 0.85;
+}
+
+.fx-arma-maldita {
+  display: inline;
+  line-height: inherit;
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  color: #f43f5e;
+  text-shadow: 0 0 8px rgba(225, 29, 72, 0.45), 0 0 14px rgba(136, 19, 55, 0.35);
+  border-bottom: 1px dashed rgba(244, 63, 94, 0.55);
+  padding: 0 0.12em;
+}
+
+/* ==========================================================================
+   BESTIAL EXECUTION & AMBIENT ACOUSTICS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-ejecucion-bestial {
+  position: relative;
+  border-left: 3px solid rgba(220, 38, 38, 0.7);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.08) 0%, transparent 100%);
+  text-shadow: 0 0 1px rgba(220, 38, 38, 0.4);
+}
+
+.fx-sonido-ambiente {
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.25em;
+  color: var(--color-oro, #c5a059);
+  opacity: 0.85;
+  margin: 1.8rem 0;
+  text-transform: uppercase;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+
+.fx-sonido-ambiente .ambiente-onda {
+  opacity: 0.5;
+  margin: 0 0.5rem;
+  letter-spacing: normal;
+}
+
+/* ==========================================================================
+   PRINT & PDF EXPORT RULES (@media print)
+   ========================================================================== */
+
+@media print {
+  .nav-capitulo-bar {
+    display: none !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 0mm !important;
+    padding: 0 !important;
+  }
+
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100% !important;
+    background-color: var(--bg-deep) !important;
+    background-image: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: var(--text-main) !important;
+    font-size: 14pt !important;
+    line-height: 1.6 !important;
+  }
+
+  .novela-container {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 25mm 20mm !important;
+    box-sizing: border-box !important;
+    background-color: transparent !important;
+  }
+
+  /* El texto normal de párrafos DEBE fluir libremente a través de páginas */
+  p {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Prohibir quiebre interno estricto en tarjetas y cajas */
+  figure.vineta-escena,
+  .editor-note,
+  .special-box,
+  .system-box,
+  .lore-dossier-card,
+  .escala-solemne,
+  .fx-impacto,
+  .fx-portada-libro,
+  .fx-letania-dogma,
+  .fx-escritura-efimera,
+  .fx-coro-voces,
+  .fx-sonido-ambiente {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+  }
+
+  /* Evitar encabezados huérfanos al pie de página */
+  h1, h2, h3 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Desactivar todas las animaciones y transiciones para garantizar exportación PDF estática */
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Clases de Estilo Específicas por Personaje */
+.c-lee_hyun, .c-lee {
+  color: #34d399 !important;
+  background: rgba(16, 185, 129, 0.45) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-lee_hyun, .linea-dialogo .dialogo-habla.c-texto-lee {
+  color: #34d399;
+}
+.c-zhang_san, .c-zhang {
+  color: #f87171 !important;
+  background: rgba(153, 27, 27, 0.45) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-zhang_san, .linea-dialogo .dialogo-habla.c-texto-zhang {
+  color: #f87171;
+}
+.c-li_mo, .c-li {
+  color: #FDBA74 !important;
+  background: rgba(217, 119, 6, 0.45) !important;
+  border-color: rgba(251, 146, 60, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-li_mo, .linea-dialogo .dialogo-habla.c-texto-li {
+  color: #FDBA74;
+}
+.c-wang_jin, .c-wang {
+  color: #f472b6 !important;
+  background: rgba(109, 40, 217, 0.45) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-wang_jin, .linea-dialogo .dialogo-habla.c-texto-wang {
+  color: #f472b6;
+}
+.c-wang_shao {
+  color: #38bdf8 !important;
+  background: rgba(101, 163, 13, 0.45) !important;
+  border-color: rgba(163, 230, 53, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-wang_shao {
+  color: #38bdf8;
+}
+.c-edge_art, .c-edge {
+  color: #c084fc !important;
+  background: rgba(88, 28, 135, 0.45) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-edge_art, .linea-dialogo .dialogo-habla.c-texto-edge {
+  color: #c084fc;
+}
+.c-primordial {
+  color: #fde68a !important;
+  background: rgba(180, 83, 9, 0.45) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-primordial {
+  color: #fde68a;
+}
+.c-lu_baishan, .c-lu {
+  color: #fed7aa !important;
+  background: rgba(120, 53, 15, 0.45) !important;
+  border-color: rgba(217, 119, 6, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-lu_baishan, .linea-dialogo .dialogo-habla.c-texto-lu {
+  color: #fed7aa;
+}
+.c-chen_jiuming, .c-chen {
+  color: #a3e635 !important;
+  background: rgba(54, 83, 20, 0.45) !important;
+  border-color: rgba(101, 163, 13, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-chen_jiuming, .linea-dialogo .dialogo-habla.c-texto-chen {
+  color: #a3e635;
+}
+.c-zhao_fan, .c-zhao {
+  color: #facc15 !important;
+  background: rgba(113, 63, 18, 0.45) !important;
+  border-color: rgba(202, 138, 4, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-zhao_fan, .linea-dialogo .dialogo-habla.c-texto-zhao {
+  color: #facc15;
+}
+.c-shovel_sword, .c-shovel {
+  color: #cbd5e1 !important;
+  background: rgba(30, 41, 59, 0.55) !important;
+  border-color: rgba(148, 163, 184, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-shovel_sword, .linea-dialogo .dialogo-habla.c-texto-shovel {
+  color: #cbd5e1;
+}
+.c-pala {
+  color: #fb923c !important;
+  background: rgba(154, 52, 18, 0.45) !important;
+  border-color: rgba(234, 88, 12, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-pala {
+  color: #fb923c;
+}
+.c-ley {
+  color: #a5f3fc !important;
+  background: rgba(22, 78, 99, 0.45) !important;
+  border-color: rgba(6, 182, 212, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-ley {
+  color: #a5f3fc;
+}
+.c-zhang_ping {
+  color: #e879f9 !important;
+  background: rgba(112, 26, 117, 0.45) !important;
+  border-color: rgba(192, 38, 211, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-zhang_ping {
+  color: #e879f9;
+}
+.c-zhang_youshan {
+  color: #93c5fd !important;
+  background: rgba(30, 58, 138, 0.45) !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-zhang_youshan {
+  color: #93c5fd;
+}
+.c-príncipe_heredero, .c-príncipe {
+  color: #6ee7b7 !important;
+  background: rgba(6, 78, 59, 0.45) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-príncipe_heredero, .linea-dialogo .dialogo-habla.c-texto-príncipe {
+  color: #6ee7b7;
+}
+.c-zheng_yuanbo, .c-zheng {
+  color: #5eead4 !important;
+  background: rgba(19, 78, 74, 0.45) !important;
+  border-color: rgba(45, 212, 191, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-zheng_yuanbo, .linea-dialogo .dialogo-habla.c-texto-zheng {
+  color: #5eead4;
+}
+.c-guo_tianxiong, .c-guo {
+  color: hsl(177, 85%, 75%) !important;
+  background: hsla(177, 70%, 15%, 0.45) !important;
+  border-color: hsla(177, 80%, 45%, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-guo_tianxiong, .linea-dialogo .dialogo-habla.c-texto-guo {
+  color: hsl(177, 85%, 75%);
+}
+.c-el_cultivador, .c-el {
+  color: hsl(315, 85%, 75%) !important;
+  background: rgba(30, 58, 138, 0.45) !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-el_cultivador, .linea-dialogo .dialogo-habla.c-texto-el {
+  color: hsl(315, 85%, 75%);
+}
+
+
+  </style>
+</head>
+<body>
+  <!-- FILTRO SVG OCULTO OBLIGATORIO PARA VISCOSIDAD DE FLUIDOS -->
+  <svg style="width:0; height:0; position:absolute;" aria-hidden="true">
+    <filter id="viscosidad-sangre">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 25 -10" result="goo" />
+      <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+    </filter>
+  </svg>
+
+  <main class="novela-container">
+<nav class="nav-capitulo-bar" aria-label="Navegación de capítulo">
+  <a href="capitulo_1.html" data-nav-capitulo="capitulo_1" class="nav-capitulo-btn">← Capitulo 1</a>
+  <span class="nav-capitulo-actual">Hiding Tunnels in Xianxia · Capitulo 3</span>
+  <a href="capitulo_4.html" data-nav-capitulo="capitulo_4" class="nav-capitulo-btn">Capitulo 4 →</a>
+</nav>
+<h1>Capítulo 3: Ser cultivador</h1>
+<p>Al salir de detrás de la cortina, Lee Hyun se encontró frente a un amplio claro.</p>
+<p>Los aspirantes que habían superado la prueba de la raíz espiritual se habían reunido en pequeños grupos.</p>
+<p>Cientos de aspirantes se habían congregado originalmente debajo de la Mountain Gate, pero según el cálculo aproximado de Lee Hyun, menos de cincuenta habían llegado hasta este punto.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang"><span class="escala-fuerte fx-grito">¡Silencio, todos!</span></span><span class="acotacion">—ordenó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Una voz provino del frente del claro.</p>
+<p>Un hombre de mediana edad con una túnica gris se erguía sobre una plataforma elevada. Ondas azules y patrones de hierbas medicinales estaban bordados juntos en su pecho.</p>
+<p>Los ruidosos aspirantes guardaron silencio.</p>
+<p>El hombre de mediana edad barrió lentamente su mirada sobre los recién llegados.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Soy Wang Jin, un mayordomo de la Puerta Exteri or. Aquellos cuyos nombres pronuncie, den un paso al frente</span><span class="acotacion">—dijo <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Pronto, los cuatro aspirantes con las mejores raíces espirituales fueron llamados. Había un muchacho vestido de seda, dos muchachas de aspecto joven y un niño descalzo y escuálido.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Ustedes cuatro son candidatos a discípulos internos. Síganlo</span><span class="acotacion">—instruyó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Mientras los cuatro niños se regocijaban, bajos suspiros de decepción se extendieron entre los que permanecían en el claro.</p>
+<p>Lee Hyun, por su parte, exhaló un suspiro de alivio.</p>
+<p><span class="thought-badge c-lee">[ 💭 Lee Hyun ]</span> <em>Dado que la secta invertía tantos recursos en sus discípulos internos, naturalmente escudriñaría su progreso de cultivación con la misma rigurosidad. También existía una buena probabilidad de que sus cuerpos fueran examinados en detalle durante el proceso. Para Lee Hyun, quien necesitaba ocultar su cuerpo sin edad, difícilmente podría haber una posición peor.</em></p>
+<p>Después de que los candidatos a discípulos internos siguieron a uno de los discípulos del Valle Qinghe, Wang Jin habló de nuevo.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Lo dejaré claro primero, en caso de que alguno de ustedes tenga una impresión equivocada. Todavía no son discípulos oficiales del Valle Qinghe</span><span class="acotacion">—declaró <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Un muchacho levantó cautelosamente la mano.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla">¿Acaso no pasamos la prueba de la raíz espiritual?</span><span class="acotacion">—preguntó el muchacho.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Tener una raíz espiritual no es lo mismo que ser capaz de convertirse en cultivador</span><span class="acotacion">—respondió <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span> con indiferencia.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">A partir de este momento, su estatus es el de candidato a discípulo exterior. Dentro de los próximos cien días, deberán lograr la Extracción de Qi al Cuerpo y alcanzar la Etapa 1 de Refinamiento de Qi. Durante ese tiempo, también deberán aprender las reglas de la secta y cómo llevar a cabo el trabajo que se les asigne</span><span class="acotacion">—explicó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla">¿Qué sucede si no logramos tener éxito en cien días?</span><span class="acotacion">—preguntó alguien.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Serán enviados al Recinto de Trabajo Menial y se les dará otra oportunidad, o tendrán que marcharse por la Mountain Gate</span><span class="acotacion">—respondió <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>La atmósfera en el claro se volvió pesada.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Incluso después de alcanzar la Etapa 1 de Refinamiento de Qi, no se convertirán inmediatamente en discípulos exteriores</span><span class="acotacion">—continuó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang"><span class="escala-fuerte">También juzgaremos su conducta y desempeño durante esos cien días. Cualquiera que acose a sus compañeros discípulos solo porque su cultivación es un poco más rápida, o que se apropie de la propiedad de la secta, no será aceptado</span></span><span class="acotacion">—advirtió <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Wang Jin señaló una pila de fichas de madera a su lado.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Acerqúense y reciban sus fichas de identidad</span><span class="acotacion">—instruyó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Los aspirantes se adelantaron uno por uno.</p>
+<p>Cuando llegó el turno de Lee Hyun, Wang Jin miró el registro.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">Lee Hyun. Raíz espiritual triple de Madera, Fuego y Tierra. Edad ósea, diecinueve</span><span class="acotacion">—leyó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<div class="fx-impacto escala-grito" style="margin: 1.8rem auto; text-align: center;">
+    <span class="fx-sangre">«Sí.»</span>
+</div>
+<p>Wang Jin le entregó una ficha de madera del tamaño de su palma.</p>
+<p>Las palabras Valle Qinghe estaban grabadas en el frente, mientras que el nombre de Lee Hyun estaba tallado en la parte posterior.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang"><span class="escala-fuerte">No la pierdas. La necesitarás para entrar y salir, para las comidas y para recoger suministros</span></span><span class="acotacion">—advirtió <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Entendido</span><span class="acotacion">—dijo <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p>Lee Hyun examinó la ficha de identidad cuidadosamente.</p>
+<p>Aún no había desarrollado el sentido del qi, pero después de pasar décadas como leñador y manejar todo tipo de madera imaginable, podía decir que esta ficha de identidad no era una pieza de madera ordinaria, reflexionó Lee Hyun. <em>Su veta era claramente visible, sin embargo, era tan pesada como una piedra, e incluso al presionar una uña en su superficie, no dejaba marca,</em> continuó pensando Lee Hyun. <em>Incluso una ficha de identidad entregada a los candidatos a discípulos exteriores era diferente a cualquier cosa hecha por mortales. Como era de esperar de una secta de cultivadores...,</em> se maravilló Lee Hyun.</p>
+<p>El Valle Qinghe era, tal como su nombre sugería, una secta anidada dentro de un valle.</p>
+<p>Varios picos se alzaban a lo largo del valle, que estaba envuelto en una niebla azul.</p>
+<p>Estaba el Qinghe Peak, el pico principal donde residían los Ancianos y los discípulos internos; el Medicinal Field Peak, cubierto de niveles y más niveles de campos espirituales; y el Alchemy Furnace Peak, de donde se elevaba humo día y noche. A un lado se alzaba el Scripture Pavilion, donde se decía que se guardaban los libros de la secta.</p>
+<p>Los aposentos de los candidatos a discípulos externos se encontraban al pie del Medicinal Field Peak.</p>
+<p>Sencillas casas con paredes de tierra y tejados de tejas se alineaban en la ladera. Se asignaba a dos personas por habitación.</p>
+<p>Lee Hyun dejó sus pertenencias frente a la habitación que le habían asignado. Su compañero de cuarto era un muchacho de dieciséis años llamado Wang Shao.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Hermano, ¿cuántos años tienes?</span><span class="acotacion">—preguntó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Diecinueve</span><span class="acotacion">—respondió <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Eres mayor de lo que pensaba</span><span class="acotacion">—comentó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p><span class="thought-badge c-lee">[ 💭 Lee Hyun ]</span> <em>¿Diecinueve es viejo?</em></p>
+<div class="editor-note"><strong>[ 🍿 Editor: ]</strong> ¡Un veterano de 80 años juzgando a un joven!</div>
+<p>Lee Hyun se quedó momentáneamente sin palabras. Si incluía su vida anterior, había vivido casi ochenta años.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Hermano, ¿qué raíz espiritual tienes? Yo tengo una raíz espiritual triple de Tierra, Metal y Agua. Wang Jin dijo que si la mía fuera un poco mejor, podría haber tenido una oportunidad de convertirme en discípulo interno...</span><span class="acotacion">—dijo <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">La mía es de Madera, Fuego y Tierra</span><span class="acotacion">—respondió <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p>Wang Shao empezó a parlotear antes de terminar de desempacar.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Definitivamente me convertiré en un discípulo interno. Oí que si un discípulo externo se desempeña excepcionalmente bien, puede ser ascendido a discípulo interno. ¿Cuál es tu objetivo, Hermano?</span><span class="acotacion">—preguntó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Bueno... estaba pensando que podría aprender a cultivar hierbas espirituales y a hacer píldoras</span><span class="acotacion">—dijo <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao"><span class="escala-fuerte">Vamos, un hombre debería soñar con algo más grande que eso</span></span><span class="acotacion">—exclamó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p>Mientras hablaban, Lee Hyun revisó los objetos que le habían entregado. Había dos túnicas grises, un par de zapatos, una manta fina, vajilla de madera, un pincel y tinta, y un cuadernillo en blanco...</p>
+<p>Esa noche, a cada candidato a discípulo externo se le entregaron tres libros delgados.</p>
+<p>«Código de la Puerta Exteri or del Valle Qinghe», «Guía Introductoria al Cultivo» y «Arte de Extracción de Qi Qinghe».</p>
+<p>De los tres, el más importante era el Arte de Extracción de Qi Qinghe.</p>
+<p>Era el arte de extracción de qi más básico del Valle Qinghe. Al ser sin atributo, cualquiera podía practicarlo sin importar la raíz espiritual que poseyera.</p>
+<p>Después de alcanzar la Etapa 1 de Refinamiento de Qi, se les permitiría elegir un arte de cultivo adecuado a su raíz espiritual y se les asignaría un trabajo.</p>
+<p>Lee Hyun pasó las páginas con cuidado.</p>
+<p>Las ubicaciones de los meridianos estaban marcadas junto con ilustraciones, y el libro explicaba cómo respirar y guiar el qi espiritual hacia el dantian...</p>
+<p>La instrucción básica comenzó al día siguiente.</p>
+<p>Antes del amanecer, los recién llegados se reunieron en una amplia sala de conferencias y se sentaron en posición de loto.</p>
+<p>Wang Jin y otros dos discípulos externos se sentaron al frente.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">El primer paso del cultivo es sentir el qi espiritual disperso por el cielo y la tierra</span><span class="acotacion">—dijo <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang">No intentéis verlo con los ojos, ni intentéis apoderaros de él por la fuerza. Estabilizad vuestra respiración, despejad vuestra mente de pensamientos errantes y esperad el momento en que la energía fuera de vuestro cuerpo entre en contacto con vuestra raíz espiritual</span><span class="acotacion">—instruyó <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>Los candidatos cerraron los ojos.</p>
+<p>Lee Hyun también respiró siguiendo las instrucciones escritas en el Arte de Extracción de Qi Qinghe.</p>
+<p>Inspiró lentamente una larga bocanada de aire, hizo una pausa por un momento y luego exhaló.</p>
+<p>Al principio, no sintió nada.</p>
+<p>Todo en lo que podía concentrarse era en la dureza del suelo y en la respiración de la persona a su lado.</p>
+<p>En poco tiempo, sus piernas se entumecieron.</p>
+<p>También le dolía la espalda.</p>
+<p><span class="thought-badge c-lee">[ 💭 Lee Hyun ]</span> <em>¿Tengo que hacer esto durante varios shichen (cada shichen es de unas dos horas) todos los días?</em></p>
+<p>El cultivo era más difícil de lo que había esperado.</p>
+<p>En las novelas que había leído en su vida anterior, el protagonista se sentaba en posición de loto, cerraba los ojos y, de alguna manera, pasaban varios días sin que se diera cuenta. Ahora que Lee Hyun lo intentaba él mismo, soportar incluso medio shichen no era tarea fácil.</p>
+<p>Aun así, gracias a la resistencia que había acumulado durante años de tala, Lee Hyun enderezaba la espalda cada vez que su postura empezaba a ceder.</p>
+<p>No sintió nada el primer día.</p>
+<p>El segundo día fue igual.</p>
+<p>Al tercer día, uno de los niños sentados en la primera fila abrió los ojos de repente, con el rostro iluminado.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla"><span class="escala-fuerte fx-grito">¡Lo sentí!</span></span><span class="acotacion">—exclamó el niño.</span></p>
+<p>Un discípulo externo examinó al niño y asintió.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla">Aún no has logrado atraer el Qi al cuerpo. No te emociones. Concéntrate de nuevo</span><span class="acotacion">—dijo el discípulo externo.</span></p>
+<p>Al quinto día, tres personas habían percibido el qi espiritual.</p>
+<p>Después de diez días, más de veinte lo habían percibido.</p>
+<p>Wang Shao, quien compartía habitación con Lee Hyun, se deleitó al percibir también el qi espiritual.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Era como si pequeñas motas de luz flotaran alrededor. No podía atraparlas con las manos, pero definitivamente estaban por todas partes</span><span class="acotacion">—explicó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Ya veo</span><span class="acotacion">—dijo <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">Hermano, ¿aún no lo has sentido?</span><span class="acotacion">—preguntó <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Todavía no</span><span class="acotacion">—respondió <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang_shao">No te preocupes. Aún quedan noventa días</span><span class="acotacion">—lo consoló <span class="c-tag c-wang_shao">[ 🧑‍🎓 Wang Shao ]</span>.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lee">Cierto</span><span class="acotacion">—asintió <span class="c-tag c-lee">[ 🛋️ Lee Hyun ]</span>.</span></p>
+<p>Lee Hyun no estaba particularmente preocupado.</p>
+<p>Aun así, sería algo problemático si no lograba tener éxito en esos noventa días.</p>
+<p>Si lo enviaban al Menial Lab or Compound, no se sabía qué tipo de trabajo le asignarían. Si terminaba en una mina o en un recinto de bestias espirituales, parecía poco probable que pudiera aprender las técnicas de cultivo de hierbas espirituales que deseaba.</p>
+<p>Incluso después de que terminara la instrucción, Lee Hyun se sentaba en su cama y continuaba practicando el Arte de Atracción de Qi Qinghe.</p>
+<p>Mientras los otros candidatos preguntaban sobre sus respectivos orígenes o deambulaban explorando la secta, él permanecía en su habitación...</p>
+<p>Era la noche de su vigésimo día en la secta.</p>
+<p>Como de costumbre, Lee Hyun se sentó en su cama, regulando su respiración.</p>
+<p>Una brisa fresca entró por la ventana abierta.</p>
+<p>En ese momento, Lee Hyun percibió algo extremadamente tenue mezclado en el viento.</p>
+<p>Al principio, pensó que era su imaginación.</p>
+<p>Tenía los ojos cerrados, pero aun así podía visualizar vagamente pequeñas motas parecidas al polvo flotando a su alrededor.</p>
+<p>Había una energía cálida como una brasa, otra que se sentía pesada como la tierra, y una vitalidad tenue que le recordaba a un brote recién germinado.</p>
+<p>Recordando la fórmula mnemotécnica del Arte de Atracción de Qi Qinghe, Lee Hyun concentró su mente en la energía que sentía más cercana a él.</p>
+<p>Era la energía tenue que le recordaba a un brote.</p>
+<p>La energía difusa se deslizó en su cuerpo y llegó a su pecho.</p>
+<p>En ese instante, su concentración flaqueó y la energía se dispersó sin dejar rastro.</p>
+<p>Lee Hyun lo intentó de nuevo.</p>
+<p>La segunda hebra desapareció cerca de su hombro.</p>
+<p>La tercera llegó por debajo de su ombligo, pero se dispersó antes de tocar su dantian.</p>
+<p>Perdió la cuenta de cuántas veces falló mientras el cielo más allá de la ventana comenzaba a clarear gradualmente.</p>
+<p>Finalmente, una hebra de energía tan fina como un hilo alcanzó su dantian.</p>
+<p>Una tenue calidez apareció en su abdomen inferior.</p>
+<p>Lee Hyun no intentó apoderarse de la energía. Siguiendo la fórmula mnemotécnica, la hizo circular lentamente dentro de su dantian.</p>
+<p>Después de tres circuitos, la energía se volvió ligeramente más nítida que antes.</p>
+<p>No había alcanzado la Etapa 1 de Refinamiento de Qi. Simplemente había logrado por primera vez percibir el qi espiritual y atraerlo a su cuerpo.</p>
+<p><span class="thought-badge c-lee">[ 💭 Lee Hyun ]</span> <em>¡Realmente funciona!</em></p>
+<p>Lee Hyun sintió una oleada de logro y alegría. El cultivo podría sentarle mejor de lo que había esperado...</p>
+<p>Desde ese día en adelante, Lee Hyun acumuló gradualmente qi espiritual en su dantian.</p>
+<p>Le había tomado mucho tiempo percibir el qi espiritual en primer lugar, pero una vez que había aprendido la sensación, encontrarla de nuevo no fue difícil.</p>
+<p>Su progreso, sin embargo, fue lento.</p>
+<p>Atraer una sola hebra de qi espiritual lo dejaba mentalmente agotado. Si se obligaba a continuar, su cabeza comenzaba a doler y las náuseas le revolvían el estómago.</p>
+<p>Wang Jin advirtió a los recién llegados que experimentaban tales síntomas que no se excedieran.</p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-wang"><span class="escala-fuerte">Si os volvéis codiciosos mientras vuestros meridianos aún no están abiertos, solo os lesionaréis. Quien empieza antes no es necesariamente quien alcanza el Refinamiento de Qi primero</span></span><span class="acotacion">—advirtió <span class="c-tag c-wang">[ 👨‍⚖️ Wang Jin ]</span>.</span></p>
+<p>De hecho, el niño que había percibido el qi espiritual después de solo tres días se volvió demasiado impaciente, tosió sangre y fue llevado a la Enfermería.</p>
+<p>Después de ver aquello, Lee Hyun decidió proceder con cautela...</p>
+<p>Al amanecer, un mes después de haber ingresado en la secta.</p>
+<p>En el instante en que el qi espiritual acumulado en su dantian superó un punto crítico, el flujo, antes sereno, comenzó a rotar súbitamente, formando un vórtice.</p>
+<p>Una tenue corriente se inició en su abdomen inferior y ascendió a través de los meridianos de su cuerpo.</p>
+<p>Se sintió como si agua hirviendo recorriera sus vasos sanguíneos.</p>
+<p>Por donde la energía pasaba, sus meridianos bloqueados eran abiertos a la fuerza. El dolor se extendió por todo su cuerpo, como si agujas rasparan bajo su piel.</p>
+<div class="fx-terror escala-grito"><span class="fx-sangre">—¡Ugh...!</span></div>
+<p>Lee Hyun apretó los dientes.</p>
+<p>La energía atravesó su pecho y hombros, se extendió hasta las puntas de sus dedos y luego regresó a su dantian.</p>
+<p>Sus dedos se sintieron como si se hincharan, y luego, en un instante, todos sus sentidos se agudizaron.</p>
+<p>Incluso pudo oír a Wang Shao rechinar los dientes mientras dormía. Bajo la tenue luz del amanecer, sintió que podía distinguir cada mota de polvo que flotaba en la habitación.</p>
+<p>Su cuerpo tembló ligeramente mientras algo que había estado bloqueado en su interior finalmente parecía romperse.</p>
+<p>Tras el último pasaje del Arte de Extracción de Qi Qinghe, Lee Hyun hizo circular la energía a través de otro circuito.</p>
+<p>Durante la segunda circulación, una oleada de calor abrasador se elevó a través del dolor.</p>
+<p>En el momento en que completó la tercera circulación, una cáscara invisible se hizo añicos.</p>
+<div class="fx-impacto escala-colosal"><div class="fx-grito"><span class="fx-sangre">¡BOOM!</span></div></div>
+<p>Dentro de la cabeza de Lee Hyun, un rugido atronador resonó como si una enorme presa se hubiera derrumbado. El qi espiritual reunido en su dantian se extendió por todo su cuerpo, luego regresó como una ola violenta. La energía que antes era tan fina como un hilo, ahora se había convertido en una corriente clara y definida.</p>
+<p>Los ojos de Lee Hyun se abrieron de golpe.</p>
+<p>Incluso con solo la tenue luz del amanecer, todo en la habitación aparecía nítidamente definido. Podía ver la veta del cofre de madera, las diminutas grietas en la pared, incluso un solo cabello que había caído sobre la manta de Wang Shao.</p>
+<p>Dentro de su cuerpo, una energía incomparablemente más fuerte que antes pulsaba con vida.</p>
+<p>Lee Hyun apretó el puño.</p>
+<p>Incluso con el simple movimiento de curvar los dedos, los músculos de su brazo y hombro se sintieron como si se movieran al unísono. Cada parte de su cuerpo respondió instantáneamente a su voluntad.</p>
+<p><span class="thought-badge c-lee">[ 💭 Lee Hyun ]</span> <em>¡Así que esto... es lo que se siente ser un cultivador!</em></p>
+<nav class="nav-capitulo-bar nav-bottom" aria-label="Navegación de capítulo">
+  <a href="capitulo_1.html" data-nav-capitulo="capitulo_1" class="nav-capitulo-btn">← Capitulo 1</a>
+  <span class="nav-capitulo-actual">Hiding Tunnels in Xianxia · Capitulo 3</span>
+  <a href="capitulo_4.html" data-nav-capitulo="capitulo_4" class="nav-capitulo-btn">Capitulo 4 →</a>
+</nav>
+  </main>
+</body>
+</html>
