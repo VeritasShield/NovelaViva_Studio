@@ -6,6 +6,7 @@ import logging
 import re
 from typing import Any, List, Optional, Set, Tuple
 
+from core.parser_dialogo_tokens import resolver_token_unico_en_acotacion
 from core.parser_modelos import (
     ElementoTexto,
     PATRON_ACOTACION_COMPUESTA_DESPRENDIDA,
@@ -136,7 +137,7 @@ class ResolvedorAcotaciones:
 
             acciones_fisicas = getattr(self.ctx, "personajes_con_accion_fisica_escena", set())
             escena_act = getattr(self.ctx, "personajes_en_escena_actual", set())
-            if acciones_fisicas and personaje_detectado not in acciones_fisicas and personaje_detectado not in escena_act:
+            if acciones_fisicas and personaje_detectado not in acciones_fisicas and personaje_detectado not in escena_act and personaje_detectado != hablante_override:
                 ult_mencion = getattr(self.ctx, "ultimo_parrafo_mencion", {})
                 max_mencion = max(ult_mencion.values(), default=0) if ult_mencion else 0
 
@@ -195,15 +196,13 @@ class ResolvedorAcotaciones:
 
             reemplazos.sort(key=lambda x: x[0], reverse=True)
             for r_ini, r_fin, r_txt in reemplazos:
-                acotacion_modificada = (
-                    acotacion_modificada[:r_ini] + r_txt + acotacion_modificada[r_fin:]
-                )
-
+                acotacion_modificada = acotacion_modificada[:r_ini] + r_txt + acotacion_modificada[r_fin:]
             acotacion_modificada = re.sub(r'[ \t]{2,}', ' ', acotacion_modificada)
-            acotacion_modificada = re.sub(
-                r'(\.\s+)([a-zñáéíóú])',
-                lambda m: f"{m.group(1)}{m.group(2).upper()}",
-                acotacion_modificada
+            acotacion_modificada = re.sub(r'(\.\s+)([a-zñáéíóú])', lambda m: f"{m.group(1)}{m.group(2).upper()}", acotacion_modificada)
+
+        if personaje_detectado is None and hablante_override and hablante_override != "__ROL_ANONIMO__":
+            acotacion_modificada, personaje_detectado = resolver_token_unico_en_acotacion(
+                acotacion_modificada, hablante_override, self.ctx.db_personajes, self.ctx.generar_badge_personaje(hablante_override), self.ctx.dialogo_nlp, self.ctx._esta_dentro_de_badge,
             )
 
         # 3. Fallback de pronombres postpuestos (él / ella)
@@ -245,7 +244,7 @@ class ResolvedorAcotaciones:
                     personaje_detectado = "__ROL_ANONIMO__"
 
         # 4. Fallback a hablante previo si hubo verbo dicendi pero sin sujeto explícito
-        if personaje_detectado is None and hablante_previo:
+        if personaje_detectado is None and hablante_previo and not hablante_override:
             if self.ctx._regex_verbos_acotacion.search(acotacion_modificada):
                 personaje_detectado = hablante_previo
 

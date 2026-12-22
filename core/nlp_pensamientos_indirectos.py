@@ -177,16 +177,18 @@ class ProcesadorPensamientosIndirectos:
                 return m.group(0)
 
             corte_idx = -1
+            fin_actual = len(interior)
             for idx_f in range(len(fronteras) - 1, -1, -1):
                 f_match = fronteras[idx_f]
-                cand_narr = interior[f_match.end():].strip()
+                cand_oracion = interior[f_match.end():fin_actual].strip()
                 cand_pens = interior[:f_match.start() + 1].strip()
-                if not cand_pens or not cand_narr:
+                if not cand_pens or not cand_oracion:
                     continue
-                if self.patron_1ra_persona.search(cand_narr):
+                if self.patron_1ra_persona.search(cand_oracion):
                     break
-                if self.es_accion_narrador_externo(cand_narr) or self.patron_narrador_tercera.search(cand_narr):
+                if self.es_accion_narrador_externo(cand_oracion) or self.patron_narrador_tercera.search(cand_oracion):
                     corte_idx = idx_f
+                    fin_actual = f_match.start() + 1
                 else:
                     break
 

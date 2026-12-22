@@ -71,7 +71,7 @@ class FormateadorEpico:
         escala = "escala-grito escala-solemne" if len(palabras) >= 23 else "escala-grito"
 
         return (
-            f'<div class="fx-impacto {escala}" style="margin: 1.8rem auto; text-align: center;">\n'
+            f'<div class="fx-impacto fx-impacto-bloque {escala}">\n'
             f'    <span class="fx-{tipo_seguro}">{t_strip}</span>\n'
             f'</div>'
         )
@@ -112,7 +112,7 @@ class FormateadorEpico:
     ) -> Optional[str]:
         """Determina de forma determinista si una línea califica como bloque emocional o revelación sin IA."""
         l_clean = re.sub(r'^(?:—|--|[“"”«»])\s*', '', linea).rstrip('”"»\n').strip()
-        if not l_clean or '<em>' in linea or '</em>' in linea:
+        if not l_clean or '<em>' in linea or '</em>' in linea or '⟦H:' in linea:
             return None
         if PATRON_REGISTRO_DECLAMATORIO_UNIVERSAL.search(l_clean) and len(l_clean.split()) >= 23:
             return "revelacion"

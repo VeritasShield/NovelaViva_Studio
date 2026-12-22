@@ -37,10 +37,12 @@ class ProcesadorNarrativaPensamientos:
         pov_antes = self.ctx.pov_actual_id
         p_tag_raw: Optional[str] = None
         p_tag_resuelto: Optional[str] = None
+        tiene_p_explicito = False
 
         # Priority 0: Transformación directa de etiquetado semántico ⟦P:id|texto⟧
         def _reemplazar_p_directo(m_p: re.Match) -> str:
-            nonlocal p_tag_raw, p_tag_resuelto
+            nonlocal p_tag_raw, p_tag_resuelto, tiene_p_explicito
+            tiene_p_explicito = True
             p_tag_raw = m_p.group(0)[:60]
             autor_raw, texto_p = m_p.group("autor").strip(), m_p.group("texto").strip()
             if texto_p.startswith("<em>") and texto_p.endswith("</em>"):
@@ -119,7 +121,7 @@ class ProcesadorNarrativaPensamientos:
         linea = self.sincronizador_pov.sanar_alucinacion_percepcion(linea)
         if linea.count("<em>") > linea.count("</em>"):
             linea = f"{linea}</em>"
-        if "<em>" in linea:
+        if "<em>" in linea and not tiene_p_explicito:
             linea = self.ctx.pensamientos_cajas_nlp._desacoplar_narrador_de_em(linea)
 
         pensador_parrafo = self.sincronizador_pov.resolver_pensador_y_actualizar_pov(linea, idx, lineas, estado.total_parrafos_emitidos)
@@ -152,7 +154,7 @@ class ProcesadorNarrativaPensamientos:
             return idx + 1
 
         linea = self.ctx._formatear_titulos_obras(linea)
-        parrafo_em = self.ctx.procesar_pensamientos(linea, pov_actual_id=pensador_parrafo)
+        parrafo_em = linea if tiene_p_explicito else self.ctx.procesar_pensamientos(linea, pov_actual_id=pensador_parrafo)
         parrafo_em = self.ctx._formatear_aura_tabu_y_reliquias(self.ctx._formatear_rangos_poder(self.ctx._formatear_titulos_obras(parrafo_em)))
 
         # Vocal Rescue
@@ -266,12 +268,14 @@ class ProcesadorNarrativaPensamientos:
                 marcar_pov_elem(elem_acc, self.ctx, pov_antes, origen_atribucion=OrigenAtribucion.SIN_ATRIBUIR)
                 elementos.append(elem_acc)
                 self.ctx.ultimo_elemento_narrativo = elem_acc
+                self.ctx.ultimo_pensador_id = None
                 estado.total_parrafos_emitidos += 1
                 estado.ultimo_parrafo_narrativo = linea
                 return idx + 1
 
         es_pens = ("<em>" in parrafo_em) and not es_enfasis
-        elem_narr = ElementoTexto(tipo="parrafo", contenido_raw=linea, contenido_html=f'<p>{parrafo_em}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo if es_pens else None})
+        raw_narr = re.sub(r'<span[^>]*thought-badge[^>]*>.*?</span>\s*', '', linea).strip() if es_pens else linea
+        elem_narr = ElementoTexto(tipo="parrafo", contenido_raw=raw_narr, contenido_html=f'<p>{parrafo_em}</p>', metadata={"es_narracion": True, "pensador_id": pensador_parrafo if es_pens else None})
         if aud_on:
             origen_p = OrigenAtribucion.GEMINI_TAG if p_tag_resuelto else (OrigenAtribucion.SOLILOQUIO_POV if (es_pens and pensador_parrafo) else OrigenAtribucion.SIN_ATRIBUIR)
             marcar_audit_elem(elem_narr, audit=aud, tipo_inicial="parrafo", pov_antes=pov_antes, pov_despues=self.ctx.pov_actual_id, gemini_tag_raw=p_tag_raw, gemini_tag_resuelto=p_tag_resuelto, pensador_id_final=pensador_parrafo if es_pens else None, origen_atribucion=origen_p, interlocutores_activos=tuple(self.ctx.dialogo_nlp.interlocutores_activos))

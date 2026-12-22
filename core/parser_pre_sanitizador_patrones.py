@@ -20,14 +20,14 @@ _PATRON_ACOTACION_POST_DIALOGO_VERBO_SUJETO = re.compile(
 _PATRON_MANCHAS_FORMABAN_INTRO = re.compile(
     r'(?i:(\b(?:(?:manchas|gotas|rastros?|trazos?|runas?|marcas?|stains?|drops?)\s+(?:de\s+(?:humedad|agua|sangre|tinta|ceniza)|h[uú]medas?|of\s+\w+)|las\s+manchas|las\s+gotas)\b[^:\n]*:\s*))\n*(?:⟦H:[^⟧]+⟧\s*)?(?:—+|«)\s*([^—»\n]+?)\s*(?:»\.?|»)?(?:\s*—\s*(?i:revel[oó]|dijo|afirm[oó]|respondi[oó]|asegur[oó])\s+[^\n.]+?\.)?\s*(?=(?:\n|$|(?:Tod[oa]\s+(?:clase|tipo)|[A-ZÁÉÍÓÚ][a-zñáéíóú]+\s+[A-ZÁÉÍÓÚ][a-zñáéíóú]+\s+[a-záéíóúñ]+)))'
 )
-_PATRON_SEPARAR_NARRATIVA_ANTES_DE_P = re.compile(r'(?<=[.!?])\s+(?=⟦P:[^⟧]+⟧)')
+_PATRON_SEPARAR_NARRATIVA_ANTES_DE_P = re.compile(r'(?<=[.!?])[ \t]+(?=⟦P:[^⟧]+⟧)')
 _PATRON_DESACOPLAR_PENSAMIENTO_EFIMERA = re.compile(r'(⟦P:[^⟧]+⟧)\s*(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)', re.IGNORECASE)
 _PATRON_DESACOPLAR_EFIMERAS_CONSECUTIVAS = re.compile(r'(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)\s*(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)', re.IGNORECASE)
 _PATRON_DESACOPLAR_EFIMERA_DE_NARRATIVA_O_TAG = re.compile(
     r'(«(?:S[íi]|No|\.\.\.|…)\.?»\.?)\s+(?!(?:asinti|dijo|respondi|pregunt|se\s+quej|coment|[a-zñáéíóú]+\s+(?:⟦H:[^⟧]+⟧\s*)?[A-ZÁÉÍÓÚ]))(?=(?:[A-ZÁÉÍÓÚ\w]|⟦[HPF]))'
 )
 _PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX = re.compile(
-    r'(?<![—-]\.)(?<!\.\.)(?<=[.!?])\s+(?=⟦FX:(?:[^⟧|]*\b(?:escala-grito|escala-rugido|escala-colosal)\b[^⟧|]*)\|)'
+    r'(?<![—-]\.)(?<!\.\.)(?<=[.!?])[ \t]+(?=⟦FX:(?:[^⟧|]*\b(?:escala-grito|escala-rugido|escala-colosal)\b[^⟧|]*)\|)'
 )
 _PATRON_NORMALIZAR_GUION_ANTES_DE_TAG = re.compile(r'(?m)^([ \t]*)—+[ \t]*(⟦H:[^⟧]+⟧)[ \t]*')
 _PATRON_DESENVOLVER_EM_DIALOGO = re.compile(r'(?m)^(\s*(?:⟦H:[^⟧]+⟧\s*)?)<em>\s*(—[^<\n]+?)\s*</em>\s*$')
@@ -52,7 +52,7 @@ _PATRON_VOCAL_RESCUE_COLGADO = re.compile(
 _PATRON_ELIMINAR_ECO_NARRATIVO = re.compile(
     r'(—\s*([a-záéíóúñ]+)\s+([A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚ][a-záéíóúñ]+)?)\.)[ \t]*\n+[ \t]*(?i:\2\s+\3\.)[ \t]*'
 )
-_PATRON_SEPARAR_DOS_PUNTOS_H_DIALOGO = re.compile(r':\s*(?=(?:⟦H:[^⟧]+⟧\s*)?(?:—+|«)\s*[¡¿A-ZÁÉÍÓÚ\.\w])')
+_PATRON_SEPARAR_DOS_PUNTOS_H_DIALOGO = re.compile(r':[ \t]*(?=(?:⟦H:[^⟧]+⟧[ \t]*)?(?:—+|«)[ \t]*[¡¿A-ZÁÉÍÓÚ\.\w])')
 _PATRON_DESACOPLAR_PENSAMIENTO_TRAS_SI = re.compile(r'(?:⟦H:[^⟧]+⟧\s*)?—+(S[íi]|No)\.\s+(Solo\s+[^—\n]+|Just\s+[^—\n]+)', re.IGNORECASE)
 _PATRON_CONVERTIR_RESPUESTAS_EFIMERAS_CONSECUTIVAS = re.compile(r'(?<=\n)(?:⟦H:[^⟧]+⟧\s*)?—+(S[íi]|No)\.\s*—+(?:⟦H:[^⟧]+⟧\s*)?—+(\.\.\.|…)')
 _PATRON_SEPARAR_STACKED_H_DIALOGO = re.compile(r'(?<=[.!?—])[ \t]+(?:—(?!—)[ \t]*)?(?=⟦H:[^⟧]+⟧[ \t]*—)')

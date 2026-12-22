@@ -5,6 +5,10 @@ core/sanitizador_segmentacion.py - Segmentación narrativa y desempaquetado de d
 import re
 from typing import List
 
+from core.parser_pensamiento_proteccion import (
+    proteger_interior_marcadores,
+    restaurar_marcadores_semanticos,
+)
 from core.sanitizador_comillas import (
     convertir_comillas_a_rayas,
     dividir_turnos_raya_preservando_h,
@@ -24,10 +28,11 @@ def desempaquetar_dialogos_multiples(texto: str) -> str:
     if not texto:
         return ""
 
-    pat_tag_apertura = r'(?:⟦H:[^⟧]+⟧\s*(?:—|--|[«“"])|⟦P:[^⟧|]+\|)'
-    texto = re.sub(rf'(?<=[.!?])\s+([A-ZÁÉÍÓÚ][^.\n]+:\s*(?:{pat_tag_apertura}|—))', r'\n\n\1', texto)
-    texto = re.sub(rf'(?<=:)\s+(?={pat_tag_apertura}|—)', r'\n\n', texto)
-    texto = re.sub(rf'([.!?»”"])\s+(?={pat_tag_apertura})', r'\1\n\n', texto)
+    texto, locks_sem = proteger_interior_marcadores(texto, prefijos=("P:", "FX:"))
+    pat_tag_apertura = r'(?:⟦H:[^⟧]+⟧[ \t]*(?:—|--|[«“"])|⟦P:[^⟧|]+\|)'
+    texto = re.sub(rf'(?<=[.!?])[ \t]+([A-ZÁÉÍÓÚ][^.\n⟧]+:[ \t]*(?:{pat_tag_apertura}|—))', r'\n\n\1', texto)
+    texto = re.sub(rf'(?<=:)[ \t]+(?={pat_tag_apertura}|—)', r'\n\n', texto)
+    texto = re.sub(rf'([.!?»”"])[ \t]+(?={pat_tag_apertura})', r'\1\n\n', texto)
     texto = re.sub(r'(?<=[.!?])\s+(?=(?:Como\s+era\s+su\s+rutina|Mientras\s+tanto|Por\s+su\s+parte|Por\s+otro\s+lado|En\s+cambio)\b)', r'\n\n', texto)
 
     parrafos = texto.split("\n\n")
@@ -215,7 +220,7 @@ def desempaquetar_dialogos_multiples(texto: str) -> str:
 
         salida.append(p_strip)
 
-    return "\n\n".join(salida)
+    return restaurar_marcadores_semanticos("\n\n".join(salida), locks_sem)
 
 
 _RE_VINETA_SVG_BLOCK = re.compile(

@@ -154,7 +154,8 @@ class TestGeminiLoggingAndEpicRevelation(unittest.TestCase):
         texto_ia = '⟦E:Revelacion⟧«Cuando suene la última trompeta, me presentaré ante el juez soberano.»⟦/E⟧'
         elementos_ia = self.parser.parsear_capitulo(texto_ia)
         self.assertEqual(len(elementos_ia), 1)
-        self.assertIn('class="fx-impacto escala-grito"', elementos_ia[0].contenido_html)
+        self.assertIn('class="fx-impacto fx-impacto-bloque escala-grito"', elementos_ia[0].contenido_html)
+        self.assertNotIn('style="margin:', elementos_ia[0].contenido_html)
         self.assertIn('class="fx-revelacion"', elementos_ia[0].contenido_html)
         self.assertIn('«Cuando suene la última trompeta', elementos_ia[0].contenido_html)
 

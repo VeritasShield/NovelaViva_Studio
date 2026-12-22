@@ -10,6 +10,10 @@ import re
 
 logger = logging.getLogger("NovelaViva.PreSanitizador")
 
+from core.parser_pensamiento_proteccion import (
+    proteger_interior_marcadores,
+    restaurar_marcadores_semanticos,
+)
 from core.parser_pre_sanitizador_patrones import (
     _PATRON_ACOTACION_POST_DIALOGO_SUJETO_VERBO,
     _PATRON_ACOTACION_POST_DIALOGO_VERBO_SUJETO,
@@ -96,6 +100,9 @@ def sanitizar_rayas_espurias_y_asteriscos(texto: str) -> str:
 
     texto = _PATRON_CONVERTIR_DIALOGO_COMILLAS_A_GUIONES.sub(_convertir_comillas_habla, texto)
     texto = _PATRON_SPOKEN_COMILLAS_LATINAS.sub(r'—\1 —\2', texto)
+
+    # 0.9. Proteger interiores de ⟦P:...⟧ y ⟦FX:...⟧ frente a regex de segmentación
+    texto, locks_sem = proteger_interior_marcadores(texto, prefijos=("P:", "FX:"))
 
     # 1. Escritura efímera sobre superficies físicas introduciendo texto
     texto = _PATRON_MANCHAS_FORMABAN_INTRO.sub(r'\1«\2»\n\n', texto)
@@ -190,6 +197,8 @@ def sanitizar_rayas_espurias_y_asteriscos(texto: str) -> str:
 
     # 18. Ley 3A Universal: Quitar '—' al inicio de línea si sigue [Antropónimo] + [Verbo narrativo no-dicendi]
     texto = _PATRON_LEY_3A_UNIVERSAL.sub(r'\1', texto)
+
+    texto = restaurar_marcadores_semanticos(texto, locks_sem)
 
     # 19. Normalización de erratas léxicas y residuos de traducción en caché ($0 COP)
     texto = re.sub(

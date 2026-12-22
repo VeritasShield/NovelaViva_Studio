@@ -206,10 +206,7 @@ p.linea-dialogo span.fx-dinamico.fx-flujo > span {
 }
 
 @keyframes aberracion-abismal {
-  0% {
-    text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
-  }
-  100% {
-    text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1);
-  }
+  0% { text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8); }
+  100% { text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1); }
 }
+.fx-impacto-bloque { margin: 1.8rem auto; text-align: center; }
