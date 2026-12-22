@@ -89,8 +89,10 @@ def procesar_cierre_penso_dual(
     estado: Any,
     elementos: List[ElementoTexto],
     pov_antes: Optional[str] = None,
+    p_tag_raw: Optional[str] = None,
+    p_tag_resuelto: Optional[str] = None,
 ) -> int:
-    """Procesa cláusulas de pensamiento trailing dual con pre-narrativa y subordinadas."""
+    """Procesa cláusulas de pensamiento trailing dual preservando tags ⟦P:id|...⟧ e itálicas."""
     pre_nar = (m_penso_final.group("pre_narrativa") or "").strip()
     if pre_nar:
         elem_pre = ElementoTexto(tipo="parrafo", contenido_raw=pre_nar, contenido_html=f'<p>{pre_nar}</p>', metadata={"es_narracion": True})
@@ -104,14 +106,25 @@ def procesar_cierre_penso_dual(
 
     cuerpo_em = (m_penso_final.group("pensamiento") or "").strip("«»").rstrip(", ").strip()
     nom_pens = (m_penso_final.group("autor1") or m_penso_final.group("autor2") or "").strip()
-    pid_p = ctx.resolver_entidad_por_nombre_o_fuzzy(nom_pens)
-    badge_p = ctx.generar_badge_pensamiento(pid_p) if pid_p else ""
+    pid_p = p_tag_resuelto or ctx.resolver_entidad_por_nombre_o_fuzzy(nom_pens)
+    badge_prev = (m_penso_final.group("badge_prev") or "").strip() if "badge_prev" in m_penso_final.groupdict() else ""
+    if badge_prev:
+        badge_p = badge_prev
+    elif p_tag_resuelto:
+        badge_p = ""
+    else:
+        badge_p = "" if (pid_p and pid_p == ctx.ultimo_pensador_id) else (ctx.generar_badge_pensamiento(pid_p) if pid_p else "")
     if not cuerpo_em.endswith(('.', '!', '?', '»')):
         cuerpo_em += '.'
     html_pens = f"{badge_p} <em>{cuerpo_em}</em>".strip()
-    elem_p = ElementoTexto(tipo="parrafo", contenido_raw=cuerpo_em, contenido_html=f'<p>{html_pens}</p>', metadata={"es_narracion": True, "pensador_id": pid_p})
+    elem_p = ElementoTexto(tipo="parrafo", contenido_raw=f"<em>{cuerpo_em}</em>", contenido_html=f'<p>{html_pens}</p>', metadata={"es_narracion": True, "pensador_id": pid_p})
     ctx.ultimo_pensador_id = pid_p
-    marcar_pov_elem(elem_p, ctx, pov_antes, pensador_id_final=pid_p, origen_atribucion=OrigenAtribucion.SOLILOQUIO_POV if pid_p else OrigenAtribucion.SIN_ATRIBUIR)
+    origen_p = OrigenAtribucion.GEMINI_TAG if p_tag_resuelto else (OrigenAtribucion.SOLILOQUIO_POV if pid_p else OrigenAtribucion.SIN_ATRIBUIR)
+    marcar_pov_elem(
+        elem_p, ctx, pov_antes,
+        gemini_tag_raw=p_tag_raw, gemini_tag_resuelto=p_tag_resuelto,
+        pensador_id_final=pid_p, origen_atribucion=origen_p,
+    )
     elementos.append(elem_p)
     estado.total_parrafos_emitidos += 1
 

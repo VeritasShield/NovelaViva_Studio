@@ -180,7 +180,10 @@ class ProcesadorNarrativaPensamientos:
         # Conversión de cláusula de pensamiento trailing dual delegada al módulo compañero
         m_penso_final = PATRON_CIERRE_PENSO_DUAL.search(parrafo_em)
         if m_penso_final:
-            return procesar_cierre_penso_dual(self.ctx, m_penso_final, linea, idx, estado, elementos, pov_antes=pov_antes)
+            return procesar_cierre_penso_dual(
+                self.ctx, m_penso_final, linea, idx, estado, elementos,
+                pov_antes=pov_antes, p_tag_raw=p_tag_raw, p_tag_resuelto=p_tag_resuelto,
+            )
 
         if not m_penso_final and "<em>" not in parrafo_em:
             m_punt = PATRON_PENSAMIENTO_PUNTUADO.match(parrafo_em.strip())

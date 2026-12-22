@@ -79,6 +79,7 @@ def detectar_clase_elemental_escritura(contexto: str) -> Tuple[str, str]:
 
 PATRON_CIERRE_PENSO_DUAL = re.compile(
     r'^(?:(?P<pre_narrativa>.+?[.!?])\s+)?'
+    r'(?P<badge_prev><span[^>]*class="[^"]*thought-badge[^"]*"[^>]*>[\s\S]*?</span>\s*)?'
     r'<em>(?P<pensamiento>(?:<span[^>]*>.*?</span>|[^<])+?)</em>\s*[,;:.—\-\s]*'
     r'(?:'
     r'(?:(?:frunci[oó]\s+el\s+ceño|suspir[oó]|asinti[oó]|sonri[oó])\s+)?'

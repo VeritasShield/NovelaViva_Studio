@@ -31,9 +31,10 @@ from core.parser_modelos import (
     PATRON_PROPUESTA_FX,
 )
 from core.parser_pre_sanitizador import sanitizar_rayas_espurias_y_asteriscos
-from core.sanitizador_comillas import (
+from core.sanitizador_dialogo_turnos import (
     dividir_acotacion_con_propagacion_h,
     dividir_turnos_raya_preservando_h,
+    normalizar_raya_dos_puntos_dialogo,
 )
 from core.sanitizador_literario import SanitizadorLiterario
 from core.sanitizador_svg import procesar_vinetas_svg_en_texto
@@ -206,7 +207,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     texto_segmentado = sanitizar_rayas_espurias_y_asteriscos(texto_segmentado)
     texto_segmentado = _purgar_tags_h_narrativos(texto_segmentado, audit=audit)
     texto_segmentado = SanitizadorLiterario.convertir_introduccion_a_inciso(texto_segmentado)
-    texto_segmentado = re.sub(r'—:\s*(?=[¡¿A-ZÁÉÍÓÚ])', ':\n\n—', texto_segmentado)
+    texto_segmentado = normalizar_raya_dos_puntos_dialogo(texto_segmentado)
 
     def _limpiar_epico_en_dialogo(m: re.Match) -> str:
         s = m.group(0)

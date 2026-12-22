@@ -278,7 +278,8 @@ def preparar_engine_capitulos_reales_hermetico(
             ck, slug=slug, biblioteca_path=tmp_bib, tier="gemini",
             nombre_capitulo=cap, texto_referencia=seg,
         )
-        if cached is None:
+        orig_prov = (getattr(engine.gestor_ia.repositorio, "ultimo_cache_meta", None) or (None, None))[0]
+        if cached is None or orig_prov == "web_bridge":
             faltantes.append(cap)
 
     if faltantes:

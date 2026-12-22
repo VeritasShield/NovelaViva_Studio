@@ -119,8 +119,14 @@ def sanitizar_rayas_espurias_y_asteriscos(texto: str) -> str:
     # 1.4. Desacoplar respuestas efímeras seguidas de narrativa o etiquetas
     texto = _PATRON_DESACOPLAR_EFIMERA_DE_NARRATIVA_O_TAG.sub(r'\1\n\n', texto)
 
-    # 1.5. Desacoplar narrativa antes de etiquetas de efectos ⟦FX:...⟧
-    texto = _PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX.sub('\n\n', texto)
+    # 1.5. Desacoplar narrativa antes de etiquetas de efectos ⟦FX:...⟧ solo en líneas NO dialogales
+    def _separar_fx_no_dialogo(m_lin: re.Match) -> str:
+        lin = m_lin.group(0)
+        if re.match(r'^\s*(?:⟦H:[^⟧]+⟧\s*)*(?:—|--|[«“"])', lin):
+            return lin
+        return _PATRON_SEPARAR_NARRATIVA_ANTES_DE_FX.sub('\n\n', lin)
+
+    texto = re.sub(r'(?m)^.+$', _separar_fx_no_dialogo, texto)
 
     # 2. Desacoplar respuestas efímeras alucinadas con atribución
     texto = _PATRON_DESACOPLAR_RESPUESTAS_EFIMERAS_ALUCINADAS.sub(

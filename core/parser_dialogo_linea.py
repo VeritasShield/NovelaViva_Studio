@@ -60,6 +60,8 @@ class ProcesadorLineaDialogo:
         verbo: str = "dijo"
     ) -> str:
         """Helper DRY que asocia hablante_id, registra en NLP e inyecta o actualiza el badge en tokens."""
+        if pid and pid != "__ROL_ANONIMO__":
+            getattr(self.ctx, "personajes_incapacitados_escena", set()).discard(pid)
         self.ctx.registrar_hablante(pid, texto_habla=linea_reconstruida)
         badge = self.ctx.generar_badge_personaje(pid)
         acot_existentes = [t for t in tokens if t.tipo == 'ACOTACION']

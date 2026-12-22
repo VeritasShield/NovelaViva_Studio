@@ -12,6 +12,10 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.auditoria_hooks import marcar_audit_elem
+from core.motor_efectos_reglas import (
+    compilar_patrones_reliquias_aura, evaluar_capa_c_con_disparo,
+    extraer_habla_y_acotacion, permitir_onomatopeya_dialogo,
+)
 from core.motor_efectos_html import (
     aplicar_clase_ejecucion_bestial,
     reconstruir_html_dialogo_con_efectos,
@@ -65,26 +69,11 @@ class MotorEfectos:
         self.categorias_verbos: Dict[str, List[str]] = self.verbos_dialogo.get("categorias", {})
         self.reliquias_cfg: Dict[str, Any] = self.lexico_efectos.get("reliquias", {})
         self.aura_tabu_cfg: Dict[str, Any] = self.lexico_efectos.get("aura_tabu", {})
-
-        verbos_ent = "|".join(re.escape(v) for v in self.reliquias_cfg.get("verbos_entrega_extracto", [])) or r"sacar|sacó|extraer|extrajo|entregó|tendió|colocó sobre|puso sobre|depositó sobre"
-        sust_art = "|".join(re.escape(s) for s in self.reliquias_cfg.get("sustantivos_artefactos", [])) or r"escultura|estatuilla|estatua|figura|talla|ídolo|efigie|anillo|amuleto|medallón|pergamino|reliquia|llave|cáliz|sello|moneda|orbe|cristal|daga|caja|piedra"
-        mat_nob = "|".join(re.escape(m) for m in self.reliquias_cfg.get("materiales_nobles", [])) or r"piedra|jade|oro|plata|bronce|hueso|obsidiana|hierro|madera|cristal|marfil|sangre"
-        atr_rel = "|".join(re.escape(a) for a in self.reliquias_cfg.get("atributos_reliquia", [])) or r"azabache|antiguo|antigua|negro|negra|carmesí|dorado|dorada|plateado|plateada"
-
-        self.PATRON_VERBO_ENTREGA_EXTRACTO = re.compile(rf'\b(?:{verbos_ent})\b', re.IGNORECASE)
-        self.PATRON_SINTAGMA_RELIQUIA_UNIVERSAL = re.compile(
-            rf'\b((?:una?\s+)?(?:{sust_art})\s+(?:de\s+(?:{mat_nob})\s*)?(?:(?:de\s+)?color\s+[a-záéíóúñ]+(?:\s+(?!\b(?:de|del|en|a|al|con|por|para|sin|sobre|tras|y|o|que|su|sus|mi|mis|el|la|los|las|un|una)\b)[a-záéíóúñ]+)?|[a-záéíóúñ]+\s+(?:{atr_rel})|(?:{atr_rel})))\b',
-            re.IGNORECASE
-        )
-
-        conc_tabu = "|".join(re.escape(c) for c in self.aura_tabu_cfg.get("sustantivos_conceptos", [])) or r"aura|energía|presencia|vibra|poder|magia|rito|ritual|tribu|secta|tema|asunto|conocimiento|maldición|consecuencia|origen"
-        adj_tabu = "|".join(re.escape(a) for a in self.aura_tabu_cfg.get("adjetivos_prohibicion", [])) or r"siniestro|siniestra|tabú|demoníaco|demoníaca|prohibido|prohibida|maldito|maldita|inimaginable|profano|profana|abismal"
-        mod_tabu = "|".join(re.escape(m) for m in self.aura_tabu_cfg.get("modismos_mal", [])) or r"alinead[oa]s?\s+con\s+el\s+mal"
-
-        self.PATRON_AURA_TABU_UNIVERSAL = re.compile(
-            rf'\b((?:(?:{conc_tabu})s?\s+(?:{adj_tabu})s?|(?:{mod_tabu})))\b',
-            re.IGNORECASE
-        )
+        (
+            self.PATRON_VERBO_ENTREGA_EXTRACTO,
+            self.PATRON_SINTAGMA_RELIQUIA_UNIVERSAL,
+            self.PATRON_AURA_TABU_UNIVERSAL,
+        ) = compilar_patrones_reliquias_aura(self.reliquias_cfg, self.aura_tabu_cfg)
 
     def _evaluar_capas_a_b(
         self, texto_dialogo: str, acotacion: str
@@ -155,29 +144,15 @@ class MotorEfectos:
 
         return clases_ab, False, False
 
-    def _evaluar_capa_c_con_disparo(self, texto_dialogo: str, contexto_previo: str) -> Tuple[List[str], bool]:
-        """Calcula clases de Capa C e indica si una regla coincidente exige reforzar con grito."""
-        clases_c: List[str] = []
-        activar_grito_por_regla = False
-        dialogo_lower = texto_dialogo.lower()
-        contexto_lower = contexto_previo.lower()
-
-        for regla in self.reglas_combinadas:
-            clases_aplicar = regla.get("clases_aplicar", [])
-            contextos_req = regla.get("contexto_previo_requerido", [])
-            gatillos_dialogo = regla.get("frases_o_palabras_dialogo", [])
-
-            coincide_contexto = any(palabra in contexto_lower for palabra in contextos_req)
-            coincide_dialogo = any(frase in dialogo_lower for frase in gatillos_dialogo)
-
-            if coincide_contexto and coincide_dialogo:
-                for c in clases_aplicar:
-                    if c not in clases_c:
-                        clases_c.append(c)
-                if regla.get("sumar_grito_si_exclamacion"):
-                    activar_grito_por_regla = True
-
-        return clases_c, activar_grito_por_regla
+    def _evaluar_capa_c_con_disparo(
+        self, texto_dialogo: str, contexto_previo: str, *,
+        acotacion_texto: str = "", contexto_pensador_id: Optional[str] = None, hablante_id: Optional[str] = None,
+    ) -> Tuple[List[str], bool]:
+        """Delega Capa C en core.motor_efectos_reglas con límites de palabra, aislamiento POV y veto de calma."""
+        return evaluar_capa_c_con_disparo(
+            self.reglas_combinadas, texto_dialogo, contexto_previo,
+            acotacion_texto=acotacion_texto, contexto_pensador_id=contexto_pensador_id, hablante_id=hablante_id,
+        )
 
     def _evaluar_capa_c(self, texto_dialogo: str, contexto_previo: str) -> List[str]:
         """Calcula clases de Capa C (Materia Visceral y Elementos)."""
@@ -242,18 +217,21 @@ class MotorEfectos:
         """Aplica el motor de efectos recorriendo los párrafos y diálogos secuencialmente."""
         elementos_actualizados: List[ElementoTexto] = []
         contexto_previo_acumulado: str = ""
+        contexto_pensador_id: Optional[str] = None
         aud_on = bool(audit and getattr(audit, "habilitado", False))
 
         for elem in elementos:
             if elem.tipo in ("parrafo", "dialogo"):
+                tokens_d: List[TokenDialogo] = (getattr(elem, "tokens", None) or elem.metadata.get("tokens", [])) if elem.tipo == "dialogo" else []
+                permitir_onomatopeya = permitir_onomatopeya_dialogo(elem.contenido_raw, tokens_d) if elem.tipo == "dialogo" else True
                 texto_eval = elem.contenido_raw
-                if elem.tipo == "dialogo" and getattr(elem, "tokens", None):
-                    primer_token = elem.tokens[0].contenido.strip() if elem.tokens else ""
+                if permitir_onomatopeya and elem.tipo == "dialogo" and tokens_d:
+                    primer_token = tokens_d[0].contenido.strip()
                     if primer_token and len(primer_token) < 25:
                         tokens_pt = re.findall(r'[a-zA-ZáéíóúÁÉÍÓÚñÑ]+', primer_token.lower())
                         if tokens_pt and any(tokens_pt[0] in cat_cfg.get("palabras", []) for cat_cfg in self.lexico_efectos.get("onomatopeyas", {}).values()):
                             texto_eval = primer_token
-                html_on = self.evaluar_onomatopeya(texto_eval)
+                html_on = self.evaluar_onomatopeya(texto_eval) if permitir_onomatopeya else None
                 if html_on:
                     elem.contenido_html = html_on
                     elem.tipo = "html_bloque"
@@ -264,6 +242,8 @@ class MotorEfectos:
 
             if elem.tipo == "parrafo":
                 contexto_previo_acumulado = elem.contenido_raw
+                pid_pens = elem.metadata.get("pensador_id")
+                contexto_pensador_id = pid_pens if ("<em>" in elem.contenido_html and pid_pens) else None
                 aplicar_clase_ejecucion_bestial(elem, self.lexico_efectos)
                 elementos_actualizados.append(elem)
                 continue
@@ -274,35 +254,14 @@ class MotorEfectos:
 
             raw_dialogo = elem.contenido_raw
             tokens: List[TokenDialogo] = getattr(elem, "tokens", None) or elem.metadata.get("tokens", [])
-
-            if tokens:
-                habla_tokens = [t for t in tokens if getattr(t, "tipo", "").lower() == "habla"]
-                acotacion_tokens = [t for t in tokens if getattr(t, "tipo", "").lower() == "acotacion"]
-                frases_habladas = [t.contenido.strip() for t in habla_tokens if t.contenido.strip()]
-                frase_hablada = " ".join(frases_habladas)
-                acotacion_texto = " ".join(t.contenido for t in acotacion_tokens).strip()
-            else:
-                resto = re.sub(r'^—\s*', '', raw_dialogo)
-                patron_inciso = re.compile(r'—([^—\n]+)(?:—|$)')
-                acotaciones: List[str] = []
-                frases_habladas = []
-                ultimo_fin = 0
-                for m in patron_inciso.finditer(resto):
-                    if m.start() > ultimo_fin:
-                        t_habla = resto[ultimo_fin:m.start()].strip()
-                        if t_habla:
-                            frases_habladas.append(t_habla)
-                    acotaciones.append(m.group(1).strip())
-                    ultimo_fin = m.end()
-                if ultimo_fin < len(resto):
-                    t_final = resto[ultimo_fin:].strip()
-                    if t_final:
-                        frases_habladas.append(t_final)
-                acotacion_texto = " ".join(acotaciones)
-                frase_hablada = " ".join(frases_habladas)
+            frases_habladas, frase_hablada, acotacion_texto = extraer_habla_y_acotacion(raw_dialogo, tokens)
 
             clases_ab, _, _ = self._evaluar_capas_a_b(frase_hablada, acotacion_texto)
-            clases_c, activar_grito_por_regla = self._evaluar_capa_c_con_disparo(frase_hablada, contexto_previo_acumulado)
+            clases_c, activar_grito_por_regla = self._evaluar_capa_c_con_disparo(
+                frase_hablada, contexto_previo_acumulado,
+                acotacion_texto=acotacion_texto, contexto_pensador_id=contexto_pensador_id,
+                hablante_id=elem.personaje_id,
+            )
             if clases_c and "fx-dinamico" in frase_hablada:
                 clases_c = [c for c in clases_c if not re.search(rf'class="[^"]*\b{re.escape(c)}\b', frase_hablada)]
 
@@ -330,5 +289,6 @@ class MotorEfectos:
 
             elementos_actualizados.append(elem)
             contexto_previo_acumulado = raw_dialogo
+            contexto_pensador_id = None
 
         return elementos_actualizados

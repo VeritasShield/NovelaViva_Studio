@@ -67,17 +67,37 @@ class SincronizadorCognitivoPOV:
             linea,
         )
         pat_incap = re.compile(
-            r'\b(?:fallecid[oa]s?|muert[oa]s?|cad[aá]ver(?:es)?|difunt[oa]s?|alma\s+de|esp[íi]ritu\s+de|'
+            r'\b(?:fallecid[oa]s?|muert[oa]s?|cad[aá]ver(?:es)?|difunt[oa]s?|'
             r'desmay[a-záéíóúñ]+|inconscientes?|perdi[oóí]\w*\s+el\s+conocimiento|cay[oóí]\w*\s+al\s+suelo|'
-            r'tumbad[oa]s?\s+en\s+el\s+suelo|se\s+desplom[a-záéíóúñ]+|desplomarse|desvaneci[a-záéíóúñ]+)\b',
+            r'tumbad[oa]s?\s+en\s+el\s+suelo|se\s+desplom[a-záéíóúñ]+|desplomarse)\b',
             re.IGNORECASE
         )
+        pat_desvanecio_refl = re.compile(r'\bse\s+desvaneci[oó]\b', re.IGNORECASE)
+        pat_suj_no_humano_desv = re.compile(
+            r'\b(?:sonrisa|mirada|sombra|niebla|bruma|aura|rastro|miedo|duda|sensaci[oó]n|'
+            r'tensi[oó]n|eco|luz|voz|silueta|somnolencia|indiferencia)\s+(?:\w+\s+){0,2}se\s+desvaneci[oó]\b',
+            re.IGNORECASE,
+        )
+        pat_idiom_muerto = re.compile(
+            r'\bmuert[oa]s?\s+de\s+(?:risa|miedo|hambre|sue[ñn]o|fr[íi]o|cansancio|verg[üu]enza|susto|envidia|curiosidad)\b',
+            re.IGNORECASE,
+        )
+        pat_neg_hip_prev = re.compile(r'\b(?:no|nunca|jam[aá]s|apenas|casi|si|como\s+si|sin|ni)\b(?:\s+\w+){0,2}\s*$', re.IGNORECASE)
         pat_recup = re.compile(
             r'\b(?:despert[oó]|abri[oó]\s+los\s+ojos|se\s+levant[oó]|se\s+incorpor[oó]|recuper[oó]\s+el\s+conocimiento)\b',
             re.IGNORECASE
         )
+        clausulas_incap_hit = False
         for clausula in (c.strip() for c in re.split(r'[.;!?]+', linea_narr_limpia) if c.strip()):
-            if pat_incap.search(clausula):
+            clausula_sin_idiom = pat_idiom_muerto.sub("", clausula)
+            m_inc = pat_incap.search(clausula_sin_idiom)
+            es_incap_real = bool(m_inc and not pat_neg_hip_prev.search(clausula_sin_idiom[:m_inc.start()]))
+            if not es_incap_real:
+                m_desv = pat_desvanecio_refl.search(clausula_sin_idiom)
+                if m_desv and not pat_neg_hip_prev.search(clausula_sin_idiom[:m_desv.start()]) and not pat_suj_no_humano_desv.search(clausula_sin_idiom):
+                    es_incap_real = True
+            if es_incap_real:
+                clausulas_incap_hit = True
                 for _, _, _, pid_m, es_o in self.ctx.dialogo_nlp.buscar_menciones_personajes(clausula):
                     if not es_o:
                         getattr(self.ctx, "personajes_incapacitados_escena", set()).add(pid_m)
@@ -135,12 +155,16 @@ class SincronizadorCognitivoPOV:
                 self.ctx.ultimo_parrafo_mencion[m_pid_esc] = total_parrafos_emitidos
 
         incapacitados = getattr(self.ctx, "personajes_incapacitados_escena", set())
-        sujetos_narracion = [s_pid for _, _, _, s_pid, es_obj in menciones_narracion if not es_obj and s_pid not in incapacitados]
-
         pat_accion = re.compile(
             r'\b(?:camin|entr|avanz|acerc|mir|observ|sac|tom|dio|sent|levant|asinti|sonri|frunci|suspir|empuj|avanz|cerr|abri|detuv|qued|apoy|examin)\w*',
             re.IGNORECASE
         )
+        if pat_accion.search(linea_sin_dialogo) and not clausulas_incap_hit:
+            for _, _, _, m_pid_act, es_obj in menciones_narracion:
+                if not es_obj:
+                    incapacitados.discard(m_pid_act)
+
+        sujetos_narracion = [s_pid for _, _, _, s_pid, es_obj in menciones_narracion if not es_obj and s_pid not in incapacitados]
         if pat_accion.search(linea_sin_dialogo):
             for s_pid in sujetos_narracion:
                 getattr(self.ctx, "personajes_con_accion_fisica_escena", set()).add(s_pid)

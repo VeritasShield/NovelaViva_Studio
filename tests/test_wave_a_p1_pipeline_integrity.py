@@ -106,20 +106,32 @@ def test_03_inc1_defense_in_depth_trailing_text_after_closing_div_preserved() ->
 
 
 def test_04_inc2_beat_split_propagates_speaker_tag_preventing_ping_pong_theft() -> None:
-    """Incidente 2: Tras turno de Marcus, dividir ⟦H:elena⟧ —A —susurró Elena—. ¿B? mantiene ambos en elena."""
+    """Incidente 2 + A4b: `—. ¿B?` mantiene 1 turno RAE; `—. —¿B?` divide y propaga `⟦H:elena⟧`."""
     parser = _crear_parser_prueba()
-    texto = (
+    texto_rae = (
         "⟦H:marcus⟧ —Entendido.\n\n"
         "⟦H:elena⟧ —No puedo creerlo —susurró Elena—. ¿De verdad lo hiciste?"
     )
-    validado = ValidadorDobleCheck.validar_capitulo(texto, texto, es_ingles=False, db_personajes=parser.db_personajes)
-    elems = parser.parsear_capitulo(validado, es_tier_gemini=True)
-    dialogos = [e for e in elems if e.tipo == "dialogo"]
-    assert len(dialogos) == 3
-    assert dialogos[0].personaje_id == "marcus"
-    assert dialogos[1].personaje_id == "elena"
-    assert dialogos[2].personaje_id == "elena"
-    assert "c-texto-elena" in dialogos[2].contenido_html
+    val_rae = ValidadorDobleCheck.validar_capitulo(texto_rae, texto_rae, es_ingles=False, db_personajes=parser.db_personajes)
+    elems_rae = parser.parsear_capitulo(val_rae, es_tier_gemini=True)
+    dial_rae = [e for e in elems_rae if e.tipo == "dialogo"]
+    assert len(dial_rae) == 2
+    assert dial_rae[0].personaje_id == "marcus"
+    assert dial_rae[1].personaje_id == "elena"
+    assert "¿De verdad lo hiciste?" in dial_rae[1].contenido_html
+    assert dial_rae[1].contenido_html.count("c-texto-elena") == 2
+
+    parser_split = _crear_parser_prueba()
+    texto_split = (
+        "⟦H:marcus⟧ —Entendido.\n\n"
+        "⟦H:elena⟧ —No puedo creerlo —susurró Elena—. —¿De verdad lo hiciste?"
+    )
+    val_split = ValidadorDobleCheck.validar_capitulo(texto_split, texto_split, es_ingles=False, db_personajes=parser_split.db_personajes)
+    elems_split = parser_split.parsear_capitulo(val_split, es_tier_gemini=True)
+    dial_split = [e for e in elems_split if e.tipo == "dialogo"]
+    assert len(dial_split) == 3
+    assert [d.personaje_id for d in dial_split] == ["marcus", "elena", "elena"]
+    assert "c-texto-elena" in dial_split[2].contenido_html
 
 
 def test_05_inc2_same_turn_and_distinct_turn_no_spurious_emdash_before_h_tag() -> None:
