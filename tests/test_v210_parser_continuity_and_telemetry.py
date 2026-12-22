@@ -202,3 +202,172 @@ def test_2b_token_unico_apellido_no_sobrescribe_ni_colisiona_y_no_falsifica_over
     _, pid_override = parser.procesar_linea_dialogo("⟦H:dario_solis⟧ —Escuchadme todos —dijo Elena.")
     assert pid_override == "elena"
     assert parser._ultimo_audit_dialogo.get("gemini_tag_descartado_razon") == "sobrescrito_por_acotacion"
+
+
+def test_3a_3c_bilingual_site_and_unique_surname_glossary_matching() -> None:
+    from core.ia_gemini_prompt import formatear_micro_glosario_estructurado
+
+    db_p = {
+        "dario_solis": {"nombre_mostrar": "Darío Solis", "alias": ["Darío Solis"], "genero": "M", "personalidad": "Investigador"},
+        "ana_smith": {"nombre_mostrar": "Ana Smith", "alias": ["Ana Smith"], "genero": "F", "personalidad": "Médica"},
+        "luis_smith": {"nombre_mostrar": "Luis Smith", "alias": ["Luis Smith"], "genero": "M", "personalidad": "Inspector"},
+    }
+    db_s = {
+        "sitios": {
+            "libreria_central": {
+                "subtitulo_escena": "Librería de Darío",
+                "nombres_clave": ["Librería de Darío"],
+                "descripcion_visual": "Estantes oscuros de madera y lámparas ámbar.",
+            }
+        }
+    }
+    _, meta_ok = formatear_micro_glosario_estructurado(
+        "Solis entered the bookstore while Smith waited.", db_p, db_s,
+    )
+    assert "dario_solis" in meta_ok["personajes"]
+    assert "ana_smith" not in meta_ok["personajes"]
+    assert "luis_smith" not in meta_ok["personajes"]
+    assert "libreria_central" in meta_ok["sitios"]
+    assert meta_ok["sitios_descartados_sin_match"] == 0
+
+    # Guarda anti-falso-positivo: mención indefinida sin dueño activo no debe coincidir
+    _, meta_indef = formatear_micro_glosario_estructurado(
+        "Someone walked past a bookstore in another district.", db_p, db_s,
+    )
+    assert "libreria_central" not in meta_indef["sitios"]
+    assert meta_indef["sitios_descartados_sin_match"] == 1
+
+
+def test_3b_illustration_continuity_site_atuendo_and_punctuation() -> None:
+    from core.ilustraciones_continuidad import construir_continuidad_slot_detallada
+
+    db_p = {
+        "dario_solis": {
+            "nombre_mostrar": "Darío Solis",
+            "alias": ["Darío"],
+            "genero": "M",
+            "apariencia_visual": "Cabello oscuro y manos de dedos finos.",
+            "atuendo_habitual": "Chaleco gris de lana y camisa blanca.",
+        }
+    }
+    db_s = {
+        "sitios": {
+            "libreria_central": {
+                "subtitulo_escena": "Librería Central",
+                "nombres_clave": ["Librería Central"],
+                "descripcion_visual": "Estantes altos de roble con luz cálida.",
+            }
+        }
+    }
+    prompt, _, meta_p, meta_s = construir_continuidad_slot_detallada(
+        "Darío revisa los estantes dentro de la librería silenciosa", "Calma nocturna.",
+        db_personajes=db_p, db_sitios=db_s, cap_stem="capitulo_2",
+    )
+    assert [m["id"] for m in meta_p] == ["dario_solis"]
+    assert [m["id"] for m in meta_s] == ["libreria_central"]
+    assert "Estantes altos de roble con luz cálida" in prompt
+    assert "Chaleco gris de lana y camisa blanca" in prompt
+    assert ".)." not in prompt
+
+    # Dos librerías ambiguas sin dueño + mención indefinida no disparan falso positivo
+    db_s_amb = {
+        "sitios": {
+            "libreria_norte": {"subtitulo_escena": "Librería Norte", "nombres_clave": ["Librería Norte"], "descripcion_visual": "Norte."},
+            "libreria_sur": {"subtitulo_escena": "Librería Sur", "nombres_clave": ["Librería Sur"], "descripcion_visual": "Sur."},
+        }
+    }
+    _, _, _, meta_s_amb = construir_continuidad_slot_detallada(
+        "Alguien caminó frente a una librería cualquiera.", "", db_personajes={}, db_sitios=db_s_amb,
+    )
+    assert meta_s_amb == []
+
+
+def test_4a_4b_no_multi_ellipses_and_initial_visual_telemetry_separation() -> None:
+    from core.ia_entidades_unificadas import procesar_deltas_entidades
+    from core.ia_gemini_prompt import formatear_micro_glosario_estructurado
+
+    db_p_vis = {
+        "elena": {
+            "nombre_mostrar": "Elena",
+            "alias": ["Elena"],
+            "genero": "F",
+            "apariencia_visual": "Ojos ámbar de mirada serena, cabello plateado recogido con precisión habitual...",
+            "atuendo_habitual": "Abrigo largo azul marino con botones de latón pulido.",
+            "personalidad": "Estratega observadora y metódica en misiones diplomáticas complejas...",
+        }
+    }
+    bloque, _ = formatear_micro_glosario_estructurado("Elena sonrió.", db_p_vis, {})
+    assert "...." not in bloque
+    assert "……" not in bloque
+
+    db_p: dict = {}
+    db_s: dict = {"sitios": {}}
+    _, stats_new = procesar_deltas_entidades(
+        [{
+            "id": "nuevo_id",
+            "tipo": "personaje",
+            "nombre_mostrar": "Ciro Valdés",
+            "alias": ["Ciro Valdés"],
+            "genero": "M",
+            "apariencia_visual": "Alto, ojos grises y barba corta",
+            "atuendo_habitual": "Abrigo negro de viaje",
+        }],
+        "⟦H:nuevo_id⟧ —Hola —dijo Ciro Valdés.",
+        db_p,
+        db_s,
+        nombre_capitulo="capitulo_1",
+    )
+    assert stats_new["cambios_visuales"] == 0
+    assert stats_new["cambios_visuales_ids"] == []
+    assert stats_new["perfiles_visuales_iniciales_ids"] == ["nuevo_id"]
+
+    _, stats_upd = procesar_deltas_entidades(
+        [{"id": "nuevo_id", "accion": "rasgo_visual", "rasgo": "Cicatriz fina en la ceja derecha"}],
+        "Ciro Valdés asintió.",
+        db_p,
+        db_s,
+        nombre_capitulo="capitulo_2",
+    )
+    assert stats_upd["cambios_visuales"] == 1
+    assert stats_upd["cambios_visuales_ids"] == ["nuevo_id"]
+    assert stats_upd["perfiles_visuales_iniciales_ids"] == []
+
+
+def test_4c_4d_dialogue_fx_caps_guillemet_comma_and_no_fallback_override() -> None:
+    import json as _json
+    from core.motor_efectos import MotorEfectos
+    from core.sanitizador_comillas import convertir_comillas_a_rayas
+
+    lexico = _json.loads((_BASE_DIR / "global_db" / "lexico_efectos.json").read_text(encoding="utf-8"))
+    verbos = _cargar_verbos_dialogo()
+    vinetas = _json.loads((_BASE_DIR / "global_db" / "banco_vinetas_svg.json").read_text(encoding="utf-8"))
+    motor = MotorEfectos(lexico, verbos, vinetas, {})
+
+    largo_sus = "… " + " ".join(["palabra"] * 34) + ". Segunda oración. Tercera oración."
+    clases_largo_sus, _, _ = motor._evaluar_capas_a_b(largo_sus, "dijo Elena.")
+    assert "escala-susurro" not in clases_largo_sus
+
+    largo_fuerte = " ".join(["nota"] * 28) + ". ¡Basta ya! Tercera frase larga."
+    clases_largo_fuerte, _, _ = motor._evaluar_capas_a_b(largo_fuerte, "dijo Marco.")
+    assert "escala-fuerte" not in clases_largo_fuerte
+
+    clases_corto_sus, _, _ = motor._evaluar_capas_a_b("…No puede ser.", "dijo Elena.")
+    assert "escala-susurro" in clases_corto_sus
+
+    clases_corto_fuerte, _, _ = motor._evaluar_capas_a_b("Espera un segundo. ¡Cuidado!", "dijo Marco.")
+    assert "escala-fuerte" in clases_corto_fuerte
+
+    clases_verbo_sus, _, _ = motor._evaluar_capas_a_b(largo_sus, "susurró Elena.")
+    assert "escala-susurro" in clases_verbo_sus
+
+    clases_verbo_grito, _, _ = motor._evaluar_capas_a_b(largo_fuerte, "gritó Marco.")
+    assert "escala-fuerte" in clases_verbo_grito
+
+    assert convertir_comillas_a_rayas("«Título de Prueba», Darío Solis, un mago.") == "«Título de Prueba», Darío Solis, un mago."
+
+    # Fallback (sin acotación explícita) nunca emite sobrescrito_por_acotacion
+    parser = _crear_parser(habilitar_audit=True)
+    parser.procesar_linea_dialogo("⟦H:no_existe⟧ —Hola —dijo en voz baja.")
+    assert parser._ultimo_audit_dialogo.get("gemini_tag_descartado_razon") == "no_resuelto"
+    parser.procesar_linea_dialogo("⟦H:dario_solis⟧ —Hola, Elena.")
+    assert parser._ultimo_audit_dialogo.get("gemini_tag_descartado_razon") != "sobrescrito_por_acotacion"

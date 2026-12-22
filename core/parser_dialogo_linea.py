@@ -263,7 +263,14 @@ class ProcesadorLineaDialogo:
             origen_atr = OrigenAtribucion.VETO_VOCATIVO
             if gemini_tag_resuelto and personaje_final != gemini_tag_resuelto and not gemini_tag_descartado_razon and not es_hablante_incierto:
                 gemini_tag_descartado_razon = "veto_vocativo"
-        elif gemini_tag_resuelto and personaje_final != gemini_tag_resuelto and not gemini_tag_descartado_razon and not es_hablante_incierto:
+        elif (
+            gemini_tag_resuelto
+            and personaje_final != gemini_tag_resuelto
+            and not gemini_tag_descartado_razon
+            and not es_hablante_incierto
+            and resuelto_por_acotacion
+            and origen_atr == OrigenAtribucion.ACOTACION_EXPLICITA
+        ):
             gemini_tag_descartado_razon = "sobrescrito_por_acotacion"
         if aud_on:
             self.ctx._ultimo_audit_dialogo = {

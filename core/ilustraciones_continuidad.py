@@ -6,7 +6,7 @@ Emite además metadatos estructurados `continuidad_personajes_meta` / `continuid
 
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.ia_entidades_visual import (
     MAX_CHARS_ATUENDO_HABITUAL,
@@ -16,6 +16,7 @@ from core.ia_entidades_visual import (
     normalizar_texto_visual,
     obtener_eventos_activos,
 )
+from core.ia_glosario_matching import buscar_match_sitio_en_texto, construir_indice_sitios
 from core.ilustraciones_editorial import construir_prompt_nano_banana, listar_slots_ilustraciones
 
 MAX_PERSONAJES_PROMPT: int = 4
@@ -55,6 +56,12 @@ def _claves_personaje(pdata: Dict[str, Any], dueños_token: Dict[str, int]) -> L
     return sorted(claves, key=len, reverse=True)
 
 
+def _limpiar_fragmento_cue(valor: Any, max_chars: int) -> str:
+    """Limpia un fragmento de continuidad evitando puntuación terminal duplicada antes de `)`."""
+    limpio = limpiar_descripcion_visual(valor, max_chars)
+    return re.sub(r'(?<!\.\.)[.;,:]+$', '', limpio).strip()
+
+
 def _cue_personaje(
     pid: str, pdata: Dict[str, Any], cap_stem: Optional[str], incluir_atuendo: bool = True,
 ) -> Tuple[str, Optional[Dict[str, str]]]:
@@ -66,18 +73,20 @@ def _cue_personaje(
     etiqueta = _GENERO_ETIQUETA.get(gen_code)
     if etiqueta:
         partes.append(etiqueta)
-    apariencia = limpiar_descripcion_visual(pdata.get("apariencia_visual"), 160)
+    apariencia = _limpiar_fragmento_cue(pdata.get("apariencia_visual"), 160)
     if apariencia:
         partes.append(apariencia)
     for rasgo in obtener_eventos_activos(pdata.get("rasgos_evolutivos"), "rasgo", cap_stem, MAX_EVENTOS_PROMPT):
-        partes.append(limpiar_descripcion_visual(rasgo, 90))
+        r_limp = _limpiar_fragmento_cue(rasgo, 90)
+        if r_limp:
+            partes.append(r_limp)
     if incluir_atuendo:
-        atuendo = limpiar_descripcion_visual(pdata.get("atuendo_habitual"), MAX_CHARS_ATUENDO_HABITUAL)
+        atuendo = _limpiar_fragmento_cue(pdata.get("atuendo_habitual"), MAX_CHARS_ATUENDO_HABITUAL)
         if atuendo:
             partes.append(f"atuendo: {atuendo}")
     if not partes:
         return "", None
-    nombre = limpiar_descripcion_visual(pdata.get("nombre_mostrar") or pid, 60)
+    nombre = _limpiar_fragmento_cue(pdata.get("nombre_mostrar") or pid, 60)
     cue = f"{nombre} ({'; '.join(partes)})"
     return cue, {"id": str(pid), "nombre": nombre, "genero": gen_code, "resumen": cue}
 
@@ -126,14 +135,15 @@ def _claves_sitio(sdata: Dict[str, Any]) -> List[str]:
 
 
 def _cue_sitio(sid: str, sdata: Dict[str, Any], cap_stem: Optional[str]) -> Tuple[str, Optional[Dict[str, str]]]:
-    desc = limpiar_descripcion_visual(sdata.get("descripcion_visual"), 160)
+    desc = _limpiar_fragmento_cue(sdata.get("descripcion_visual"), 160)
     cambios = [
-        limpiar_descripcion_visual(c, MAX_CHARS_EVENTO_VISUAL)
+        _limpiar_fragmento_cue(c, MAX_CHARS_EVENTO_VISUAL)
         for c in obtener_eventos_activos(sdata.get("cambios_visuales"), "detalle", cap_stem, MAX_EVENTOS_PROMPT)
     ]
+    cambios = [c for c in cambios if c]
     if not desc and not cambios:
         return "", None
-    nombre = limpiar_descripcion_visual(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid, 60)
+    nombre = _limpiar_fragmento_cue(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid, 60)
     partes = [p for p in (desc, f"elementos fijos: {', '.join(cambios)}" if cambios else "") if p]
     cue = f"{nombre} ({'; '.join(partes)})"
     return cue, {"id": str(sid), "nombre": nombre, "resumen": cue}
@@ -141,20 +151,23 @@ def _cue_sitio(sid: str, sdata: Dict[str, Any], cap_stem: Optional[str]) -> Tupl
 
 def _detectar_sitios(
     textos: Tuple[str, str], db_sitios: Dict[str, Any], cap_stem: Optional[str],
+    *, db_personajes: Optional[Dict[str, Any]] = None, personajes_activos_ids: Optional[Set[str]] = None,
 ) -> Tuple[List[str], List[Dict[str, str]]]:
     sitios = db_sitios.get("sitios", db_sitios) if isinstance(db_sitios, dict) else {}
+    if not isinstance(sitios, dict) or not sitios:
+        return [], []
+    indice_sitios = construir_indice_sitios(sitios, db_personajes or {})
+    activos = personajes_activos_ids or set()
     hallados: List[Tuple[Tuple[int, int], str, Dict[str, str]]] = []
-    for sid, sdata in (sitios.items() if isinstance(sitios, dict) else []):
+    for sid, sdata in sitios.items():
         if not isinstance(sdata, dict):
             continue
         cue, meta = _cue_sitio(sid, sdata, cap_stem)
         if not cue or not meta:
             continue
-        mejor: Optional[Tuple[int, int]] = None
-        for clave in _claves_sitio(sdata):
-            pos = _buscar(clave, textos)
-            if pos is not None and (mejor is None or pos < mejor):
-                mejor = pos
+        mejor = buscar_match_sitio_en_texto(
+            sid, sdata, textos, indice_sitios, activos, claves_directas=_claves_sitio(sdata),
+        )
         if mejor is not None:
             hallados.append((mejor, cue, meta))
     hallados.sort(key=lambda x: x[0])
@@ -173,7 +186,10 @@ def construir_continuidad_slot_detallada(
         _detectar_personajes(textos, db_personajes, cap_stem, incluir_atuendo=incluir_atuendo)
         if isinstance(db_personajes, dict) else ([], [])
     )
-    cues_s, meta_s = _detectar_sitios(textos, db_sitios or {}, cap_stem)
+    activos_p = {m["id"] for m in meta_p}
+    cues_s, meta_s = _detectar_sitios(
+        textos, db_sitios or {}, cap_stem, db_personajes=db_personajes, personajes_activos_ids=activos_p,
+    )
     if not cues_p and not cues_s:
         return construir_prompt_nano_banana(escena, pie), {"personajes": [], "sitios": []}, [], []
     partes = [construir_prompt_nano_banana(escena, "")]
@@ -181,7 +197,7 @@ def construir_continuidad_slot_detallada(
         partes.append(f"Continuidad de personajes: {'; '.join(cues_p)}.")
     if cues_s:
         partes.append(f"Continuidad del escenario: {'; '.join(cues_s)}.")
-    pie_limpio = re.sub(r'\s+', ' ', str(pie or "")).strip()
+    pie_limpio = re.sub(r'\s+', ' ', str(pie or "")).strip().rstrip(".")
     if pie_limpio:
         partes.append(f"Atmósfera clave: {pie_limpio}.")
     return " ".join(partes), {"personajes": cues_p, "sitios": cues_s}, meta_p, meta_s

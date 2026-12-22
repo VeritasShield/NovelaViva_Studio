@@ -30,7 +30,9 @@ from core.ia_entidades_rescate import (
     rescatar_entidades_desde_tags_inline,
 )
 from core.ia_entidades_visual import (
+    acumular_telemetria_visual,
     extraer_capitulo_delta,
+    extraer_delta_visual,
     fusionar_visual_personaje,
     fusionar_visual_sitio,
 )
@@ -46,28 +48,6 @@ logger = logging.getLogger("NovelaViva.EntidadesUnificadas")
 
 MAX_AUTO_REGISTRO_POR_LOTE: int = 8
 MAX_PROPUESTAS_POR_LOTE: int = 12
-
-
-def _delta_visual(item: Dict[str, Any], base: str, lista: str, singular: Tuple[str, ...], cap_num: int) -> Dict[str, Any]:
-    """Normaliza campos visuales de un delta (base + `atuendo_habitual` + lista + singular) para fusionar."""
-    crudo = item.get(lista)
-    inc: Dict[str, Any] = {base: item.get(base), lista: list(crudo) if isinstance(crudo, list) else []}
-    if base == "apariencia_visual" and (item.get("atuendo_habitual") or item.get("atuendo")):
-        inc["atuendo_habitual"] = item.get("atuendo_habitual") or item.get("atuendo")
-    unico = next((item.get(k) for k in singular if item.get(k)), None)
-    if unico:
-        inc[lista].append({singular[0]: unico, "desde_capitulo": cap_num})
-    return inc
-
-
-def _acumular_vis_tel(stats: Dict[str, Any], tel: Dict[str, int], ent_id: Optional[str] = None) -> None:
-    stats["cambios_visuales_rechazados_efimero"] += tel.get("rechazados_efimero", 0)
-    stats["cambios_visuales_duplicados"] += tel.get("duplicados", 0)
-    stats["cambios_visuales_truncados"] += tel.get("truncados", 0)
-    if ent_id:
-        ids = stats.setdefault("cambios_visuales_ids", [])
-        if ent_id not in ids:
-            ids.append(ent_id)
 
 
 def _encolar_propuesta(
@@ -123,12 +103,12 @@ def _procesar_delta_sitio(
         ]
         modificado = False
         vis_tel: Dict[str, int] = {}
-        if fusionar_visual_sitio(sitio_act, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel):
+        if fusionar_visual_sitio(sitio_act, extraer_delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel):
             modificado = True
             stats["cambios_visuales"] = stats.get("cambios_visuales", 0) + 1
-            _acumular_vis_tel(stats, vis_tel, canon_sid)
+            acumular_telemetria_visual(stats, vis_tel, canon_sid)
         else:
-            _acumular_vis_tel(stats, vis_tel)
+            acumular_telemetria_visual(stats, vis_tel)
         if nuevas_c:
             sitio_act["nombres_clave"] = [*claves_act, *nuevas_c]
             modificado = True
@@ -151,14 +131,13 @@ def _procesar_delta_sitio(
         "color_atmosfera": "#1e1b4b", "clase_extra": "",
     }
     vis_tel_n: Dict[str, int] = {}
-    if fusionar_visual_sitio(datos_s, _delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel_n):
-        _acumular_vis_tel(stats, vis_tel_n, sid)
-    else:
-        _acumular_vis_tel(stats, vis_tel_n)
+    tiene_vis_inicial_s = fusionar_visual_sitio(datos_s, extraer_delta_visual(item, "descripcion_visual", "cambios_visuales", ("detalle", "cambio"), cap_num), cap_num, telemetria=vis_tel_n)
     test_s, fue_purgado = purgar_sitios_polucionados({"sitios": {sid: datos_s}, "cajas_especiales": {}}, texto_contexto=texto_limpio)
     if fue_purgado and sid not in test_s.get("sitios", {}):
+        acumular_telemetria_visual(stats, vis_tel_n)
         stats["descartadas"] += 1
         return
+    acumular_telemetria_visual(stats, vis_tel_n, sid if tiene_vis_inicial_s else None, es_inicial=True)
     if accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE:
         db_sitios.setdefault("sitios", {})[sid] = test_s["sitios"][sid]
         if repositorio and slug:
@@ -183,7 +162,7 @@ def procesar_deltas_entidades(
         "slugs_remapeados": 0, "malformadas": 0, "rescatadas_inline": 0, "rescatadas_cold_start": 0,
         "cambios_visuales": 0, "cambios_visuales_rechazados_efimero": 0,
         "cambios_visuales_duplicados": 0, "cambios_visuales_truncados": 0,
-        "cambios_visuales_ids": [],
+        "cambios_visuales_ids": [], "perfiles_visuales_iniciales_ids": [],
     }
     mapa_remap: Dict[str, str] = {}
     if not deltas:
@@ -243,13 +222,13 @@ def procesar_deltas_entidades(
                     repositorio.actualizar_o_crear_personaje(slug, canon_pid, {**pdata, "alias": pdata["alias"]}, proteger_existente=True)
                 stats["alias_fusionados"] += 1
             vis_tel_p: Dict[str, int] = {}
-            if fusionar_visual_personaje(pdata, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_p):
+            if fusionar_visual_personaje(pdata, extraer_delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_p):
                 if repositorio and slug:
                     repositorio.actualizar_o_crear_personaje(slug, canon_pid, dict(pdata), proteger_existente=True)
                 stats["cambios_visuales"] += 1
-                _acumular_vis_tel(stats, vis_tel_p, canon_pid)
+                acumular_telemetria_visual(stats, vis_tel_p, canon_pid)
             else:
-                _acumular_vis_tel(stats, vis_tel_p)
+                acumular_telemetria_visual(stats, vis_tel_p)
             if ent_id != canon_pid:
                 mapa_remap[ent_id] = canon_pid
             continue
@@ -264,14 +243,13 @@ def procesar_deltas_entidades(
         cand_p = {"nombre_mostrar": nombre, "alias": aliases, "genero": genero, "personalidad": rol}
         vis_p: Dict[str, Any] = {}
         vis_tel_np: Dict[str, int] = {}
-        if fusionar_visual_personaje(vis_p, _delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_np):
-            _acumular_vis_tel(stats, vis_tel_np, ent_id)
-        else:
-            _acumular_vis_tel(stats, vis_tel_np)
+        tiene_vis_inicial_p = fusionar_visual_personaje(vis_p, extraer_delta_visual(item, "apariencia_visual", "rasgos_evolutivos", ("rasgo", "detalle"), cap_num), cap_num, telemetria=vis_tel_np)
         purged, _ = purgar_entidades_polucionadas({ent_id: cand_p})
         if ent_id not in purged or not es_nombre_valido(nombre, texto_completo=texto_limpio):
+            acumular_telemetria_visual(stats, vis_tel_np)
             stats["descartadas"] += 1
             continue
+        acumular_telemetria_visual(stats, vis_tel_np, ent_id if tiene_vis_inicial_p else None, es_inicial=True)
         citado_inline = bool(re.search(rf'⟦[HP]:{re.escape(ent_id)}[⟧|]', texto_limpio, re.IGNORECASE))
         alta_confianza = accion != "propuesta" and stats["auto_registradas"] < MAX_AUTO_REGISTRO_POR_LOTE and (citado_inline or len(nombre) >= 3)
         if alta_confianza:

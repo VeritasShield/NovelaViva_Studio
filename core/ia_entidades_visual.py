@@ -35,11 +35,13 @@ __all__ = [
     "MAX_CHARS_GLOSARIO_VISUAL_SITIO",
     "MAX_CHARS_VISUAL_BASE",
     "MAX_EVENTOS_VISUALES",
+    "acumular_telemetria_visual",
     "es_atuendo_situacional_o_efimero",
     "es_detalle_visual_efimero",
     "es_rasgo_adquirido_evolutivo",
     "escena_omite_atuendo_habitual",
     "extraer_capitulo_delta",
+    "extraer_delta_visual",
     "fusionar_visual_personaje",
     "fusionar_visual_sitio",
     "limpiar_descripcion_visual",
@@ -258,7 +260,7 @@ def obtener_eventos_activos(lista_raw: Any, campo_texto: str, cap_stem: Optional
 
 
 def resumir_visual_para_glosario(entidad: Dict[str, Any], tipo: str, cap_stem: Optional[str] = None) -> str:
-    """Resumen compacto filtrado por capítulo para `[GLOSARIO ESTRUCTURADO]` ('' si no hay datos)."""
+    """Resumen compacto filtrado por capítulo para `[GLOSARIO ESTRUCTURADO]` (truncado único al final)."""
     if not isinstance(entidad, dict):
         return ""
     es_sitio = tipo == "sitio"
@@ -266,9 +268,37 @@ def resumir_visual_para_glosario(entidad: Dict[str, Any], tipo: str, cap_stem: O
         ("descripcion_visual", "cambios_visuales", "detalle") if es_sitio else ("apariencia_visual", "rasgos_evolutivos", "rasgo")
     )
     tope_chars = MAX_CHARS_GLOSARIO_VISUAL_SITIO if es_sitio else MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE
-    partes = [limpiar_descripcion_visual(entidad.get(campo_base), tope_chars)]
+    partes = [limpiar_descripcion_visual(entidad.get(campo_base), 1000).rstrip(".…")]
     if not es_sitio and entidad.get("atuendo_habitual"):
-        partes.append(limpiar_descripcion_visual(entidad.get("atuendo_habitual"), tope_chars))
-    partes.extend(obtener_eventos_activos(entidad.get(campo_lista), campo_texto, cap_stem, 3))
+        partes.append(limpiar_descripcion_visual(entidad.get("atuendo_habitual"), 1000).rstrip(".…"))
+    partes.extend(a.rstrip(".…") for a in obtener_eventos_activos(entidad.get(campo_lista), campo_texto, cap_stem, 3))
     resumen = "; ".join(p for p in partes if p).replace("|", "/")
     return truncar_por_palabras(resumen, tope_chars)[0]
+
+
+def extraer_delta_visual(
+    item: Dict[str, Any], base: str, lista: str, singular: Tuple[str, ...], cap_num: int,
+) -> Dict[str, Any]:
+    """Normaliza campos visuales de un delta (base + `atuendo_habitual` + lista + singular) para fusionar."""
+    crudo = item.get(lista)
+    inc: Dict[str, Any] = {base: item.get(base), lista: list(crudo) if isinstance(crudo, list) else []}
+    if base == "apariencia_visual" and (item.get("atuendo_habitual") or item.get("atuendo")):
+        inc["atuendo_habitual"] = item.get("atuendo_habitual") or item.get("atuendo")
+    unico = next((item.get(k) for k in singular if item.get(k)), None)
+    if unico:
+        inc[lista].append({singular[0]: unico, "desde_capitulo": cap_num})
+    return inc
+
+
+def acumular_telemetria_visual(
+    stats: Dict[str, Any], tel: Dict[str, int], ent_id: Optional[str] = None, *, es_inicial: bool = False,
+) -> None:
+    """Acumula contadores visuales; separa perfiles iniciales de entidades nuevas respecto a `cambios_visuales_ids`."""
+    stats["cambios_visuales_rechazados_efimero"] += tel.get("rechazados_efimero", 0)
+    stats["cambios_visuales_duplicados"] += tel.get("duplicados", 0)
+    stats["cambios_visuales_truncados"] += tel.get("truncados", 0)
+    if ent_id:
+        clave = "perfiles_visuales_iniciales_ids" if es_inicial else "cambios_visuales_ids"
+        ids = stats.setdefault(clave, [])
+        if ent_id not in ids:
+            ids.append(ent_id)

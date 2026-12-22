@@ -202,12 +202,13 @@ def convertir_comillas_a_rayas(texto: str) -> str:
 
         # Regla 1: Diálogo seguido de acotación (con o sin raya antes del verbo)
         m_acot_final = re.match(
-            r'^[“"”«]\s*([^”"“»\n]+?)\s*[,]?\s*[”"“»]\s*,?\s*(?:—\s*)?([a-zA-ZáéíóúñÁÉÍÓÚÑ]+.*)$',
+            r'^[“"”«]\s*([^”"“»\n]+?)\s*[,]?\s*[”"“»]\s*(,)?\s*(?:—\s*)?([a-zA-ZáéíóúñÁÉÍÓÚÑ]+.*)$',
             linea_limpia
         )
         if m_acot_final:
             habla = m_acot_final.group(1).strip()
-            acotacion = m_acot_final.group(2).strip()
+            coma_post = m_acot_final.group(2) or ""
+            acotacion = m_acot_final.group(3).strip()
             tiene_modificador_interno = bool(re.search(
                 r'\b(?:to\s+(?:himself|herself|themselves|oneself)|internally|silently|'
                 r'para\s+s[ií](?:\s+mism[oa])?|para\s+sus\s+adentros|interiormente|en\s+silencio)\b',
@@ -220,7 +221,7 @@ def convertir_comillas_a_rayas(texto: str) -> str:
                     lineas_convertidas.append(f"—{habla}\n\n{acotacion}")
                     continue
                 else:
-                    lineas_convertidas.append(f"«{habla}» {acotacion}")
+                    lineas_convertidas.append(f"«{habla}»{coma_post} {acotacion}")
                     continue
             lineas_convertidas.append(f"—{habla} —{acotacion}")
             continue

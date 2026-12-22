@@ -382,9 +382,9 @@ def test_05_audit_json_p1_and_p2_telemetry(tmp_path: Path) -> None:
     datos = col.construir_registro().to_dict()
     assert [e["nombre"] for e in datos["etapas"]] == ["parseo_y_atribucion", "parser_preprocesamiento"]
 
-    # P2: sitios_totales_db & sitios_descartados_sin_match
+    # P2: sitios_totales_db & sitios_descartados_sin_match (unmatched site discarded; Wave 2 matches definite EN↔ES bookstore)
     _, gmeta = formatear_micro_glosario_estructurado(
-        "The hero entered the quiet bookstore.",
+        "The hero entered a quiet tavern.",
         {},
         {"sitios": {"libreria_antigua": {"subtitulo_escena": "Librería Antigua", "nombres_clave": ["La Librería"]}}},
     )

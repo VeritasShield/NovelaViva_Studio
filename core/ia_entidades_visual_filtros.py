@@ -70,9 +70,9 @@ def truncar_por_palabras(texto: str, max_chars: int) -> Tuple[str, bool]:
         prefijo, _ = corte.rsplit(" ", 1)
         if len(prefijo) >= int(limite * 0.45):
             corte = prefijo
-    corte = corte.rstrip(" ,;:-–—(")
+    corte = corte.rstrip(" ,;:-–—(.…")
     if not corte:
-        corte = limpio[:limite].rstrip()
+        corte = limpio[:limite].rstrip(" .…")
     return f"{corte}...", True
 
 

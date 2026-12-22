@@ -39,7 +39,7 @@ def extraer_tokens_unicos_personajes(db_personajes: Dict[str, Any]) -> Dict[str,
     for pid, pdata in db_personajes.items():
         if not isinstance(pdata, dict):
             continue
-        fuentes = [str(pdata.get("nombre", "") or "")]
+        fuentes = [str(pdata.get("nombre", "") or ""), str(pdata.get("nombre_mostrar", "") or "")]
         alias = pdata.get("alias", [])
         if isinstance(alias, list):
             fuentes.extend(str(a or "") for a in alias)

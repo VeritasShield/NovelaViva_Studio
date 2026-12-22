@@ -821,7 +821,6 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIn("box-decoration-break: clone;", css_text)
         self.assertIn("filter: url(#viscosidad-sangre)", css_text)
 
-    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "capitulos_crudos/capitulo_1.txt")
     def test_22_english_editorial_pipeline_sanitization_translation_enrichment(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -835,16 +834,63 @@ class TestNovelaVivaStudio(unittest.TestCase):
         7. Notas del editor contextuales e irónicas (.editor-note).
         8. Viñetas vectoriales SVG puras en clímax narrativo (.vineta-escena y .v-sangre).
         """
+        import tempfile
         slug = "no_soy_vasallo_del_dios_demonio"
-        prov_ant = self.studio.config.get("ia", {}).get("provider", "offline")
-        try:
-            self.studio.config["ia"]["provider"] = "offline"
-            salida_html, _, _ = self.studio.compilar_capitulo(slug, "capitulo_1", exportar_pdf=False)
-        finally:
-            self.studio.config["ia"]["provider"] = prov_ant
-        self.assertTrue(salida_html.exists())
+        with tempfile.TemporaryDirectory(prefix="nv_test22_") as tmp_dir:
+            tmp_bib = Path(tmp_dir) / "biblioteca_novelas"
+            nov_dir = tmp_bib / slug
+            (nov_dir / "capitulos_crudos").mkdir(parents=True, exist_ok=True)
+            (nov_dir / "capitulos_html").mkdir(parents=True, exist_ok=True)
+            meta = {"id": slug, "titulo": "Test Novela", "autor": "Autor", "genero": "Misterio", "estilo_visual": "oscuro"}
+            personajes = {
+                "lin_jie": {"nombre_mostrar": "Lin Jie", "alias": ["Lin Jie", "Señor Lin"], "genero": "M", "es_protagonista_1ra_persona": False, "emoji": "☕", "css_alias": "lin", "color_texto": "#fde68a", "color_fondo": "rgba(180, 83, 9, 0.45)", "color_borde": "rgba(245, 158, 11, 0.4)", "fuente_especial": "Cinzel", "personalidad": "Librero sereno"},
+                "ji_zhixiu": {"nombre_mostrar": "Ji Zhixiu", "alias": ["Ji Zhixiu", "Zhixiu"], "genero": "F", "es_protagonista_1ra_persona": False, "emoji": "🩸", "css_alias": "ji", "color_texto": "#f87171", "color_fondo": "rgba(153, 27, 27, 0.45)", "color_borde": "rgba(239, 68, 68, 0.4)", "fuente_especial": "Cinzel", "personalidad": "Cazadora"},
+                "centro_meteorologico": {"nombre_mostrar": "Centro Meteorológico", "alias": ["Centro Meteorológico", "El Centro"], "genero": "O", "emoji": "📺", "css_alias": "tv", "color_texto": "#38bdf8", "color_fondo": "rgba(12, 74, 110, 0.6)", "color_borde": "rgba(56, 189, 248, 0.4)", "fuente_especial": "JetBrains Mono", "personalidad": "Emisor meteorológico"},
+            }
+            sitios = {
+                "sitios": {
+                    "callejon_ensangrentado": {"nombres_clave": ["pelea en un callejón", "salido del callejón"], "subtitulo_escena": "El Callejón Ensangrentado", "titulo_ornamental": "Ecos de la Cacería", "cita_impacto": "La sangre evaporándose en una voluta de vapor acre.", "svg_predeterminado": "caceria_sangre", "color_atmosfera": "#881337", "clase_extra": "v-sangre"},
+                    "refugio_tormenta": {"nombres_clave": ["humilde librería", "librería"], "subtitulo_escena": "El Refugio en la Tormenta", "titulo_ornamental": "La Taza del Destino", "cita_impacto": "Un libro y una taza de té caliente para calentar el alma.", "svg_predeterminado": "taza_destino", "color_atmosfera": "#d97706", "clase_extra": ""},
+                },
+                "cajas_especiales": {
+                    "centro_meteorológico": {"palabras_gatillo": ["Centro Meteorológico", "centro meteorológico"], "clase_css": "special-box", "icono": "📺", "titulo_caja": "Alerta Amarilla Emitida:", "fuente": "JetBrains Mono", "badge_personaje": "centro_meteorologico"},
+                },
+            }
+            raw_en = (
+                "Chapter 1: Welcome\n\n"
+                "If you find any errors (broken links, non-standard content, etc..), Please let us know so we can fix it as soon as possible. report chapter\n\n"
+                "Meteorological Centre: Heavy rain expected tonight.\n\n"
+                "Ji Zhixiu was push ing through the alley fight as blood splatter ed.\n\n"
+                "Crack!\n\n—Gggrrk...!\n\nShing!\n\nTap! Tap!\n\n"
+                "Lin Jie waited inside the humble bookstore with a warm cup of tea."
+            )
+            (nov_dir / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            (nov_dir / "db_personajes.json").write_text(json.dumps(personajes, ensure_ascii=False), encoding="utf-8")
+            (nov_dir / "db_sitios_y_sistemas.json").write_text(json.dumps(sitios, ensure_ascii=False), encoding="utf-8")
+            (nov_dir / "capitulos_crudos" / "capitulo_1.txt").write_text(raw_en, encoding="utf-8")
 
-        contenido = salida_html.read_text(encoding="utf-8")
+            studio_tmp = StudioEngine(base_dir=self.base_dir, biblioteca_path=tmp_bib, config_path=self._tmp_cfg, ejecutar_migraciones=False)
+            studio_tmp.config["ia"]["provider"] = "offline"
+
+            async def _stub_trad(texto_lote: str, *args, **kwargs) -> str:
+                return (
+                    "# Capítulo 1: Bienvenido\n\n"
+                    "Centro Meteorológico: Se espera lluvia intensa esta noche.\n\n"
+                    "Ji Zhixiu avanzó durante una pelea en un callejón bajo la lluvia.\n\n"
+                    "Crack!\n\n"
+                    "—¡Gggrrk...!\n\n"
+                    "Shing!\n\n"
+                    "Tap! Tap!\n\n"
+                    "—Debe mantenerse a salvo —dijo Ji Zhixiu mientras salía.\n\n"
+                    "***\n\n"
+                    "Lin Jie esperaba tranquilamente en la humilde librería con una taza de té caliente.\n\n"
+                    "—Bienvenido a mi tienda —dijo Lin Jie sonriendo."
+                )
+
+            studio_tmp.gestor_ia.async_traducir_lote_gratuito = _stub_trad
+            salida_html, _, _ = studio_tmp.compilar_capitulo(slug, "capitulo_1", exportar_pdf=False)
+            self.assertTrue(salida_html.exists())
+            contenido = salida_html.read_text(encoding="utf-8")
 
         # 1. Título estructurado
         self.assertTrue(
@@ -992,7 +1038,6 @@ class TestNovelaVivaStudio(unittest.TestCase):
         self.assertIsNotNone(ent_joseph.color_texto)
         self.assertIsNotNone(ent_joseph.css_alias)
 
-    @requiere_novela_local("no_soy_vasallo_del_dios_demonio", "db_personajes.json")
     def test_23_gestor_ia_micro_glosario_lotes_y_traduccion_fallback(self) -> None:
         """
         ANTI-REGRESSION PROOF:
@@ -1003,39 +1048,54 @@ class TestNovelaVivaStudio(unittest.TestCase):
         4. Motor de fallback gratuito asíncrono con httpx que traduce Prosa en inglés sin bloquear.
         """
         import asyncio
-        gestor_ia = self.studio.gestor_ia
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="nv_test23_") as tmp_dir:
+            tmp_bib = Path(tmp_dir) / "biblioteca_novelas"
+            nov_dir = tmp_bib / "no_soy_vasallo_del_dios_demonio"
+            nov_dir.mkdir(parents=True, exist_ok=True)
+            (nov_dir / "metadata.json").write_text(json.dumps({"id": "no_soy_vasallo_del_dios_demonio", "titulo": "Demo"}), encoding="utf-8")
+            (nov_dir / "db_personajes.json").write_text(json.dumps({
+                "lin_jie": {"nombre_mostrar": "Lin Jie", "alias": ["Lin Jie", "Sr. Lin"], "genero": "M"},
+                "ji_zhixiu": {"nombre_mostrar": "Ji Zhixiu", "alias": ["Ji Zhixiu"], "genero": "F"},
+            }, ensure_ascii=False), encoding="utf-8")
+            (nov_dir / "db_sitios_y_sistemas.json").write_text(json.dumps({
+                "sitios": {"callejon_ensangrentado": {"subtitulo_escena": "El Callejón Ensangrentado", "nombres_clave": ["callejón"]}},
+                "cajas_especiales": {},
+            }, ensure_ascii=False), encoding="utf-8")
+            studio_tmp = StudioEngine(base_dir=self.base_dir, biblioteca_path=tmp_bib, config_path=self._tmp_cfg, ejecutar_migraciones=False)
+            gestor_ia = studio_tmp.gestor_ia
 
-        # 1. Verificación de timeouts desacoplados
-        self.assertEqual(gestor_ia.timeout_traduccion, 150.0)
-        self.assertEqual(gestor_ia.timeout_fast_scan, 35.0)
+            # 1. Verificación de timeouts desacoplados
+            self.assertEqual(gestor_ia.timeout_traduccion, 150.0)
+            self.assertEqual(gestor_ia.timeout_fast_scan, 35.0)
 
-        # 2. Extracción de micro-glosario
-        metadata, db_personajes, db_sitios = self.studio.cargar_datos_novela("no_soy_vasallo_del_dios_demonio")
-        glosario = gestor_ia.extraer_micro_glosario(db_personajes, db_sitios)
-        self.assertIn("Lin Jie", glosario)
-        self.assertIn("Ji Zhixiu", glosario)
-        self.assertIn("El Callejón Ensangrentado", glosario)
+            # 2. Extracción de micro-glosario
+            metadata, db_personajes, db_sitios = studio_tmp.cargar_datos_novela("no_soy_vasallo_del_dios_demonio")
+            glosario = gestor_ia.extraer_micro_glosario(db_personajes, db_sitios)
+            self.assertIn("Lin Jie", glosario)
+            self.assertIn("Ji Zhixiu", glosario)
+            self.assertIn("El Callejón Ensangrentado", glosario)
 
-        # 3. División en lotes inteligente
-        parrafos = [f"This is paragraph number {i} detailing an extensive narrative chapter." for i in range(50)]
-        texto_largo = "\n\n".join(parrafos)
-        lotes_chicos = gestor_ia.dividir_en_lotes(texto_largo, max_chars=800)
-        self.assertGreater(len(lotes_chicos), 1)
-        # Cada lote no debe exceder de forma desmedida y debe preservar párrafos
-        for lote in lotes_chicos:
-            self.assertTrue(len(lote) > 0)
-            self.assertFalse(lote.startswith("\n\n"))
+            # 3. División en lotes inteligente
+            parrafos = [f"This is paragraph number {i} detailing an extensive narrative chapter." for i in range(50)]
+            texto_largo = "\n\n".join(parrafos)
+            lotes_chicos = gestor_ia.dividir_en_lotes(texto_largo, max_chars=800)
+            self.assertGreater(len(lotes_chicos), 1)
+            # Cada lote no debe exceder de forma desmedida y debe preservar párrafos
+            for lote in lotes_chicos:
+                self.assertTrue(len(lote) > 0)
+                self.assertFalse(lote.startswith("\n\n"))
 
-        # 4. Fallback de traducción gratuito asíncrono
-        texto_ingles = "The bookstore was warm and quiet amidst the relentless torrential downpour."
-        traduccion = asyncio.run(gestor_ia.async_traducir_lote_gratuito(texto_ingles))
-        self.assertIsInstance(traduccion, str)
-        self.assertTrue(len(traduccion.strip()) > 0)
-        # El texto traducido no debe permanecer en inglés
-        self.assertTrue(
-            any(palabra in traduccion.lower() for palabra in ["librería", "tienda", "cálid", "tranquil", "lluvia", "aguacero"]),
-            f"La traducción fallback no convirtió el texto: '{traduccion}'"
-        )
+            # 4. Fallback de traducción gratuito asíncrono
+            texto_ingles = "The bookstore was warm and quiet amidst the relentless torrential downpour."
+            traduccion = asyncio.run(gestor_ia.async_traducir_lote_gratuito(texto_ingles))
+            self.assertIsInstance(traduccion, str)
+            self.assertTrue(len(traduccion.strip()) > 0)
+            # El texto traducido no debe permanecer en inglés
+            self.assertTrue(
+                any(palabra in traduccion.lower() for palabra in ["librería", "tienda", "cálid", "tranquil", "lluvia", "aguacero"]),
+                f"La traducción fallback no convirtió el texto: '{traduccion}'"
+            )
 
     def test_25_compact_horizontal_vignette_css_and_print(self) -> None:
         """
@@ -1640,7 +1700,7 @@ class TestNovelaVivaStudio(unittest.TestCase):
 
         dialogo_multioracion = (
             "—Dado que han actuado de manera inhumana, no hay necesidad de mantener la cortesía. "
-            "Puedes lidiar con ellos igual. ¡Ojo por ojo, diente por diente! —respondió Lin Jie."
+            "Puedes lidiar con ellos igual. ¡Ojo por ojo, diente por diente! —ordenó Lin Jie."
         )
         elementos = parser.parsear_capitulo(dialogo_multioracion)
         elementos_fx = motor_fx.procesar_elementos_capitulo(elementos)

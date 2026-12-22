@@ -27,6 +27,14 @@ from core.ia_gemini_config import (
 )
 from core.ia_gemini_reglas import formatear_regla_ilustraciones
 from core.ia_entidades_visual import resumir_visual_para_glosario
+from core.ia_entidades_visual_filtros import truncar_por_palabras
+from core.ia_glosario_matching import (
+    buscar_match_sitio_en_texto,
+    coincide_personaje_en_texto,
+    construir_indice_sitios,
+    extraer_tokens_unicos_por_pid,
+    normalizar_busqueda,
+)
 from core.parser_modelos import es_linea_separador_escena
 
 _RE_LINEA_VINETA_LEGACY = re.compile(
@@ -48,7 +56,7 @@ def _limpiar_texto_breve(texto: Any, max_chars: int = 60) -> str:
     limpio = re.sub(r'\s+', ' ', str(texto or "")).strip()
     if not limpio:
         return "-"
-    return limpio if len(limpio) <= max_chars else limpio[: max(1, max_chars - 3)].rstrip() + "..."
+    return truncar_por_palabras(limpio, max_chars)[0]
 
 
 def sanitizar_template_prompt_traduccion(prompt_template: str) -> str:
@@ -166,18 +174,20 @@ def formatear_micro_glosario_estructurado(
 ) -> Tuple[str, Dict[str, Any]]:
     """Genera micro-glosario determinista (`id | nombre | genero | alias | rol`) y su mapa de auditoría."""
     texto_lower = texto.lower() if texto and texto.strip() else None
+    texto_norm = normalizar_busqueda(texto) if texto_lower is not None else ""
     lineas: List[str] = []
     meta_p: Dict[str, Dict[str, Any]] = {}
     meta_s: Dict[str, Dict[str, Any]] = {}
 
     db_p = db_personajes if isinstance(db_personajes, dict) else {}
+    tokens_unicos_por_pid = extraer_tokens_unicos_por_pid(db_p) if texto_lower is not None else {}
     for pid in sorted(db_p.keys()):
         pdata = db_p.get(pid)
         if not isinstance(pdata, dict):
             continue
         nombre = str(pdata.get("nombre_mostrar") or pid).strip()
         aliases = list(dict.fromkeys(str(a).strip() for a in (pdata.get("alias") or []) if str(a).strip()))
-        if texto_lower is not None and not any(c.lower() in texto_lower for c in (pid, nombre, *aliases) if c):
+        if texto_lower is not None and not coincide_personaje_en_texto(pid, pdata, texto_lower, texto_norm, tokens_unicos_por_pid):
             continue
         genero = str(pdata.get("genero") or "O").strip().upper() or "O"
         rol_breve = _limpiar_texto_breve(pdata.get("personalidad") or pdata.get("rol"), max_chars=max_rol_chars)
@@ -191,13 +201,15 @@ def formatear_micro_glosario_estructurado(
     sitios_totales_db = len(sitios) if isinstance(sitios, dict) else 0
     sitios_descartados = 0
     if isinstance(sitios, dict):
+        indice_sitios = construir_indice_sitios(sitios, db_p) if texto_lower is not None else {}
+        activos_ids = set(meta_p.keys())
         for sid in sorted(sitios.keys()):
             sdata = sitios.get(sid)
             if not isinstance(sdata, dict):
                 continue
             nombre_s = str(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid).strip()
             claves = list(dict.fromkeys(str(c).strip() for c in (sdata.get("nombres_clave") or []) if str(c).strip()))
-            if texto_lower is not None and not any(c.lower() in texto_lower for c in (sid, nombre_s, *claves) if c):
+            if texto_lower is not None and buscar_match_sitio_en_texto(sid, sdata, (texto_norm,), indice_sitios, activos_ids) is None:
                 sitios_descartados += 1
                 continue
             claves_csv = ", ".join(claves) if claves else "-"

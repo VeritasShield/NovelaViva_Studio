@@ -37,7 +37,7 @@ REGLA_ENTIDAD_TEXTO: str = (
     "ENTIDADES NUEVAS Y ALIAS (DELTA ESTRICTO AL FINAL): Si aparece un personaje con nombre propio o sitio escénico relevante "
     "AUSENTE en `[GLOSARIO ESTRUCTURADO]`, úsalo con slug snake_case consistente en `⟦H:id⟧`/`⟦P:id|...⟧` y añade al FINAL 1 línea por entidad: "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"slug\",\"tipo\":\"personaje\",\"nombre_mostrar\":\"Nombre\",\"alias\":[\"Alias\"],\"genero\":\"M\",\"rol\":\"Rol breve\"}⟧` "
-    "(o `\"tipo\":\"sitio\",\"nombre_mostrar\":\"Nombre Legible\",\"claves\":[\"Nombre Legible\"]`). "
+    "(o `\"tipo\":\"sitio\",\"nombre_mostrar\":\"Nombre Legible\",\"claves\":[\"Nombre Legible\",\"Término en idioma original\"]`, incluyendo el término original junto al español en `claves`). "
     "Si descubres una forma evolutiva, título, epíteto o apodo nuevo para un personaje YA listado, usa su id existente y añade "
     "`⟦PROPUESTA_ENTIDAD: {\"id\":\"id_existente\",\"accion\":\"alias\",\"alias\":[\"Nuevo Alias\"]}⟧` (NUNCA lo declares como personaje separado). "
     "Opcional: `\"apariencia_visual\"` (anatomía/rasgos físicos permanentes, backfill autónomo si `visual=` está vacío) y `\"atuendo_habitual\"` "

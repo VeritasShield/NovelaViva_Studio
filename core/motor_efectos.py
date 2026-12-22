@@ -127,8 +127,10 @@ class MotorEfectos:
                 clases_ab.extend(["fx-grito", escala])
                 return clases_ab, True, False
 
+        oraciones_habla = [s.strip() for s in re.split(r'(?<=[.!?])\s+', texto_limpio) if s.strip()]
         verbos_susurro_cfg = self.categorias_verbos.get("susurros", [])
-        if any(re.search(rf'\b{re.escape(v)}\b', acotacion_lower) for v in verbos_susurro_cfg) or texto_limpio.startswith(("...", "…")):
+        tiene_v_sus = any(re.search(rf'\b{re.escape(v)}\b', acotacion_lower) for v in verbos_susurro_cfg)
+        if tiene_v_sus or (texto_limpio.startswith(("...", "…")) and len(palabras) <= 18 and len(oraciones_habla) <= 2):
             clases_ab.extend(["fx-susurro", "escala-susurro"])
             return clases_ab, False, True
 
@@ -136,11 +138,10 @@ class MotorEfectos:
             self.escalas_grito.get("nivel_1_fuerte", {}).get("verbos", []) +
             self.categorias_verbos.get("fuerte", [])
         )
-        oraciones_habla = [s.strip() for s in re.split(r'(?<=[.!?])\s+', texto_limpio) if s.strip()]
-        tiene_excl_mixta = len(oraciones_habla) > 1 and any(s.startswith("¡") and s.endswith("!") for s in oraciones_habla)
-        if any(re.search(rf'\b{re.escape(v)}\b', acotacion_lower) for v in verbos_fuerte_cfg) or (
-            texto_limpio.startswith("¡") and texto_limpio.endswith("!")
-        ):
+        en_rango_fuerte = len(palabras) <= 24 and len(oraciones_habla) <= 2
+        tiene_excl_mixta = en_rango_fuerte and len(oraciones_habla) > 1 and any(s.startswith("¡") and s.endswith("!") for s in oraciones_habla)
+        tiene_v_fuerte = any(re.search(rf'\b{re.escape(v)}\b', acotacion_lower) for v in verbos_fuerte_cfg)
+        if tiene_v_fuerte or (en_rango_fuerte and texto_limpio.startswith("¡") and texto_limpio.endswith("!")):
             clases_ab.append("escala-fuerte")
             return clases_ab, True, False
         if tiene_excl_mixta:

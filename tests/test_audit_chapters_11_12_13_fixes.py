@@ -122,10 +122,25 @@ class TestAuditChapters111213Fixes(unittest.TestCase):
 
     def test_07_migracion_consistencia_emoji_ruen(self) -> None:
         """Verifica que la función de migración sincronice el emoji de Ruen de db_personajes con la caché."""
-        res = migrar_consistencia_emojis_entidades(self.studio.biblioteca_path)
-        self.assertIn("no_soy_vasallo_del_dios_demonio", res["detalles"])
-        db_p = self.repo.leer_personajes("no_soy_vasallo_del_dios_demonio")
-        self.assertEqual(db_p.get("ruen", {}).get("emoji"), "🐀")
+        import tempfile
+        from core.repositorio_novela import RepositorioNovela
+        with tempfile.TemporaryDirectory(prefix="nv_test07_") as tmp_dir:
+            tmp_bib = Path(tmp_dir) / "biblioteca_novelas"
+            nov_dir = tmp_bib / "no_soy_vasallo_del_dios_demonio"
+            cache_dir = nov_dir / ".cache_traduccion"
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            (nov_dir / "db_personajes.json").write_text(
+                json.dumps({"ruen": {"nombre_mostrar": "Ruen", "alias": ["Ruen"], "genero": "M", "emoji": "👤"}}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            (cache_dir / "cap11_entidades.json").write_text(
+                json.dumps([{"id": "ruen", "emoji": "🐀"}], ensure_ascii=False),
+                encoding="utf-8",
+            )
+            res = migrar_consistencia_emojis_entidades(tmp_bib)
+            self.assertIn("no_soy_vasallo_del_dios_demonio", res["detalles"])
+            db_p = RepositorioNovela(tmp_bib).leer_personajes("no_soy_vasallo_del_dios_demonio")
+            self.assertEqual(db_p.get("ruen", {}).get("emoji"), "🐀")
 
 
 if __name__ == "__main__":
