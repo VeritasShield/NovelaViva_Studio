@@ -10,7 +10,26 @@
       "svg_predeterminado": null,
       "color_atmosfera": "#1e1b4b",
       "clase_extra": "",
-      "descripcion_visual": "Pequeña librería estrecha y húmeda de puerta de madera antigua con campana de bronce, ventanales polvorientos, estanterías atestadas que obstruyen media escalera y una lámpara cálida sobre el mostrador."
+      "descripcion_visual": "Pequeña librería estrecha y húmeda de puerta de madera antigua con campana de bronce, ventanales polvorientos, estanterías atestadas que obstruyen media escalera y una lámpara cálida sobre el mostrador.",
+      "cambios_visuales": [
+        {
+          "detalle": "Una gárgola de piedra negra de 30 cm con ojos rojos reposa sobre el mostrador orientada hacia la entrada.",
+          "desde_capitulo": 7
+        }
+      ]
+    },
+    "torre_rito_secreto": {
+      "nombres_clave": [
+        "Torre del Rito Secreto",
+        "Secret Rite Tower"
+      ],
+      "subtitulo_escena": "Torre del Rito Secreto",
+      "titulo_ornamental": "Torre del Rito Secreto",
+      "cita_impacto": "Actualmente tenemos una recompensa por él que aumenta cada año, lo que genera una gran oposición dentro de la Torre del Rito...",
+      "svg_predeterminado": null,
+      "color_atmosfera": "#1e1b4b",
+      "clase_extra": "",
+      "descripcion_visual": "Rascacielos de más de trescientos metros de altura con distritos de oficinas y pasarelas dispuestos como panales alrededor de cuarenta y nueve grandes ascensores centrales."
     }
   },
   "cajas_especiales": {

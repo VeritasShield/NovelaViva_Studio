@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_2",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "Plano general nocturno dramático de dos cultivadores suspendidos en el cielo sobre montañas escarpadas; uno envuelto en llamas carmesí con forma de dragón y el otro rodeado por decenas de espadas voladoras azules brillantes, mientras abajo una pequeña cabaña de madera queda iluminada por las explosiones",
+      "pie": "Choque de inmortales sobre las montañas",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano general nocturno dramático de dos cultivadores suspendidos en el cielo sobre montañas escarpadas; uno envuelto en llamas carmesí con forma de dragón y el otro rodeado por decenas de espadas voladoras azules brillantes, mientras abajo una pequeña cabaña de madera queda iluminada por las explosiones. Atmósfera clave: Choque de inmortales sobre las montañas."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "Plano medio cinematográfico ante una imponente puerta de montaña antigua; un joven leñador de aspecto sencillo posa su mano callosa sobre un orbe cristalino que irradia tres haces de luz azul, roja y amarilla ante la mirada atenta de un discípulo con túnica tradicional",
+      "pie": "El despertar de una raíz espiritual triple en el Valle Qinghe",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano medio cinematográfico ante una imponente puerta de montaña antigua; un joven leñador de aspecto sencillo posa su mano callosa sobre un orbe cristalino que irradia tres haces de luz azul, roja y amarilla ante la mirada atenta de un discípulo con túnica tradicional. Atmósfera clave: El despertar de una raíz espiritual triple en el Valle Qinghe."
+    }
+  ]
+}

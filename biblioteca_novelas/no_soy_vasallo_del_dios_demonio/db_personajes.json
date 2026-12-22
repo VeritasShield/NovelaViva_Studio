@@ -21,7 +21,8 @@
   "ji_zhixiu": {
     "nombre_mostrar": "Ji Zhixiu",
     "alias": [
-      "Ji Zhixiu"
+      "Ji Zhixiu",
+      "Señorita Zhixiu"
     ],
     "genero": "F",
     "es_protagonista_1ra_persona": false,
@@ -79,6 +80,7 @@
   "joseph": {
     "nombre_mostrar": "Joseph",
     "alias": [
+      "Abraham Joseph",
       "Joseph"
     ],
     "genero": "M",
@@ -89,6 +91,168 @@
     "color_fondo": "rgba(88, 28, 135, 0.45)",
     "color_borde": "rgba(168, 85, 247, 0.4)",
     "fuente_especial": "Cinzel",
-    "personalidad": "Adversario que derrotó a Frank Wilde hace dos años"
+    "personalidad": "Adversario que derrotó a Frank Wilde hace dos años",
+    "apariencia_visual": "Hombre mayor corpulento de cabello blanco entrecano y brazo derecho mecánico de metal."
+  },
+  "jack": {
+    "nombre_mostrar": "Jack",
+    "alias": [
+      "Jack"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚕️",
+    "css_alias": "jack",
+    "color_texto": "#5eead4",
+    "color_fondo": "rgba(19, 78, 74, 0.45)",
+    "color_borde": "rgba(45, 212, 191, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Informante encapuchado que vigila a Frank Wilde",
+    "apariencia_visual": "Hombre de ojos afilados como los de un águila."
+  },
+  "claude": {
+    "nombre_mostrar": "Claude",
+    "alias": [
+      "Claude"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📺",
+    "css_alias": "claude",
+    "color_texto": "#38bdf8",
+    "color_fondo": "rgba(12, 74, 110, 0.6)",
+    "color_borde": "rgba(56, 189, 248, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Discípulo de Joseph en la rama de inteligencia de la Torre del Rito Secreto",
+    "apariencia_visual": "Joven de cabello dorado."
+  },
+  "kaiyi": {
+    "nombre_mostrar": "Kaiyi",
+    "alias": [
+      "Kaiyi",
+      "Rosa Negra"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗡️",
+    "css_alias": "kaiyi",
+    "color_texto": "#fdba74",
+    "color_fondo": "rgba(124, 45, 18, 0.45)",
+    "color_borde": "rgba(234, 88, 12, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Subordinada leal de Ji Zhixiu en los Lobos Blancos",
+    "apariencia_visual": "Mujer alta y esbelta de bellas facciones, con hilera de accesorios en la oreja y brillo labial negro espeso.",
+    "atuendo_habitual": "Blusa femenina, pantalones ceñidos y botas de caña alta; porta una espada dentada."
+  },
+  "marcus": {
+    "nombre_mostrar": "Marcus",
+    "alias": [
+      "Marcus"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "👁️",
+    "css_alias": "marcus",
+    "color_texto": "#f472b6",
+    "color_fondo": "rgba(131, 24, 67, 0.45)",
+    "color_borde": "rgba(219, 39, 119, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Subordinado leal de Ji Zhixiu en los Lobos Blancos"
+  },
+  "ruen": {
+    "nombre_mostrar": "Ruen",
+    "alias": [
+      "Rata",
+      "Ruen"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "📜",
+    "css_alias": "ruen",
+    "color_texto": "#fed7aa",
+    "color_fondo": "rgba(120, 53, 15, 0.45)",
+    "color_borde": "rgba(217, 119, 6, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Cazador de los Lobos Blancos rendido ante Ji Zhixiu"
+  },
+  "heris": {
+    "nombre_mostrar": "Heris",
+    "alias": [
+      "Heris"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🏹",
+    "css_alias": "heris",
+    "color_texto": "#a3e635",
+    "color_fondo": "rgba(54, 83, 20, 0.45)",
+    "color_borde": "rgba(101, 163, 13, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Primer líder del grupo de cazadores Lobos Blancos"
+  },
+  "kaji": {
+    "nombre_mostrar": "Kaji",
+    "alias": [
+      "Kaji"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚡",
+    "css_alias": "kaji",
+    "color_texto": "#facc15",
+    "color_fondo": "rgba(113, 63, 18, 0.45)",
+    "color_borde": "rgba(202, 138, 4, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Tercer líder del grupo de cazadores Lobos Blancos",
+    "apariencia_visual": "Hombre alto.",
+    "atuendo_habitual": "Túnica negra de clérigo."
+  },
+  "haywood": {
+    "nombre_mostrar": "Sr. Haywood",
+    "alias": [
+      "Haywood",
+      "Sr. Haywood"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🌙",
+    "css_alias": "haywood",
+    "color_texto": "#cbd5e1",
+    "color_fondo": "rgba(30, 41, 59, 0.55)",
+    "color_borde": "rgba(148, 163, 184, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Aliado respaldado por la familia de Ji Zhixiu"
+  },
+  "qili": {
+    "nombre_mostrar": "Qili",
+    "alias": [
+      "Qili"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🔥",
+    "css_alias": "qili",
+    "color_texto": "#fb923c",
+    "color_fondo": "rgba(154, 52, 18, 0.45)",
+    "color_borde": "rgba(234, 88, 12, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Primera clienta de la librería",
+    "apariencia_visual": "Joven de piel oscura y cabello blanco como la nieve."
+  },
+  "ji_bonong": {
+    "nombre_mostrar": "Ji Bonong",
+    "alias": [
+      "Ji Bonong",
+      "Bonong"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "❄️",
+    "css_alias": "ji",
+    "color_texto": "#a5f3fc",
+    "color_fondo": "rgba(22, 78, 99, 0.45)",
+    "color_borde": "rgba(6, 182, 212, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Padre de Ji Zhixiu y dueño de la Compañía de Desarrollo de Recursos Rolle"
   }
 }

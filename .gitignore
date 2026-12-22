@@ -37,7 +37,6 @@ tests_webp_out/
 **/.auditoria/
 biblioteca_novelas/*/.auditoria/
 biblioteca_novelas/*/.cache_traduccion/
-biblioteca_novelas/*/capitulos_html/
 biblioteca_novelas/**/*.webp
 
 # Artefactos de SO e IDE

@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_2",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "En la penumbra de una estrecha grieta rocosa, una nave metálica sin costuras se abre en dos mitades revelando un cristal flotante de cinco colores cambiantes que irradia una luz divina ante la silueta etérea de un pequeño lagarto",
+      "pie": "El cristal de cinco colores emergiendo de la nave",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: En la penumbra de una estrecha grieta rocosa, una nave metálica sin costuras se abre en dos mitades revelando un cristal flotante de cinco colores cambiantes que irradia una luz divina ante la silueta etérea de un pequeño lagarto. Atmósfera clave: El cristal de cinco colores emergiendo de la nave."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "Un majestuoso dragón juvenil de cuatro metros con cuerpo felino, enormes alas membranosas, garras afiladas y brillantes escamas doradas recién formadas resplandece entre volutas de energía pura en la oscuridad de la cavidad",
+      "pie": "El nacimiento del joven dragón dorado",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Un majestuoso dragón juvenil de cuatro metros con cuerpo felino, enormes alas membranosas, garras afiladas y brillantes escamas doradas recién formadas resplandece entre volutas de energía pura en la oscuridad de la cavidad. Atmósfera clave: El nacimiento del joven dragón dorado."
+    }
+  ]
+}

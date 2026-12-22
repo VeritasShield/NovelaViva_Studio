@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_1",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "Plano cinematográfico íntimo dentro de una cabaña de paja rústica y polvorienta; un joven de cabello largo y enmarañado se inclina sobre un cuenco de agua agrietado mientras un rayo de sol cálido ilumina su rostro desconocido reflejado en la superficie",
+      "pie": "El reflejo de una segunda vida en la Aldea Madera Blanca",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano cinematográfico íntimo dentro de una cabaña de paja rústica y polvorienta; un joven de cabello largo y enmarañado se inclina sobre un cuenco de agua agrietado mientras un rayo de sol cálido ilumina su rostro desconocido reflejado en la superficie. Atmósfera clave: El reflejo de una segunda vida en la Aldea Madera Blanca."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "Plano general épico de una aldea rural de muros de barro y techos de paja bajo un cielo despejado; un barco volador de madera con un emblema de nube azul emerge entre las nubes mientras figuras con túnicas largas descienden flotando sobre espadas y hojas brillantes ante los aldeanos postrados",
+      "pie": "La llegada de los Maestros Inmortales de la Secta de la Nube Azur",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano general épico de una aldea rural de muros de barro y techos de paja bajo un cielo despejado; un barco volador de madera con un emblema de nube azul emerge entre las nubes mientras figuras con túnicas largas descienden flotando sobre espadas y hojas brillantes ante los aldeanos postrados. Atmósfera clave: La llegada de los Maestros Inmortales de la Secta de la Nube Azur."
+    }
+  ]
+}

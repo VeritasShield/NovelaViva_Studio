@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capítulo 1: Lagarto Jesucristo - Yo, el Señor Supremo Dragón | NovelaViva Studio</title>
+  <style>
+/* ==========================================================================
+   NOVELA VIVA STUDIO - MASTER CSS v4.0
+   Autonomous Dark-Engine for Immersive Fiction & Print-Ready PDF
+   ========================================================================== */
+
+/* 100% Offline Reader Tokens — Sin importaciones externas ni CDN */
+
+:root {
+  --bg-primary: #070a12;
+  --bg-deep: #070a12;
+  --bg-secondary: #0d1322;
+  --bg-card: rgba(15, 23, 42, 0.75);
+  --text-main: #e2e8f0;
+  --text-bone: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-thought: #c4b5fd;
+  --thought-color: #c4b5fd;
+  --accent-gold: #fef08a;
+  --gold: #fef08a;
+  --color-oro: var(--gold);
+  --accent-amber: #f59e0b;
+  --accent-cyan: #38bdf8;
+  --accent-crimson: #ef4444;
+  --accent-purple: #c084fc;
+  
+  --font-serif: 'Lora', 'Merriweather', Georgia, 'Times New Roman', serif;
+  --font-primary: var(--font-serif);
+  --font-epic: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  
+  --line-height-prose: 1.8;
+  --max-content-width: 900px;
+}
+
+@page {
+  size: A4;
+  margin: 0mm !important;
+  padding: 0 !important;
+}
+
+html {
+  background-color: var(--bg-deep);
+  color: var(--text-bone);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+.thought-badge {
+  font-family: var(--font-epic);
+  font-size: 0.85em;
+  font-weight: 600;
+  margin: 0 0.45em;
+  vertical-align: baseline;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 4px;
+}
+
+body {
+  font-family: 'Lora', serif;
+  background-color: var(--bg-deep);
+  background-image: 
+    radial-gradient(ellipse at 50% 0%, rgba(30, 58, 138, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 100%, rgba(15, 23, 42, 0.3) 0%, transparent 80%);
+  color: var(--text-bone);
+  font-size: 14pt;
+  line-height: 1.8;
+  padding: 3rem 1.5rem;
+  max-width: 900px;
+  margin: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.novela-container {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: 20px 10px;
+}
+
+/* ==========================================================================
+   HEADINGS & STRUCTURAL PACING
+   ========================================================================== */
+
+h1, h2, h3 {
+  font-family: 'Cinzel', serif;
+  color: var(--text-bone);
+  margin: 2.5rem 0 1.5rem 0;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.5rem;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+}
+
+h1.capitulo-titulo {
+  font-family: 'Cinzel', serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  text-align: center;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 2.5rem 0 1.5rem 0;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.3);
+  padding-bottom: 1rem;
+  text-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.capitulo-subtitulo {
+  font-family: var(--font-epic);
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 2.5em;
+}
+
+h2 {
+  font-size: 1.8rem;
+  letter-spacing: 1px;
+  color: #cbd5e1;
+}
+
+h3 {
+  font-size: 1.4rem;
+  letter-spacing: 1px;
+  color: #94a3b8;
+}
+
+.vineta-titulo {
+  display: block;
+  font-family: 'Cinzel', serif;
+  color: var(--gold);
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.8em 0;
+  color: rgba(148, 163, 184, 0.4);
+  font-size: 1.4rem;
+  letter-spacing: 0.6em;
+}
+
+
+
+/* ==========================================================================
+   PROSE & DIALOGUE FORMATTING
+   ========================================================================== */
+
+p {
+  margin: 0 0 1.2rem 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+p.linea-dialogo {
+  margin: 0 0 1.2rem 0;
+  text-indent: -1.2em;
+  padding-left: 1.2em;
+}
+
+p.linea-dialogo .fx-susurro,
+p.linea-dialogo .escala-susurro,
+p.linea-dialogo .escala-fuerte {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+p.linea-dialogo .fx-grito,
+p.linea-dialogo .fx-terror,
+p.linea-dialogo .fx-impacto,
+p.linea-dialogo .fx-revelacion,
+p.linea-dialogo .escala-grito,
+p.linea-dialogo .escala-rugido,
+p.linea-dialogo .escala-colosal {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Pensamientos internos */
+em, .pensamiento-interno {
+  font-style: italic;
+  color: var(--thought-color);
+  text-shadow: 0 0 10px rgba(196, 181, 253, 0.18);
+}
+
+/* ==========================================================================
+   CHARACTER BADGES (.c-tag) & DIALOGUE CITATIONS (.acotacion)
+   ========================================================================== */
+
+.acotacion {
+  font-style: italic;
+  margin-left: 0.35em;
+  display: inline;
+}
+
+.c-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1px 8px;
+  border-radius: 5px;
+  font-size: 0.88em;
+  font-weight: 700;
+  font-family: var(--font-epic);
+  letter-spacing: 0.04em;
+  vertical-align: baseline;
+  line-height: 1.4;
+  margin: 0 0.45em;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.c-tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.c-tag .c-emoji {
+  font-style: normal;
+  display: inline-block;
+  font-size: 1.05em;
+}
+
+.c-tag .c-nombre {
+  font-style: normal;
+}
+
+/* ==========================================================================
+   LAYER A: FREE PROPORTIONAL SCALES (clamp)
+   ========================================================================== */
+
+.escala-susurro {
+  font-size: clamp(0.75rem, 1.5vw, 0.85rem) !important;
+  opacity: 0.82;
+  letter-spacing: 0.02em;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-fuerte {
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem) !important;
+  font-weight: 700;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-grito {
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 1rem 0;
+  display: block;
+}
+
+/* Escala Solemne: Citas filosóficas y proclamaciones extensas (>= 23 palabras) */
+.escala-solemne {
+  font-size: 1.18rem !important;
+  line-height: 1.55 !important;
+  max-width: 760px !important;
+  margin: 1.8rem auto !important;
+  padding: 16px 24px !important;
+  border-top: 1px solid rgba(254, 240, 138, 0.25) !important;
+  border-bottom: 1px solid rgba(254, 240, 138, 0.25) !important;
+  display: block !important;
+}
+
+/* Blindaje anti-regresión: dentro de líneas de diálogo habilita transform inline-block */
+p.linea-dialogo .escala-grito,
+span.escala-grito {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 !important;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.escala-rugido {
+  font-size: clamp(2.4rem, 5vw, 3.6rem) !important;
+  font-weight: 800;
+  font-family: var(--font-epic);
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.escala-colosal {
+  font-size: clamp(3rem, 7.5vw, 5.2rem) !important;
+  font-weight: 900;
+  font-family: var(--font-epic);
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+
+
+/* ==========================================================================
+   LAYER B: VOICE PHYSICS & MOVEMENT (@keyframes)
+   ========================================================================== */
+
+.fx-grito {
+  display: inline-block;
+  max-width: 100%;
+  position: relative;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: sacudida-inline 0.08s infinite alternate;
+}
+
+@keyframes sacudida-inline {
+  0% {
+    top: -1.5px;
+    left: -1.5px;
+    text-shadow: -2px 0 8px rgba(239, 68, 68, 0.75), 2px 1px 12px rgba(220, 38, 38, 0.5);
+  }
+  50% {
+    top: 1.5px;
+    left: 2px;
+    text-shadow: 2px -1px 12px rgba(239, 68, 68, 0.9), -2px 2px 15px rgba(254, 202, 202, 0.4);
+  }
+  100% {
+    top: -1px;
+    left: 1px;
+    text-shadow: 0 2px 10px rgba(220, 38, 38, 0.8);
+  }
+}
+
+.fx-terror {
+  display: inline-block;
+  max-width: 100%;
+  position: relative;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: tremor-terror 0.15s infinite alternate ease-in-out;
+  color: #cbd5e1;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.4), 0 0 16px rgba(168, 85, 247, 0.3);
+}
+
+@keyframes tremor-terror {
+  0% { top: -1px; left: 0.5px; opacity: 0.95; }
+  50% { top: 1px; left: -0.5px; opacity: 0.8; }
+  100% { top: -0.5px; left: -1px; opacity: 1; }
+}
+
+.fx-impacto {
+  display: inline-block;
+  animation: onda-expansiva 0.6s ease-out forwards;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@keyframes onda-expansiva {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+    filter: drop-shadow(0 0 0 rgba(253, 224, 71, 0.8));
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+    filter: drop-shadow(0 0 30px rgba(253, 224, 71, 0.9));
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    filter: drop-shadow(0 0 15px rgba(253, 224, 71, 0.6));
+  }
+}
+
+.fx-revelacion {
+  display: inline-block;
+  background: linear-gradient(135deg, #fef08a 0%, #d97706 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 25px rgba(253, 224, 71, 0.6);
+  letter-spacing: 1px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fx-locura {
+  display: inline-block;
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #e11d48 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 20px rgba(168, 85, 247, 0.6);
+  letter-spacing: 1px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fx-susurro {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: breath-whisper 3s infinite ease-in-out;
+  font-style: italic;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+}
+
+@keyframes breath-whisper {
+  0%, 100% {
+    opacity: 0.68;
+    filter: blur(0px);
+    text-shadow: 0 0 2px rgba(148, 163, 184, 0.15);
+  }
+  50% {
+    opacity: 0.96;
+    filter: blur(0.45px);
+    text-shadow: 0 0 8px rgba(148, 163, 184, 0.45);
+  }
+}
+
+/* ==========================================================================
+   LAYER C: VISCERAL MATTER & ELEMENTS
+   ========================================================================== */
+
+/* Sangre Letal: Textura líquida, escurrimiento uniforme multilínea y gotas por text-shadow */
+.fx-sangre {
+  position: relative;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ff1744 0%, #dc2626 40%, #881337 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #e11d48;
+  font-weight: 900;
+  text-shadow:
+    0 1px 2px rgba(255, 23, 68, 0.75),
+    0 3px 6px rgba(185, 28, 28, 0.7),
+    0 6px 10px rgba(136, 19, 55, 0.6),
+    0 10px 16px rgba(76, 5, 25, 0.45);
+  filter: url(#viscosidad-sangre) drop-shadow(0 2px 3px rgba(136, 19, 55, 0.5));
+  padding: 0 0.1em;
+  animation: pulso-sangre 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes pulso-sangre {
+  0% {
+    filter: url(#viscosidad-sangre) drop-shadow(0 2px 3px rgba(136, 19, 55, 0.5));
+  }
+  100% {
+    filter: url(#viscosidad-sangre) drop-shadow(0 4px 8px rgba(225, 29, 72, 0.85));
+  }
+}
+
+/* Corte del vacío: Tajo diagonal que divide el texto */
+.fx-corte {
+  position: relative;
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: #f8fafc;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+}
+
+.fx-corte::after {
+  content: '';
+  position: absolute;
+  left: -8%;
+  top: 50%;
+  width: 116%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 0%, #ffffff 30%, #38bdf8 70%, transparent 100%);
+  transform: rotate(-7deg);
+  box-shadow: 0 0 12px #38bdf8, 0 0 24px #ffffff;
+  animation: tajo-destello 1.8s infinite ease-in-out;
+}
+
+@keyframes tajo-destello {
+  0%, 100% { opacity: 0.3; transform: rotate(-7deg) scaleX(0.7); }
+  50% { opacity: 1; transform: rotate(-7deg) scaleX(1.1); }
+}
+
+/* Fuego Infernal: Ascenso de brasas y gradiente ardiente */
+.fx-fuego {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 35%, #f97316 70%, #dc2626 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(249, 115, 22, 0.7);
+  animation: flicker-fuego 0.8s infinite alternate ease-in-out;
+}
+
+@keyframes flicker-fuego {
+  0% { filter: drop-shadow(0 0 4px #f97316); }
+  100% { filter: drop-shadow(0 0 12px #ef4444); }
+}
+
+/* Hielo Absoluto: Cristalización y brillo glaciar */
+.fx-hielo {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 40%, #7dd3fc 80%, #0284c7 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.8);
+  letter-spacing: 0.05em;
+  animation: brillo-glaciar 2s infinite alternate ease-in-out;
+}
+
+@keyframes brillo-glaciar {
+  0% {
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+  }
+  100% {
+    text-shadow: 0 0 20px rgba(125, 211, 252, 1), 0 0 30px rgba(2, 132, 199, 0.8);
+  }
+}
+
+/* Veneno Corrosivo: Ácido goteante */
+.fx-veneno {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #dcfce7 0%, #4ade80 45%, #15803d 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(34, 197, 94, 0.7);
+  animation: efervescencia-veneno 1.5s infinite alternate ease-in-out;
+}
+
+
+
+/* ==========================================================================
+   DYNAMIC FX ATOMIC STYLES (Atmospheric Dark-Mode Effects & Zero-Reflow Base)
+   ========================================================================== */
+.fx-dinamico {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  vertical-align: baseline;
+}
+.fx-intencion-asesina,
+.fx-chispa-electrica,
+.fx-impacto-metalico,
+.fx-susurro-mental,
+.fx-pesadilla-vacio,
+.fx-delirio-protagonista {
+  display: inline-block;
+  max-width: 100%;
+}
+.fx-aura-oscura {
+  --fx-aura: rgba(168, 85, 247, 0.72);
+  color: #c084fc;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 10px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.8s infinite ease-in-out;
+}
+.fx-susurro-mental {
+  --fx-aura: rgba(147, 197, 253, 0.65);
+  color: #93c5fd;
+  font-style: italic;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 9px var(--fx-aura), 0 0 18px rgba(59, 130, 246, 0.35);
+  animation: nv-fx-deriva 3.2s infinite ease-in-out;
+}
+.fx-eco-metalico {
+  --fx-aura: rgba(226, 232, 240, 0.65);
+  color: #e2e8f0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.9), 2px 0 6px var(--fx-aura);
+  animation: nv-fx-eco 2.6s infinite ease-in-out;
+}
+.fx-resplandor-divino {
+  --fx-aura: rgba(254, 240, 138, 0.75);
+  color: #fef08a;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 12px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.4s infinite ease-in-out;
+}
+.fx-glamour-fae {
+  --fx-aura: rgba(244, 114, 182, 0.72);
+  color: #f472b6;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 10px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.7s infinite ease-in-out;
+}
+.fx-pesadilla-vacio {
+  --fx-aura: rgba(126, 34, 206, 0.78);
+  color: #a855f7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 12px var(--fx-aura);
+  animation: nv-fx-deriva 3.4s infinite ease-in-out;
+}
+.fx-calor-magma {
+  --fx-aura: rgba(249, 115, 22, 0.74);
+  color: #fb923c;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 11px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.3s infinite ease-in-out;
+}
+.fx-escarcha-artica {
+  --fx-aura: rgba(6, 182, 212, 0.72);
+  color: #67e8f9;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 10px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.9s infinite ease-in-out;
+}
+.fx-chispa-electrica {
+  --fx-aura: rgba(250, 204, 21, 0.8);
+  color: #fde047;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 10px var(--fx-aura), 0 0 18px rgba(234, 179, 8, 0.45);
+  animation: nv-fx-temblor 2.4s infinite ease-in-out;
+}
+.fx-intencion-asesina {
+  --fx-aura: rgba(220, 38, 38, 0.85);
+  color: #f87171;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  background: linear-gradient(transparent 62%, rgba(127, 29, 29, 0.35) 62%);
+  padding: 0 2px;
+  border-radius: 3px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 12px var(--fx-aura);
+  animation: nv-fx-latido-asesino 1.85s infinite ease-in-out;
+}
+.fx-inscripcion-liquida {
+  --fx-aura: rgba(56, 189, 248, 0.72);
+  color: #38bdf8;
+  font-style: italic;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 10px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.6s infinite ease-in-out;
+}
+.fx-sello-contrato {
+  --fx-aura: rgba(245, 158, 11, 0.72);
+  color: #fbbf24;
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.75);
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 10px var(--fx-aura);
+  animation: nv-fx-aura-pulso 2.8s infinite ease-in-out;
+}
+.fx-impacto-metalico {
+  --fx-aura: rgba(203, 213, 225, 0.75);
+  color: #cbd5e1;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.92), 0 0 8px var(--fx-aura);
+  animation: nv-fx-temblor 2.9s infinite ease-in-out;
+}
+.fx-delirio-protagonista {
+  --fx-aura: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  font-style: italic;
+  text-shadow: -1px 0 2px rgba(244, 114, 182, 0.55), 1px 0 2px rgba(56, 189, 248, 0.55), 0 0 10px var(--fx-aura);
+  animation: nv-fx-delirio 2.5s infinite ease-in-out;
+}
+@keyframes nv-fx-aura-pulso {
+  0%, 100% { text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85), 0 0 8px var(--fx-aura); }
+  50% { text-shadow: 0 1px 2px rgba(2, 6, 23, 0.92), 0 0 15px var(--fx-aura), 0 0 24px var(--fx-aura); }
+}
+@keyframes nv-fx-eco {
+  0%, 100% { text-shadow: 0 1px 2px rgba(15, 23, 42, 0.9), 2px 0 6px var(--fx-aura); }
+  50% { text-shadow: 0 1px 2px rgba(15, 23, 42, 0.95), -2px 0 8px var(--fx-aura), 4px 0 14px var(--fx-aura); }
+}
+@keyframes nv-fx-latido-asesino {
+  0%, 100% { transform: scale(1) translateX(0); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 10px var(--fx-aura); }
+  45% { transform: scale(1.035) translateX(-0.5px); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 16px var(--fx-aura), 0 0 26px rgba(220, 38, 38, 0.8); }
+  55% { transform: scale(1.035) translateX(0.5px); }
+}
+@keyframes nv-fx-temblor {
+  0%, 85%, 100% { transform: translate(0, 0); }
+  88% { transform: translate(-1px, 0.5px); }
+  92% { transform: translate(1px, -0.5px); }
+  96% { transform: translate(-0.5px, 0); }
+}
+@keyframes nv-fx-deriva {
+  0%, 100% { transform: translateY(0); opacity: 0.82; filter: blur(0px); }
+  50% { transform: translateY(-1px); opacity: 1; filter: blur(0.3px); }
+}
+@keyframes nv-fx-delirio {
+  0%, 100% { transform: skewX(-3deg); filter: hue-rotate(0deg); }
+  50% { transform: skewX(3deg); filter: hue-rotate(25deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-aura-oscura, .fx-susurro-mental, .fx-eco-metalico, .fx-resplandor-divino,
+  .fx-glamour-fae, .fx-pesadilla-vacio, .fx-calor-magma, .fx-escarcha-artica,
+  .fx-chispa-electrica, .fx-intencion-asesina, .fx-inscripcion-liquida,
+  .fx-sello-contrato, .fx-impacto-metalico, .fx-delirio-protagonista {
+    animation: none;
+  }
+}
+
+@keyframes efervescencia-veneno {
+  0% {
+    text-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    text-shadow: 0 0 22px rgba(74, 222, 128, 0.95);
+    filter: hue-rotate(15deg);
+  }
+}
+
+/* Luz Divina: Resplandor celestial */
+.fx-luz {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 60%, #eab308 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(254, 240, 138, 0.9);
+  animation: resplandor-divino 1.6s infinite alternate ease-in-out;
+}
+
+@keyframes resplandor-divino {
+  0% {
+    text-shadow: 0 0 14px rgba(254, 240, 138, 0.75);
+    filter: brightness(1);
+  }
+  100% {
+    text-shadow: 0 0 26px rgba(254, 240, 138, 1), 0 0 40px rgba(234, 179, 8, 0.85);
+    filter: brightness(1.25);
+  }
+}
+
+/* Oscuridad Abismal: Aberración cromática y sombras del vacío */
+.fx-oscuridad {
+  display: inline;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: #c084fc;
+  font-weight: 800;
+  text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  letter-spacing: 0.06em;
+  animation: aberracion-abismal 2.2s infinite alternate ease-in-out;
+}
+
+@keyframes aberracion-abismal {
+  0% {
+    text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
+  }
+  100% {
+    text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1);
+  }
+}
+
+/* ==========================================================================
+   THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX (TOKENIZED SSOT)
+   ========================================================================== */
+
+.system-box, .special-box {
+  --box-bg: rgba(10, 17, 34, 0.88);
+  --box-border: rgba(56, 189, 248, 0.45);
+  --box-accent: rgba(56, 189, 248, 0.25);
+  --box-header-color: var(--accent-cyan);
+  --box-text-color: #cbd5e1;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+
+  margin: 2.2em 0;
+  padding: 22px 26px;
+  background: var(--box-bg);
+  border: 1px solid var(--box-border);
+  border-radius: 8px;
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    inset 0 0 15px var(--box-accent);
+  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+}
+
+.system-box::before,
+.special-box--sistema::before,
+.special-box--pergamino::before,
+.special-box--expediente::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--box-top-bar);
+}
+
+.system-box .box-header, .special-box .box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--box-font-header);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--box-header-color);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed var(--box-accent);
+  padding-bottom: 8px;
+}
+
+.system-box .box-content, .special-box .box-content {
+  font-family: var(--box-font-body);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--box-text-color);
+}
+
+.system-box p, .special-box p {
+  font-family: var(--box-font-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--box-text-color);
+  text-align: left;
+  hyphens: none;
+  margin: 0 0 0.75em 0;
+}
+
+.system-box p:last-child, .special-box p:last-child {
+  margin-bottom: 0;
+}
+
+.system-box ul, .system-box ol, .special-box ul, .special-box ol {
+  margin: 8px 0;
+  padding-left: 24px;
+  color: var(--box-text-color);
+  font-family: var(--box-font-body);
+}
+
+.system-box li, .special-box li {
+  margin-bottom: 6px;
+}
+
+/* Variantes temáticas .special-box--* por tokens CSS locales (DRY) */
+.special-box--sistema {
+  --box-bg: rgba(7, 22, 34, 0.92);
+  --box-border: rgba(34, 211, 238, 0.55);
+  --box-accent: rgba(16, 185, 129, 0.28);
+  --box-header-color: #22d3ee;
+  --box-text-color: #cffafe;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #06b6d4, #10b981, #38bdf8);
+}
+
+.special-box--pergamino {
+  --box-bg: rgba(30, 22, 13, 0.94);
+  --box-border: rgba(217, 119, 6, 0.55);
+  --box-accent: rgba(245, 158, 11, 0.24);
+  --box-header-color: var(--accent-gold);
+  --box-text-color: #fef3c7;
+  --box-font-body: var(--font-serif);
+  --box-font-header: var(--font-epic);
+  --box-top-bar: linear-gradient(90deg, #92400e, #f59e0b, #fde68a, #92400e);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 22px rgba(180, 83, 9, 0.18);
+}
+
+.special-box--expediente {
+  --box-bg: rgba(18, 20, 28, 0.95);
+  --box-border: rgba(148, 163, 184, 0.42);
+  --box-accent: rgba(220, 38, 38, 0.26);
+  --box-header-color: #f87171;
+  --box-text-color: #e2e8f0;
+  --box-font-body: var(--font-mono);
+  --box-font-header: var(--font-mono);
+  --box-top-bar: linear-gradient(90deg, #dc2626, #64748b, #dc2626);
+  border-left: 4px solid #dc2626;
+}
+
+/* Variante victoriana / arcana para estética gótica clásica */
+.victoriano-box {
+  background: rgba(23, 17, 13, 0.92);
+  border: 1px solid rgba(217, 119, 6, 0.5);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 20px rgba(180, 83, 9, 0.15);
+}
+
+.victoriano-box::before {
+  background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+}
+
+.victoriano-box .box-header {
+  font-family: var(--font-epic);
+  color: var(--accent-gold);
+  border-bottom-color: rgba(217, 119, 6, 0.3);
+}
+
+.victoriano-box .box-content {
+  font-family: var(--font-serif);
+  color: #fef3c7;
+}
+
+.victoriano-box p {
+  font-family: var(--font-serif);
+  color: #fef3c7;
+}
+
+/* ==========================================================================
+   EDITOR NOTES (.editor-note)
+   ========================================================================== */
+
+.editor-note {
+  margin: 0.8em auto 1em auto;
+  padding: 4px 14px;
+  width: fit-content;
+  max-width: 90%;
+  background: rgba(30, 27, 75, 0.65);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  font-size: 0.80rem;
+  line-height: 1.35;
+  color: #fde68a;
+  font-style: italic;
+  display: block;
+}
+
+.editor-note .editor-title {
+  font-family: var(--font-epic);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent-amber);
+  letter-spacing: 0.04em;
+  margin-right: 6px;
+}
+
+.editor-note .editor-icon {
+  margin-right: 4px;
+}
+
+/* ==========================================================================
+   BLOCK CLIMAX MODE (.fx-bloque)
+   ========================================================================== */
+
+.fx-bloque {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  margin: 1.6rem auto;
+  padding: 0.45rem 0.75rem;
+  line-height: 1.15;
+  font-family: var(--font-epic);
+  overflow-wrap: break-word;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.fx-bloque.escala-grito {
+  font-size: clamp(1.65rem, 3.6vw, 2.5rem) !important;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.fx-bloque.escala-rugido {
+  font-size: clamp(2.2rem, 5vw, 3.4rem) !important;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.fx-bloque.escala-colosal {
+  font-size: clamp(2.65rem, 6.8vw, 4.6rem) !important;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fx-bloque .fx-materia {
+  display: inline-block;
+  max-width: 100%;
+  line-height: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-bloque,
+  .fx-bloque .fx-materia {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   ILUSTRACIONES EDITORIALES LOCALES (.webp)
+   ========================================================================== */
+
+figure.ilustracion-editorial {
+  margin: 2.2em auto;
+  padding: 0.75rem;
+  max-width: min(640px, 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.55);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+figure.ilustracion-editorial img {
+  display: block;
+  width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+figure.ilustracion-editorial figcaption {
+  margin-top: 0.65rem;
+  padding: 0 0.5rem;
+  font-size: 0.92rem;
+  font-style: italic;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+
+/* ==========================================================================
+   4 UNIVERSAL VISUAL EFFECTS (ZERO REFLOW)
+   ========================================================================== */
+
+/* 1. Portada de Libro / Registro de Autor al cierre de escena */
+.fx-portada-libro {
+  max-width: 420px;
+  margin: 1.8rem auto;
+  padding: 18px 24px;
+  border: 1px double rgba(251, 191, 36, 0.45);
+  background: radial-gradient(circle, rgba(30, 27, 75, 0.4), rgba(7, 10, 18, 0.95));
+  text-align: center;
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+.fx-portada-libro .portada-ornamento {
+  color: rgba(251, 191, 36, 0.5);
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  margin: 4px 0;
+}
+.fx-portada-libro .portada-titulo {
+  font-family: var(--font-epic, serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fef3c7;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+  margin: 6px 0;
+}
+.fx-portada-libro .portada-autor {
+  font-family: var(--font-primary, sans-serif);
+  font-size: 0.9rem;
+  color: #94a3b8;
+  font-style: italic;
+  margin: 4px 0;
+}
+
+/* 2. Rango o Jerarquía Mística (Zero Reflow) */
+.fx-rango-poder {
+  font-size: 0.95em;
+  font-family: var(--font-epic, serif);
+  font-weight: 700;
+  color: #f59e0b;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+  border-bottom: 1px dotted rgba(245, 158, 11, 0.5);
+  line-height: inherit;
+  display: inline;
+}
+
+/* 3. Palabra de Poder / Decreto Fulminante (Zero Reflow) */
+.fx-palabra-poder {
+  font-family: var(--font-epic, serif);
+  font-weight: 800;
+  color: #ef4444;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.6), 0 0 4px #7f1d1d;
+  letter-spacing: 1px;
+  line-height: inherit;
+  display: inline;
+}
+
+/* 4. Reacción Muda / Burbuja Silenciosa (Zero Reflow) */
+.fx-reaccion-muda {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+  font-weight: bold;
+  font-family: monospace;
+  font-size: 0.9em;
+  line-height: normal;
+  vertical-align: middle;
+}
+
+/* Título de Obra / Libro / Reliquia Literaria */
+.fx-titulo-obra {
+  font-family: var(--font-epic);
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.03em;
+  font-style: italic;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.25);
+}
+
+/* Letanía / Dogma Litúrgico / Tríada de Facciones (Zero Reflow Block Card) */
+.fx-letania-dogma {
+  max-width: 640px;
+  margin: 2.2rem auto;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.85));
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-left: 4px solid var(--accent-purple);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+.fx-letania-dogma .dogma-verso {
+  font-family: var(--font-epic);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-bone);
+  margin: 8px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.fx-letania-dogma .dogma-simbolo {
+  color: var(--accent-purple);
+  font-size: 1.1rem;
+}
+
+/* Aura Tabú / Conceptos Siniestros (Zero Reflow Inline) */
+.fx-aura-tabu {
+  color: #f43f5e;
+  text-shadow: 0 0 8px rgba(159, 18, 57, 0.55);
+  font-weight: 600;
+  line-height: inherit;
+  display: inline;
+}
+
+/* Reliquia / Ítem Clave de Entrega (Zero Reflow Inline) */
+.fx-reliquia-item {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  font-weight: 600;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.4);
+  line-height: inherit;
+  display: inline;
+}
+
+/* Lore Dossier Card & Scene Separators */
+.lore-dossier-card {
+  margin: 2.2em auto;
+  padding: 16px 20px;
+  max-width: 680px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-left: 4px solid var(--accent-crimson);
+  border-radius: 6px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.lore-dossier-card .dossier-badge {
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ef4444;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-title {
+  font-family: var(--font-epic);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.lore-dossier-card .dossier-meta {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.lore-dossier-card .rango-destructivo {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.separador-escena {
+  text-align: center;
+  margin: 2.5em 0;
+  color: rgba(148, 163, 184, 0.45);
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+}
+
+/* ==========================================================================
+   SCENE VIGNETTE CARDS (figure.vineta-escena) - COMPACT HORIZONTAL LAYOUT
+   ========================================================================== */
+
+figure.vineta-escena {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "emblem titulo"
+    "emblem caption";
+  column-gap: 18px;
+  row-gap: 4px;
+  align-items: center;
+  text-align: left;
+  margin: 2em auto;
+  max-width: 680px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  position: relative;
+  page-break-inside: avoid;
+}
+
+figure.vineta-escena .vineta-titulo {
+  grid-area: titulo;
+  display: block;
+  font-family: var(--font-epic);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  padding-bottom: 4px;
+}
+
+figure.vineta-escena svg,
+figure.vineta-escena svg.svg-emblem {
+  grid-area: emblem;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  margin: 0;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+  transition: transform 0.3s ease;
+  align-self: center;
+  animation: emblema-vivo 3s infinite alternate ease-in-out;
+}
+
+@keyframes emblema-vivo {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.25));
+  }
+  100% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.65));
+  }
+}
+
+figure.vineta-escena:hover svg,
+figure.vineta-escena:hover svg.svg-emblem {
+  transform: scale(1.08);
+}
+
+figure.vineta-escena figcaption {
+  grid-area: caption;
+  font-family: var(--font-epic);
+  font-size: 0.90rem;
+  line-height: 1.45;
+  color: var(--accent-gold);
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-shadow: 0 0 8px rgba(254, 240, 138, 0.25);
+}
+
+figure.vineta-escena.v-sangre {
+  background: linear-gradient(135deg, rgba(69, 10, 10, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%) !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(185, 28, 28, 0.35), 0 0 15px rgba(220, 38, 38, 0.15) !important;
+}
+
+figure.vineta-escena.v-sangre .vineta-titulo {
+  color: #f87171 !important;
+  border-bottom-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+figure.vineta-escena.v-sangre figcaption {
+  color: #fca5a5 !important;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.3) !important;
+}
+
+@media (max-width: 580px) {
+  figure.vineta-escena {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "emblem"
+      "titulo"
+      "caption";
+    text-align: center;
+    padding: 14px 14px;
+    row-gap: 8px;
+  }
+  figure.vineta-escena svg,
+  figure.vineta-escena svg.svg-emblem {
+    margin: 0 auto;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+figure.vineta-escena.vineta-solo-imagen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  grid-template-columns: none;
+  grid-template-areas: none;
+  margin: 1.6rem auto;
+  padding: 14px 18px;
+  max-width: min(100%, 460px);
+  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+}
+
+figure.vineta-escena.vineta-solo-imagen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 380px;
+  max-height: 220px;
+}
+
+@media (max-width: 580px) {
+  figure.vineta-escena.vineta-solo-imagen { padding: 10px 12px; }
+  figure.vineta-escena.vineta-solo-imagen svg { width: 100%; height: auto; max-width: 100%; }
+}
+
+@media print {
+  figure.vineta-escena.vineta-solo-imagen {
+    background: transparent !important;
+    border-color: rgba(100, 116, 139, 0.35) !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
+
+
+/* ==========================================================================
+   CHAPTER NAVIGATION BAR (.nav-capitulo-bar)
+   ========================================================================== */
+.nav-capitulo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 1.5em 0 2.5em 0;
+  padding: 12px 18px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  font-family: var(--font-epic);
+  font-size: 0.85rem;
+  backdrop-filter: blur(6px);
+}
+
+.nav-capitulo-bar.nav-bottom {
+  margin: 3.5em 0 1em 0;
+}
+
+.nav-capitulo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: var(--text-main);
+  text-decoration: none;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: all 0.2s ease;
+}
+
+.nav-capitulo-btn:hover:not(.disabled) {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.nav-capitulo-btn.disabled {
+  opacity: 0.35;
+  pointer-events: none;
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+.nav-capitulo-actual {
+  color: var(--accent-gold);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ==========================================================================
+   EPHEMERAL WATER/SURFACE INSCRIPTIONS & THREAT EPITHETS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-escritura-efimera {
+  margin: 0.9rem auto;
+  padding: 10px 18px;
+  max-width: 85%;
+  text-align: center;
+  font-family: var(--font-epic);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+  background: linear-gradient(90deg, rgba(12, 74, 110, 0) 0%, rgba(14, 116, 144, 0.25) 50%, rgba(12, 74, 110, 0) 100%);
+  border-top: 1px solid rgba(56, 189, 248, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+.fx-escritura-efimera .efimera-gota {
+  font-style: normal;
+  margin-right: 0.35em;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+}
+
+.fx-apodo-amenaza {
+  display: inline;
+  line-height: inherit;
+  font-family: var(--font-epic);
+  font-weight: 700;
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.28);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+  padding: 0 4px;
+  border-radius: 3px;
+  text-shadow: 0 0 8px rgba(220, 38, 38, 0.45);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ==========================================================================
+   AGONY, AMBIENT CHORUS & CURSED WEAPONS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-agonia {
+  display: inline;
+  line-height: inherit;
+  color: #fda4af;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px rgba(225, 29, 72, 0.45);
+  animation: pulso-agonia 2.6s ease-in-out infinite;
+}
+
+@keyframes pulso-agonia {
+  0%, 100% { opacity: 0.92; text-shadow: 0 0 6px rgba(225, 29, 72, 0.35); }
+  50% { opacity: 0.55; text-shadow: 0 0 12px rgba(159, 18, 57, 0.65); }
+}
+
+.fx-coro-voces {
+  margin: 1.4rem auto;
+  padding: 0.85rem 1.25rem;
+  border-left: 2px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(90deg, rgba(30, 41, 59, 0.38) 0%, rgba(15, 23, 42, 0.12) 100%);
+  border-radius: 0 8px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fx-coro-voces .coro-etiqueta {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  opacity: 0.85;
+  margin-bottom: 0.15rem;
+}
+
+.fx-coro-voces .coro-voz {
+  font-style: italic;
+  color: #cbd5e1;
+  text-shadow: 0 0 6px rgba(148, 163, 184, 0.25);
+  line-height: 1.5;
+}
+
+.fx-coro-voces .coro-voz:nth-child(even) {
+  padding-left: 0.75rem;
+  opacity: 0.92;
+}
+
+.fx-coro-voces .coro-voz:nth-child(odd) {
+  padding-left: 0.25rem;
+  opacity: 0.85;
+}
+
+.fx-arma-maldita {
+  display: inline;
+  line-height: inherit;
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  color: #f43f5e;
+  text-shadow: 0 0 8px rgba(225, 29, 72, 0.45), 0 0 14px rgba(136, 19, 55, 0.35);
+  border-bottom: 1px dashed rgba(244, 63, 94, 0.55);
+  padding: 0 0.12em;
+}
+
+/* ==========================================================================
+   BESTIAL EXECUTION & AMBIENT ACOUSTICS (ZERO-REFLOW)
+   ========================================================================== */
+
+.fx-ejecucion-bestial {
+  position: relative;
+  border-left: 3px solid rgba(220, 38, 38, 0.7);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.08) 0%, transparent 100%);
+  text-shadow: 0 0 1px rgba(220, 38, 38, 0.4);
+}
+
+.fx-sonido-ambiente {
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.25em;
+  color: var(--color-oro, #c5a059);
+  opacity: 0.85;
+  margin: 1.8rem 0;
+  text-transform: uppercase;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+
+.fx-sonido-ambiente .ambiente-onda {
+  opacity: 0.5;
+  margin: 0 0.5rem;
+  letter-spacing: normal;
+}
+
+/* ==========================================================================
+   PRINT & PDF EXPORT RULES (@media print)
+   ========================================================================== */
+
+@media print {
+  .nav-capitulo-bar {
+    display: none !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 0mm !important;
+    padding: 0 !important;
+  }
+
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100% !important;
+    background-color: var(--bg-deep) !important;
+    background-image: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: var(--text-main) !important;
+    font-size: 14pt !important;
+    line-height: 1.6 !important;
+  }
+
+  .novela-container {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 25mm 20mm !important;
+    box-sizing: border-box !important;
+    background-color: transparent !important;
+  }
+
+  /* El texto normal de párrafos DEBE fluir libremente a través de páginas */
+  p {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Prohibir quiebre interno estricto en tarjetas y cajas */
+  figure.vineta-escena,
+  .editor-note,
+  .special-box,
+  .special-box--sistema,
+  .special-box--pergamino,
+  .special-box--expediente,
+  .system-box,
+  .lore-dossier-card,
+  .escala-solemne,
+  .fx-bloque,
+  .fx-impacto,
+  .fx-portada-libro,
+  .fx-letania-dogma,
+  .fx-escritura-efimera,
+  .fx-coro-voces,
+  .fx-sonido-ambiente {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+  }
+
+  .special-box--sistema,
+  .special-box--pergamino,
+  .special-box--expediente {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    border-width: 1.5px !important;
+  }
+
+  .special-box--sistema {
+    background: #071622 !important;
+    border-color: #22d3ee !important;
+  }
+
+  .special-box--pergamino {
+    background: #1e160d !important;
+    border-color: #d97706 !important;
+  }
+
+  .special-box--expediente {
+    background: #12141c !important;
+    border-color: #94a3b8 !important;
+    border-left: 4px solid #dc2626 !important;
+  }
+
+  .fx-bloque {
+    margin: 1.1em auto !important;
+    max-width: 100% !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .fx-bloque.escala-grito { font-size: 1.75rem !important; }
+  .fx-bloque.escala-rugido { font-size: 2.25rem !important; }
+  .fx-bloque.escala-colosal { font-size: 2.75rem !important; }
+
+  figure.ilustracion-editorial {
+    margin: 1.2em auto !important;
+    padding: 0.5rem !important;
+    max-width: 100% !important;
+    max-height: 195mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: rgba(100, 116, 139, 0.35) !important;
+  }
+
+  figure.ilustracion-editorial img {
+    max-height: 175mm !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Evitar encabezados huérfanos al pie de página */
+  h1, h2, h3 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Desactivar todas las animaciones y transiciones para garantizar exportación PDF estática */
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Clases de Estilo Específicas por Personaje */
+.c-louie {
+  color: #fde68a !important;
+  background: rgba(180, 83, 9, 0.45) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-louie {
+  color: #fde68a;
+}
+
+
+/* OVERRIDES DINÁMICOS DE UI (SINCRONIZACIÓN LECTOR / PDF / IMÁGENES) */
+:root {
+  --bg-primary: #070a12 !important;
+  --bg-deep: #070a12 !important;
+  --text-main: #e2e8f0 !important;
+  --text-bone: #e2e8f0 !important;
+  --font-serif: 'Lora', Georgia, serif !important;
+}
+html, body {
+  background-color: #070a12 !important;
+  color: #e2e8f0 !important;
+  font-size: 14pt;
+  font-family: 'Lora', Georgia, serif !important;
+}
+@media print {
+  html, body {
+    background-color: #070a12 !important;
+    color: #e2e8f0 !important;
+    font-size: 14pt !important;
+    font-family: 'Lora', Georgia, serif !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <!-- FILTRO SVG OCULTO OBLIGATORIO PARA VISCOSIDAD DE FLUIDOS -->
+  <svg style="width:0; height:0; position:absolute;" aria-hidden="true">
+    <filter id="viscosidad-sangre">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 25 -10" result="goo" />
+      <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+    </filter>
+  </svg>
+
+  <main class="novela-container">
+<nav class="nav-capitulo-bar" aria-label="Navegación de capítulo">
+  <span class="nav-capitulo-btn disabled" aria-disabled="true">← Inicio</span>
+  <span class="nav-capitulo-actual">Yo, el Señor Supremo Dragón · Capitulo 1</span>
+  <a href="capitulo_2.html" data-nav-capitulo="capitulo_2" class="nav-capitulo-btn">Capitulo 2 →</a>
+</nav>
+<h1>Capítulo 1: Lagarto Jesucristo</h1>
+<p><span class="fx-dinamico escala-susurro fx-susurro"><span class="fx-oscuridad">Zzz, zzz, zzz...</span></span></p>
+<p>Un insecto parecido a un mosquito revoloteaba entre el exuberante follaje. De repente, un lagarto de color tierra emergió del suelo, abrió la boca y proyectó la lengua como un relámpago. Atrajo el insecto hacia sus fauces y enseguida volvió a enterrarse en la tierra, valiéndose de su camuflaje para ocultarse y aguardar su próxima comida.</p>
+<p>El lagarto cerró la boca con firmeza y tragó. Sintió el delicioso sabor que le transmitían sus papilas gustativas y la placentera sensación de saciedad en el estómago antes de exhalar un suspiro de lo más humano.</p>
+<p>Aquel lagarto se llamaba Louie. Antaño había sido un esclavo corporativo graduado de la Universidad de Shangjing hacía menos de dos años, hasta que un día despertó de pronto para descubrir que se había convertido en un lagarto.</p>
+<p>Respecto a haberse transformado en un lagarto, Louie no sentía gran pesar. Al ser huérfano, a nadie le importaría demasiado si desaparecía o moría. Probablemente ni siquiera descubrirían su cadáver en el apartamento hasta que el hedor resultara insoportable para los vecinos del edificio.</p>
+<p>Por ello, aceptaba con bastante resignación su situación actual. Incluso si hubiera seguido siendo humano, no habría sido más que un engranaje ordinario de la sociedad hasta deteriorarse y oxidarse en la vejez, convertido al final en polvo que nadie recordaría.</p>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>Los seres humanos son realmente adaptables. Incluso puedo aceptar comer insectos.</em></p>
+<p>Louie, ya satisfecho, mantuvo su cuerpo enterrado bajo la tierra y entrecerró ligeramente los ojos para descansar un rato. Evitar cualquier movimiento innecesario era una costumbre que había adquirido tras convertirse en lagarto: además de reducir el gasto energético de su organismo, impedía que los depredadores lo detectaran mientras se protegía con su camuflaje.</p>
+<p>Al principio, cuando Louie descubrió que se había vuelto un lagarto, logró asimilar casi todos los aspectos de su nueva condición. Lo único que no soportaba era la necesidad de comer insectos para llenarse el estómago. Su conciencia humana le hacía percibir aquello como algo sumamente repulsivo, pero conforme pasaba el tiempo y el hambre apretaba, el antojo por los insectos crecía a la par. Al final, no pudo resistirlo más y cazó su primer bocado.</p>
+<p>Fue entonces cuando Louie descubrió que, quizá por tener ahora el cuerpo de un reptil, su sentido del gusto había cambiado por completo respecto al de un humano. Al probar el insecto, le pareció inesperadamente delicioso. En ese preciso instante aceptó de verdad su condición y dio comienzo a su vida como lagarto.</p>
+<p>Dotado de todas las capacidades propias de su especie y conservando la mente de un ser humano, vivía en la selva tropical con alimento de sobra. Su existencia durante aquel último mes podía considerarse bastante apacible.</p>
+<p>Louie no sabía dónde se encontraba aquella selva ni si siquiera seguía en la Tierra. Como ahora era un lagarto, no podía percibir la temperatura exterior del mismo modo que antes, pero veía claramente que todo el entorno correspondía a una selva húmeda tropical y deducía que debía de hallarse en algún punto cercano al ecuador.</p>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>Ay, si tan solo hubiera sido un león o un tigre, habría podido convertirme en el soberano de las praderas y las montañas. Y aunque no fuera un león ni un tigre, reencarnar en un panda tampoco habría estado mal; así me bastaría con hacerme el tierno para vivir una vida llena de comodidades.</em></p>
+<p>Louie permanecía tendido sobre el barro mientras dejaba volar la imaginación y se perdía en divagaciones absurdas.</p>
+<p>Ahora era un lagarto, y uno muy pequeño además. Incluso antes, mientras bebía agua, había logrado reconocer por instinto su propia especie al verse reflejado en la superficie.</p>
+<p>Era un lagarto Jesucristo, también llamado lagarto de Cristo: un reptil con un nombre muchísimo más grandioso que sus verdaderas habilidades y situado apenas un peldaño por encima de los insectos en la cadena alimenticia. El motivo de que lo llamaran lagarto Jesucristo era su capacidad de correr sobre el agua con sus patas.</p>
+<p>En la Biblia, Cristo caminó sobre las aguas, así que bautizaron en su honor al lagarto que poseía esa destreza. Louie conocía la existencia de esta especie porque había estado viendo Animal Planet poco después de renunciar a su empleo, mientras se tomaba un descanso en casa. El documental trataba sobre distintas hembras del reino animal de rasgos delicados y, por pura casualidad, también le había presentado a esta singular criatura.</p>
+<p>Había podido identificar su propia especie gracias al impulso irrefrenable de echar a correr que sintió al contemplar la superficie del agua.</p>
+<p>Aun así, Louie consideraba que aquella habilidad no servía de gran cosa. Aparte de emplearla para huir de los depredadores, ¿qué otro sentido tenía? ¿Acaso las demás criaturas iban a arrodillarse ante él y llamarlo «Dios»?</p>
+<div class="editor-note"><strong class="editor-title"><span class="editor-icon">🍿</span> Nota del Editor:</strong> De esclavo corporativo a milagro bíblico en miniatura que desayuna mosquitos.</div>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>Este cuerpo es demasiado pequeño y hay demasiados depredadores. Quedarse aquí será difícil. ¿Qué debería hacer ahora?</em></p>
+<p>Louie habría fruncido el ceño de haber conservado sus cejas.</p>
+<p>Tras llevar más de un mes convertido en lagarto, la sensación de novedad había desaparecido hacía tiempo. Ahora se enfrentaba a una selva tropical plagada de peligros capaces de arrebatarle la vida en cualquier momento. A Louie le parecía más bien <span class="fx-dinamico fx-pesadilla-vacio">la antesala del infierno</span>, un lugar donde cualquier demonio podía saltar de improviso para acabar con él. Debía andar con sumo cuidado si no quería perder la vida.</p>
+<p>Desde que se había transformado en lagarto, había algo más que le aterraba...</p>
+<p>¿Cuánto tiempo podía vivir un lagarto Jesucristo?</p>
+<p>Animal Planet no había abordado ese tema, pero a juzgar por el diminuto tamaño de su cuerpo, Louie intuía que su esperanza de vida no sería muy larga. Si hubiera sido un lagarto común, habría carecido de conciencia propia y jamás se habría cuestionado su longevidad; la tragedia radicaba en que su mente seguía siendo la de un auténtico ser humano.</p>
+<p>Con la medicina moderna, la esperanza de vida humana rondaba los sesenta o setenta años, y Louie, que apenas tenía veintitantos, habría contado con al menos cuarenta o cincuenta años más por delante. Ahora, convertido en lagarto, dudaba muchísimo de poder vivir tanto tiempo, sobre todo en aquella selva tropical donde alcanzar siquiera el final natural de sus días resultaba una proeza.</p>
+<p><span class="fx-dinamico fx-aura-oscura">El terror a la muerte</span> se cernía sobre el corazón de Louie y lo llenaba de angustia, pero atrapado en el cuerpo de un lagarto no tenía la menor idea de qué hacer al respecto.</p>
+<p>De pronto, sus instintos de reptil lo alertaron de un peligro inminente, y sus estrechas pupilas verticales giraron con rapidez para evaluar la amenaza.</p>
+<p>La vista de un lagarto no era demasiado nítida, pero su percepción de los seres en movimiento resultaba extraordinariamente aguda. A través de su visión borrosa, Louie localizó el origen del peligro.</p>
+<p>En la rama de un árbol no muy lejos de él había una serpiente enroscada que sacaba la lengua bífida y <span class="fx-dinamico fx-intencion-asesina">lo observaba con frialdad</span>.</p>
+<div class="fx-bloque escala-grito fx-terror" role="presentation"><span class="fx-materia fx-veneno">¡Oh no, es una serpiente!</span></div>
+<p>Las pupilas de Louie se contrajeron al instante. Un lagarto de su tamaño era precisamente el manjar predilecto de una serpiente; hasta el pie de un humano bastaría para aplastarlo. Vencerla era del todo imposible.</p>
+<p>Huir era la única salida que Louie alcanzaba a concebir para escapar de semejante apuro.</p>
+<div class="separador-escena">✦ ✦ ✦</div>
+<p>Como lagarto provisto de mente y alma humanas, además de sus instintos animales, Louie contaba con el intelecto de una persona. Precisamente por temor a encontrarse en peligro, había buscado un territorio cercano a una fuente de agua para poder escapar a la menor señal de alarma.</p>
+<p>No perdió tiempo preguntándose cómo había logrado descubrirlo la serpiente. En la naturaleza no existía el camuflaje infalible; incluso los camaleones terminaban siendo detectados. Con su simple piel de tono terroso, le resultaba imposible ocultarse eternamente de la vista de los depredadores. Por si fuera poco, Louie recordaba que las serpientes ni siquiera dependían de los ojos para rastrear a sus presas.</p>
+<p>Mientras su mente divagaba, sus instintos lo impulsaron a salir disparado al instante hacia el agua a toda velocidad. La serpiente pareció quedarse atónita, como si no esperara que su cena corriera tan rápido, y se lanzó enseguida en su persecución deslizándose entre la maleza, negándose a dejar escapar su presa con facilidad.</p>
+<p>Louie corría a cuatro patas entre la hierba mientras una punzada de tristeza y pavor le atravesaba el pecho.</p>
+<p>Era la primera vez que debía huir de un depredador natural desde su transformación. Pasada la curiosidad inicial de ser un lagarto, experimentaba por fin el verdadero horror de su condición: el terror de que su vida o su muerte quedaran a merced del azar. Siendo apenas un diminuto lagarto Jesucristo, aquella selva tropical rebosaba de enemigos dispuestos a devorarlo; sobrevivir en un entorno así resultaba extraordinariamente difícil.</p>
+<p>Aunque avanzaba a toda prisa entre la hierba, percibía que la serpiente no había desistido de la persecución. El corazón de Louie latía presa de un pánico desbordante; de haber seguido siendo humano, se le habría salido por la boca. Fuera como lagarto o como serpiente, jamás habría querido morir de aquella manera.</p>
+<p>Había insectos revoloteando por todas partes. En circunstancias normales, Louie habría pensado en darse un delicioso festín, pero en aquel momento no se atrevía ni a considerarlo: si bajaba el ritmo un solo segundo, acabaría convertido en la cena de aquella maldita serpiente.</p>
+<p>Espoleado por el terror, el cuerpo de lagarto de Louie alcanzó su velocidad máxima. Poco después de saltar por encima de unos matorrales, divisó la corriente de agua frente a él y sintió tal euforia que aceleró todavía más.</p>
+<p>Al alcanzar la orilla, sus instintos de lagarto Jesucristo tomaron el control. De correr a cuatro patas pasó a erguirse sobre las traseras y comenzó a chapotear a toda velocidad con una postura poco elegante, alejándose una gran distancia sobre la superficie del agua en un abrir y cerrar de ojos.</p>
+<figure class="ilustracion-editorial" data-slot="ilus_01"><img src="ilustraciones/capitulo_1/ilus_01.webp" alt="Un pequeño lagarto Jesucristo de color tierra corriendo erguido sobre sus patas traseras a toda velocidad por la superficie cristalina de un río tropical, levantando salpicaduras de agua bajo los rayos de sol que se filtran entre la exuberante selva" loading="lazy" /><figcaption>La carrera sobre el agua del lagarto Jesucristo</figcaption></figure>
+<p>Por su parte, cuando la serpiente llegó a la ribera, solo pudo sacar la lengua con frustración mientras veía a Louie correr sobre las aguas y desaparecer a lo lejos en un instante.</p>
+<p>En ese momento, el corazón de Louie se relajó un poco. Sabía que la serpiente difícilmente continuaría la persecución, pero no se atrevió a detenerse y siguió empleando todas sus fuerzas para correr sobre el río. Aunque como lagarto Jesucristo sabía nadar, su diminuto tamaño lo volvía sumamente vulnerable en aquellas aguas; corría el grave riesgo de acabar convertido en el bocado de algún pez, así que no podía dejar de mover las patas. Necesitaba alcanzar tierra firme antes de agotar su resistencia.</p>
+<p>De repente, los ojos de Louie se iluminaron al divisar un pequeño islote en medio de la corriente del río. Por supuesto, solo era un islote desde su perspectiva; para animales de mayor tamaño no pasaba de ser una gran roca.</p>
+<p>Sin embargo, para Louie aquel «islote» constituía el lugar idóneo para tomarse un respiro. Corrió velozmente hacia él. Como lagarto, no podía mantener de forma indefinida su «habilidad de caminar sobre el agua», pues el desgaste físico era enorme. Con aquella roca como punto de descanso, podría recuperar el aliento antes de emprender de nuevo la carrera hasta la orilla.</p>
+<p>Al llegar al «islote», tampoco se atrevió a permanecer demasiado tiempo expuesto sobre la superficie desnuda de la roca, donde cualquier ave podría avistarlo con facilidad. Si un pájaro lo atrapaba por descuido, ni siquiera tendría ocasión de lamentarlo.</p>
+<p>Como criatura situada en lo más bajo de la cadena alimenticia, la existencia de Louie resultaba harto desdichada. Había demasiados depredadores; más allá de abusar de unos cuantos insectos, su única opción frente a cualquier animal agresivo era salir huyendo.</p>
+<p>Se puso a cuatro patas y exploró el «islote» con la esperanza de hallar alguna rendija o refugio relativamente seguro para un ser de su tamaño.</p>
+<p>Sin embargo, tras inspeccionar los alrededores, no encontró ningún escondrijo convencional en aquel «islote», aunque sí dio con una grieta entre las rocas.</p>
+<p>La fisura era tan oscura y profunda que no se alcanzaba a distinguir el fondo a simple vista, como si su penumbra conectara con el mismísimo infierno. Claro que aquella comparación solo tenía sentido para criaturas diminutas como Louie; para animales más grandes, no sería más que una simple hendidura en la piedra.</p>
+<p>Louie se detuvo ante la aparente profundidad de la grieta y vaciló un instante. Sopesó con cautela si era más seguro adentrarse o permanecer afuera, pero pronto tomó una decisión y se deslizó hacia el interior.</p>
+<p>Por las dimensiones de la fisura, incluso si había otras criaturas dentro, probablemente tendrían un tamaño similar al suyo, en cuyo caso aún podría defenderse.</p>
+<p>En cambio, si se quedaba afuera, las aves lo descubrirían tarde o temprano; por mucho que supiera correr sobre el agua, ¡aquellos enemigos sabían volar!</p>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>¿Eh?</em></p>
+<p>Tras colarse en la grieta, Louie avanzó un corto trecho. La hendidura era sumamente estrecha, de apenas unos pocos centímetros de ancho por diez de alto; Louie cabía a duras penas, pero de pronto distinguió un resplandor en lo más hondo de la cavidad.</p>
+<p><span class="fx-dinamico escala-susurro fx-revelacion"><span class="fx-luz">¿Qué es esa cosa?</span></span></p>
+<p>Aquel destello no podía surgir de la nada, y su fulgor repentino resultaba tan cegador que no parecía de origen natural. Louie dudó durante un segundo antes de que una intensa curiosidad lo empujara a seguir arrastrándose hacia adelante.</p>
+<p>De ese modo, reptó unos cuantos metros hasta que su cabeza chocó de súbito contra algo que produjo <span class="fx-dinamico fx-impacto-metalico">un sonido metálico</span>.</p>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>¿Este es el final?</em></p>
+<p>Golpeó con sus garras la barrera que tenía delante; <span class="fx-dinamico fx-eco-metalico">a juzgar por el eco</span>, debía de tratarse de algún tipo de metal.</p>
+<p><span class="thought-badge c-louie">[ 💭 Louie ]</span> <em>¿Habrá sido este objeto el que emitió esa luz tan brillante hace un momento? ¿Será algún tipo de mineral exótico y poco común?</em></p>
+<p>Eso pensó Louie, aunque en su fuero interno sintió una profunda decepción.</p>
+<p>Ahora no era más que un lagarto. Dejando a un lado los minerales raros, incluso si tuviera cien toneladas de oro frente a él, no sabría darles utilidad alguna.</p>
+<p>Justo cuando empezaba a perder el interés y se disponía a retroceder hacia la entrada para descansar, el objeto metálico volvió a iluminarse.</p>
+<p>Al encontrarse tan cerca, Louie percibió toda la intensidad de aquel fulgor. Sus pupilas verticales se contrajeron como si <span class="fx-dinamico fx-resplandor-divino">la luz le hubiera atravesado los ojos</span> y lo hubiera dejado ciego; además de la claridad deslumbrante, sentía de forma difusa que la luminiscencia lo envolvía por completo.</p>
+<figure class="ilustracion-editorial" data-slot="ilus_02"><img src="ilustraciones/capitulo_1/ilus_02.webp" alt="En el interior de una estrecha y oscura grieta rocosa, un diminuto lagarto de pupilas verticales observa fascinado una barrera metálica antigua que emite un resplandor blanco azulado cegador entre las sombras" loading="lazy" /><figcaption>El hallazgo luminoso en las profundidades de la grieta</figcaption></figure>
+<p>En ese instante, una voz que no lograba comprender <span class="fx-dinamico fx-susurro-mental">resonó directamente en su cerebro</span>.</p>
+<div class="special-box special-box--sistema" data-tema="sistema">
+<p>Criatura desconocida detectada. Solicitando escaneo...</p>
+<p>Escaneo completado con éxito. El alma y la carne de la criatura desconocida poseen una singularidad particular; se presume que es producto de la Civilización Terrana...</p>
+<p>De acuerdo con la <span class="fx-dinamico fx-sello-contrato">«Ley de Vida Inteligente»</span> de la Civilización Terrana, a las criaturas altamente inteligentes con una misión especial se les permitirá «sobrevivir» conforme al primer criterio. Se solicita ahora emparejamiento genético...</p>
+<p>Solicitando emparejamiento genético...</p>
+<p>Emparejamiento genético finalizado. Criatura desconocida con una compatibilidad genética del 12,6 %. Conforme al primer criterio, se solicita iniciar el <span class="fx-dinamico fx-chispa-electrica">«Proyecto de Creación Divina»</span>...</p>
+<p>Solicitud aprobada. Iniciando transformación de especie...</p>
+<p>Objetivo de transformación de especie: criatura mágica del mundo de San Soliel — <span class="fx-dinamico escala-colosal fx-revelacion"><span class="fx-luz">¡Dragón!</span></span></p>
+</div>
+<p>Louie perdió el conocimiento de inmediato tras escuchar aquellas palabras. Antes de desmayarse, la única palabra que alcanzó a escapar de su boca fue «mierda».</p>
+<div class="editor-note"><strong class="editor-title"><span class="editor-icon">💀</span> Nota del Editor:</strong> Pasar de ser el aperitivo favorito de una serpiente a futuro dragón de otro mundo con apenas un 12,6 % de compatibilidad genética...</div>
+<nav class="nav-capitulo-bar nav-bottom" aria-label="Navegación de capítulo">
+  <span class="nav-capitulo-btn disabled" aria-disabled="true">← Inicio</span>
+  <span class="nav-capitulo-actual">Yo, el Señor Supremo Dragón · Capitulo 1</span>
+  <a href="capitulo_2.html" data-nav-capitulo="capitulo_2" class="nav-capitulo-btn">Capitulo 2 →</a>
+</nav>
+  </main>
+</body>
+</html>

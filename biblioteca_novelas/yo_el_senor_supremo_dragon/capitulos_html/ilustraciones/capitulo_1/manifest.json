@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_1",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "Un pequeño lagarto Jesucristo de color tierra corriendo erguido sobre sus patas traseras a toda velocidad por la superficie cristalina de un río tropical, levantando salpicaduras de agua bajo los rayos de sol que se filtran entre la exuberante selva",
+      "pie": "La carrera sobre el agua del lagarto Jesucristo",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Un pequeño lagarto Jesucristo de color tierra corriendo erguido sobre sus patas traseras a toda velocidad por la superficie cristalina de un río tropical, levantando salpicaduras de agua bajo los rayos de sol que se filtran entre la exuberante selva. Atmósfera clave: La carrera sobre el agua del lagarto Jesucristo."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "En el interior de una estrecha y oscura grieta rocosa, un diminuto lagarto de pupilas verticales observa fascinado una barrera metálica antigua que emite un resplandor blanco azulado cegador entre las sombras",
+      "pie": "El hallazgo luminoso en las profundidades de la grieta",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: En el interior de una estrecha y oscura grieta rocosa, un diminuto lagarto de pupilas verticales observa fascinado una barrera metálica antigua que emite un resplandor blanco azulado cegador entre las sombras. Atmósfera clave: El hallazgo luminoso en las profundidades de la grieta."
+    }
+  ]
+}

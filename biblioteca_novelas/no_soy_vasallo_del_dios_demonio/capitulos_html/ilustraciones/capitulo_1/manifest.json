@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_1",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "Plano exterior cinematográfico bajo un cielo sombrío y un aguacero torrencial; en primer plano, Ji Zhixiu (mujer de facciones delicadamente esculpidas y piel blanca como el marfil, con vestido formal negro empapado y sosteniendo un bastón metálico negro) emerge de un callejón oscuro donde restos de cenizas humeantes se disuelven en el agua; al fondo, cruzando la calle encharcada, se distingue la tenue luz cálida que escapa por las ventanas empolvadas de una pequeña librería de madera antigua",
+      "pie": "Ji Zhixiu abandona el callejón bajo la tormenta rumbo a la librería iluminada",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano exterior cinematográfico bajo un cielo sombrío y un aguacero torrencial; en primer plano, Ji Zhixiu (mujer de facciones delicadamente esculpidas y piel blanca como el marfil, con vestido formal negro empapado y sosteniendo un bastón metálico negro) emerge de un callejón oscuro donde restos de cenizas humeantes se disuelven en el agua; al fondo, cruzando la calle encharcada, se distingue la tenue luz cálida que escapa por las ventanas empolvadas de una pequeña librería de madera antigua. Atmósfera clave: Ji Zhixiu abandona el callejón bajo la tormenta rumbo a la librería iluminada."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "Plano interior intimista y contrastado dentro de una librería estrecha, oscura y repleta de estanterías polvorientas que bloquean media escalera; detrás del mostrador de madera, iluminado únicamente por la luz cálida y amarillenta de una lámpara de mesa, Lin Jie (joven de piel pálida, cabello negro ligeramente despeinado, ojos oscuros y camisa negra) sonríe con serenidad mientras empuja una taza de té humeante; al otro lado del mostrador, en primer plano, Ji Zhixiu (mujer de piel blanca como el marfil y vestido formal negro empapado) lo observa recelosa sosteniendo su bastón metálico negro",
+      "pie": "Un té cálido entre sospechas bajo la luz de la lámpara",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano interior intimista y contrastado dentro de una librería estrecha, oscura y repleta de estanterías polvorientas que bloquean media escalera; detrás del mostrador de madera, iluminado únicamente por la luz cálida y amarillenta de una lámpara de mesa, Lin Jie (joven de piel pálida, cabello negro ligeramente despeinado, ojos oscuros y camisa negra) sonríe con serenidad mientras empuja una taza de té humeante; al otro lado del mostrador, en primer plano, Ji Zhixiu (mujer de piel blanca como el marfil y vestido formal negro empapado) lo observa recelosa sosteniendo su bastón metálico negro. Atmósfera clave: Un té cálido entre sospechas bajo la luz de la lámpara."
+    }
+  ]
+}

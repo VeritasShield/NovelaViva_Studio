@@ -1,0 +1,17 @@
+{
+  "capitulo": "capitulo_1",
+  "slots": [
+    {
+      "id": "ilus_01",
+      "escena": "Plano cinematográfico amplio del río Jordán al atardecer; Jesús emerge del agua cristalina mientras un haz de luz dorada rasga las nubes del cielo y una paloma blanca desciende suavemente sobre él, con Juan el Bautista observando asombrado desde la orilla rocosa",
+      "pie": "El bautismo de Jesús en el río Jordán",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano cinematográfico amplio del río Jordán al atardecer; Jesús emerge del agua cristalina mientras un haz de luz dorada rasga las nubes del cielo y una paloma blanca desciende suavemente sobre él, con Juan el Bautista observando asombrado desde la orilla rocosa. Atmósfera clave: El bautismo de Jesús en el río Jordán."
+    },
+    {
+      "id": "ilus_02",
+      "escena": "Amanecer sereno sobre las aguas tranquilas del mar de Galilea; junto a una barca de madera en la orilla, Simón y Andrés sueltan sus redes de pesca sobre la arena húmeda mientras escuchan el llamado de Jesús bajo la luz cálida de la mañana",
+      "pie": "El llamado junto al mar de Galilea",
+      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Amanecer sereno sobre las aguas tranquilas del mar de Galilea; junto a una barca de madera en la orilla, Simón y Andrés sueltan sus redes de pesca sobre la arena húmeda mientras escuchan el llamado de Jesús bajo la luz cálida de la mañana. Atmósfera clave: El llamado junto al mar de Galilea."
+    }
+  ]
+}
