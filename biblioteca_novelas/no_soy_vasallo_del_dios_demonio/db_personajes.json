@@ -81,18 +81,30 @@
     "nombre_mostrar": "Joseph",
     "alias": [
       "Abraham Joseph",
-      "Joseph"
+      "Gran Caballero Radiante",
+      "Joseph",
+      "Llama Sagrada Indomable"
     ],
     "genero": "M",
     "es_protagonista_1ra_persona": false,
-    "emoji": "🔮",
+    "emoji": "🛡️",
     "css_alias": "joseph",
     "color_texto": "#c084fc",
     "color_fondo": "rgba(88, 28, 135, 0.45)",
     "color_borde": "rgba(168, 85, 247, 0.4)",
     "fuente_especial": "Cinzel",
     "personalidad": "Adversario que derrotó a Frank Wilde hace dos años",
-    "apariencia_visual": "Hombre mayor corpulento de cabello blanco entrecano y brazo derecho mecánico de metal."
+    "apariencia_visual": "Hombre mayor corpulento de cabello blanco entrecano y brazo derecho mecánico de metal.",
+    "rasgos_evolutivos": [
+      {
+        "rasgo": "Mano derecha mecánica recubierta de una capa de piel sintética",
+        "desde_capitulo": 16
+      },
+      {
+        "rasgo": "Brazo derecho mecánico plateado con grabados detallados semejantes a escamas",
+        "desde_capitulo": 17
+      }
+    ]
   },
   "jack": {
     "nombre_mostrar": "Jack",
@@ -254,5 +266,23 @@
     "color_borde": "rgba(6, 182, 212, 0.4)",
     "fuente_especial": "Cinzel",
     "personalidad": "Padre de Ji Zhixiu y dueño de la Compañía de Desarrollo de Recursos Rolle"
+  },
+  "morrison_greg": {
+    "nombre_mostrar": "Morrison Greg",
+    "alias": [
+      "Morrison Greg",
+      "Morrison",
+      "Greg"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "💎",
+    "css_alias": "morrison",
+    "color_texto": "#e879f9",
+    "color_fondo": "rgba(112, 26, 117, 0.45)",
+    "color_borde": "rgba(192, 38, 211, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Personal de investigación de la rama de inteligencia de la Torre del Rito Secreto capaz de transformarse en gato negro",
+    "apariencia_visual": "Joven de unos dieciséis años, cabello castaño y rostro lleno de pecas; capaz de transformarse en gato negro."
   }
 }

@@ -820,13 +820,10 @@ p.linea-dialogo span.fx-dinamico.fx-flujo > span {
 }
 
 @keyframes aberracion-abismal {
-  0% {
-    text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8);
-  }
-  100% {
-    text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1);
-  }
+  0% { text-shadow: -2px 0 2px rgba(239, 68, 68, 0.75), 2px 0 2px rgba(59, 130, 246, 0.75), 0 0 16px rgba(168, 85, 247, 0.8); }
+  100% { text-shadow: -3px 0 4px rgba(239, 68, 68, 0.9), 3px 0 4px rgba(59, 130, 246, 0.9), 0 0 24px rgba(192, 132, 252, 1); }
 }
+.fx-impacto-bloque { margin: 1.8rem auto; text-align: center; }
 
 /* ==========================================================================
    THEMATIC CONTAINERS: SYSTEM BOX & SPECIAL BOX (TOKENIZED SSOT)
@@ -1808,13 +1805,35 @@ figure.vineta-escena.vineta-solo-imagen svg {
 .fx-lamento-espectral { display: inline-block; max-width: 100%; --fx-aura: rgba(56, 189, 248, 0.76); color: #7dd3fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-deriva 3.1s infinite ease-in-out; font-style: italic; letter-spacing: 0.03em; }
 .fx-bruma-velada { display: inline-block; max-width: 100%; --fx-aura: rgba(56, 189, 248, 0.76); color: #7dd3fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-deriva 3.1s infinite ease-in-out; font-style: italic; letter-spacing: 0.03em; }
 .fx-presencia-leonina { display: inline-block; max-width: 100%; --fx-aura: rgba(34, 197, 94, 0.76); color: #4ade80; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-deriva 2.6s infinite ease-in-out; font-weight: 700; }
-.fx-lluvia-torrencial { display: inline-block; max-width: 100%; --fx-aura: rgba(250, 204, 21, 0.82); color: #fde047; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-lluvia-torrencial { display: inline-block; max-width: 100%; --fx-aura: rgba(203, 213, 225, 0.76); color: #e2e8f0; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.6s infinite ease-in-out; font-weight: 700; letter-spacing: 0.03em; }
+.fx-lectura-fria { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(250, 204, 21, 0.78); color: #fef08a; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.4s infinite ease-in-out; font-weight: 700; letter-spacing: 0.04em; }
 .fx-calidez-ambar { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(249, 115, 22, 0.76); color: #fb923c; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-nausea-tabu { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(56, 189, 248, 0.75); color: #38bdf8; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-eco 2.5s infinite ease-in-out; font-weight: 600; letter-spacing: 0.05em; }
+.fx-marca-candente { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(249, 115, 22, 0.76); color: #fb923c; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-presencia-sombria { display: inline-block; max-width: 100%; --fx-aura: rgba(168, 85, 247, 0.78); color: #c084fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-delirio 2.7s infinite ease-in-out; font-weight: 700; }
+.fx-mirada-ofidia { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(249, 115, 22, 0.76); color: #fb923c; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-lengua-demoniaca { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(245, 158, 11, 0.75); color: #fbbf24; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.7s infinite ease-in-out; border-bottom: 1px dotted rgba(245, 158, 11, 0.75); }
+.fx-ritual-deseo { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(245, 158, 11, 0.75); color: #fbbf24; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.7s infinite ease-in-out; border-bottom: 1px dotted rgba(245, 158, 11, 0.75); }
+.fx-voz-del-alma { display: inline-block; max-width: 100%; --fx-aura: rgba(56, 189, 248, 0.76); color: #7dd3fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-deriva 3.1s infinite ease-in-out; font-style: italic; letter-spacing: 0.03em; }
+.fx-titulo-tabu { display: inline-block; max-width: 100%; --fx-aura: rgba(225, 29, 72, 0.82); color: #fb7185; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-latido-asesino 1.95s infinite ease-in-out; font-weight: 700; }
+.fx-talla-obsidiana { display: inline-block; max-width: 100%; --fx-aura: rgba(203, 213, 225, 0.76); color: #e2e8f0; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.6s infinite ease-in-out; font-weight: 700; letter-spacing: 0.03em; }
+.fx-fulgor-carmesi { display: inline-block; max-width: 100%; --fx-aura: rgba(225, 29, 72, 0.82); color: #fb7185; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-latido-asesino 1.95s infinite ease-in-out; font-weight: 700; }
+.fx-barrera-eter { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(56, 189, 248, 0.75); color: #38bdf8; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-eco 2.5s infinite ease-in-out; font-weight: 600; letter-spacing: 0.05em; }
+.fx-colera-radiante { display: inline-block; max-width: 100%; --fx-aura: rgba(250, 204, 21, 0.82); color: #fde047; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-velo-alucinatorio { display: inline-block; max-width: 100%; --fx-aura: rgba(203, 213, 225, 0.76); color: #e2e8f0; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.6s infinite ease-in-out; font-weight: 700; letter-spacing: 0.03em; }
+.fx-maldicion-espada { display: inline-block; max-width: 100%; --fx-aura: rgba(168, 85, 247, 0.78); color: #c084fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-delirio 2.7s infinite ease-in-out; font-weight: 700; }
+.fx-brote-bestial { display: inline-block; max-width: 100%; --fx-aura: rgba(225, 29, 72, 0.82); color: #fb7185; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-latido-asesino 1.95s infinite ease-in-out; font-weight: 700; }
+.fx-inundacion-urbana { display: inline-block; max-width: 100%; --fx-aura: rgba(168, 85, 247, 0.78); color: #c084fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-delirio 2.7s infinite ease-in-out; font-weight: 700; }
+.fx-bochorno-subito { display: inline-block; max-width: 100%; --fx-aura: rgba(203, 213, 225, 0.76); color: #e2e8f0; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-temblor 2.6s infinite ease-in-out; font-weight: 700; letter-spacing: 0.03em; }
+.fx-ojo-informante { display: inline-block; max-width: 100%; --fx-aura: rgba(225, 29, 72, 0.82); color: #fb7185; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-latido-asesino 1.95s infinite ease-in-out; font-weight: 700; }
+.fx-nombre-infame { display: inline; -webkit-box-decoration-break: clone; box-decoration-break: clone; --fx-aura: rgba(249, 115, 22, 0.76); color: #fb923c; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-aura-pulso 2.2s infinite ease-in-out; font-weight: 700; }
+.fx-dardo-ponzonoso { display: inline-block; max-width: 100%; --fx-aura: rgba(34, 197, 94, 0.76); color: #4ade80; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-deriva 2.6s infinite ease-in-out; font-weight: 700; }
+.fx-eclosion-gargola { display: inline-block; max-width: 100%; --fx-aura: rgba(168, 85, 247, 0.78); color: #c084fc; text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9), 0 0 11px var(--fx-aura); animation: nv-fx-delirio 2.7s infinite ease-in-out; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
-  .fx-vacio, .fx-escaneo-genetico, .fx-metamorfosis-organica, .fx-alerta-instintiva, .fx-majestad-draconica, .fx-sublimacion-astral, .fx-autoridad-sagrada, .fx-quietud-inmutable, .fx-estruendo-sismico, .fx-percepcion-eterea, .fx-lamento-espectral, .fx-bruma-velada, .fx-presencia-leonina, .fx-lluvia-torrencial, .fx-calidez-ambar { animation: none; }
+  .fx-vacio, .fx-escaneo-genetico, .fx-metamorfosis-organica, .fx-alerta-instintiva, .fx-majestad-draconica, .fx-sublimacion-astral, .fx-autoridad-sagrada, .fx-quietud-inmutable, .fx-estruendo-sismico, .fx-percepcion-eterea, .fx-lamento-espectral, .fx-bruma-velada, .fx-presencia-leonina, .fx-lluvia-torrencial, .fx-lectura-fria, .fx-calidez-ambar, .fx-nausea-tabu, .fx-marca-candente, .fx-presencia-sombria, .fx-mirada-ofidia, .fx-lengua-demoniaca, .fx-ritual-deseo, .fx-voz-del-alma, .fx-titulo-tabu, .fx-talla-obsidiana, .fx-fulgor-carmesi, .fx-barrera-eter, .fx-colera-radiante, .fx-velo-alucinatorio, .fx-maldicion-espada, .fx-brote-bestial, .fx-inundacion-urbana, .fx-bochorno-subito, .fx-ojo-informante, .fx-nombre-infame, .fx-dardo-ponzonoso, .fx-eclosion-gargola { animation: none; }
 }
 @media print {
-  .fx-vacio, .fx-escaneo-genetico, .fx-metamorfosis-organica, .fx-alerta-instintiva, .fx-majestad-draconica, .fx-sublimacion-astral, .fx-autoridad-sagrada, .fx-quietud-inmutable, .fx-estruendo-sismico, .fx-percepcion-eterea, .fx-lamento-espectral, .fx-bruma-velada, .fx-presencia-leonina, .fx-lluvia-torrencial, .fx-calidez-ambar { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+  .fx-vacio, .fx-escaneo-genetico, .fx-metamorfosis-organica, .fx-alerta-instintiva, .fx-majestad-draconica, .fx-sublimacion-astral, .fx-autoridad-sagrada, .fx-quietud-inmutable, .fx-estruendo-sismico, .fx-percepcion-eterea, .fx-lamento-espectral, .fx-bruma-velada, .fx-presencia-leonina, .fx-lluvia-torrencial, .fx-lectura-fria, .fx-calidez-ambar, .fx-nausea-tabu, .fx-marca-candente, .fx-presencia-sombria, .fx-mirada-ofidia, .fx-lengua-demoniaca, .fx-ritual-deseo, .fx-voz-del-alma, .fx-titulo-tabu, .fx-talla-obsidiana, .fx-fulgor-carmesi, .fx-barrera-eter, .fx-colera-radiante, .fx-velo-alucinatorio, .fx-maldicion-espada, .fx-brote-bestial, .fx-inundacion-urbana, .fx-bochorno-subito, .fx-ojo-informante, .fx-nombre-infame, .fx-dardo-ponzonoso, .fx-eclosion-gargola { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
 }
 
 
@@ -1836,6 +1855,123 @@ figure.vineta-escena.vineta-solo-imagen svg {
 }
 .linea-dialogo .dialogo-habla.c-texto-ji_zhixiu, .linea-dialogo .dialogo-habla.c-texto-ji {
   color: #f87171;
+}
+.c-ji_bodong {
+  color: #93c5fd !important;
+  background: rgba(30, 58, 138, 0.45) !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-ji_bodong {
+  color: #93c5fd;
+}
+.c-frank_wilde, .c-frank {
+  color: #6ee7b7 !important;
+  background: rgba(6, 78, 59, 0.45) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-frank_wilde, .linea-dialogo .dialogo-habla.c-texto-frank {
+  color: #6ee7b7;
+}
+.c-joseph {
+  color: #c084fc !important;
+  background: rgba(88, 28, 135, 0.45) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-joseph {
+  color: #c084fc;
+}
+.c-jack {
+  color: #5eead4 !important;
+  background: rgba(19, 78, 74, 0.45) !important;
+  border-color: rgba(45, 212, 191, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-jack {
+  color: #5eead4;
+}
+.c-claude {
+  color: #38bdf8 !important;
+  background: rgba(12, 74, 110, 0.6) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-claude {
+  color: #38bdf8;
+}
+.c-kaiyi {
+  color: #fdba74 !important;
+  background: rgba(124, 45, 18, 0.45) !important;
+  border-color: rgba(234, 88, 12, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-kaiyi {
+  color: #fdba74;
+}
+.c-marcus {
+  color: #f472b6 !important;
+  background: rgba(131, 24, 67, 0.45) !important;
+  border-color: rgba(219, 39, 119, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-marcus {
+  color: #f472b6;
+}
+.c-ruen {
+  color: #fed7aa !important;
+  background: rgba(120, 53, 15, 0.45) !important;
+  border-color: rgba(217, 119, 6, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-ruen {
+  color: #fed7aa;
+}
+.c-heris {
+  color: #a3e635 !important;
+  background: rgba(54, 83, 20, 0.45) !important;
+  border-color: rgba(101, 163, 13, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-heris {
+  color: #a3e635;
+}
+.c-kaji {
+  color: #facc15 !important;
+  background: rgba(113, 63, 18, 0.45) !important;
+  border-color: rgba(202, 138, 4, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-kaji {
+  color: #facc15;
+}
+.c-haywood {
+  color: #cbd5e1 !important;
+  background: rgba(30, 41, 59, 0.55) !important;
+  border-color: rgba(148, 163, 184, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-haywood {
+  color: #cbd5e1;
+}
+.c-qili {
+  color: #fb923c !important;
+  background: rgba(154, 52, 18, 0.45) !important;
+  border-color: rgba(234, 88, 12, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-qili {
+  color: #fb923c;
+}
+.c-ji_bonong {
+  color: #a5f3fc !important;
+  background: rgba(22, 78, 99, 0.45) !important;
+  border-color: rgba(6, 182, 212, 0.4) !important;
+  font-family: 'Cinzel', var(--font-epic);
+}
+.linea-dialogo .dialogo-habla.c-texto-ji_bonong {
+  color: #a5f3fc;
 }
 
 
@@ -1890,7 +2026,7 @@ html, body {
 <p>De una campana de bronce brotó <span class="fx-dinamico fx-eco-metalico">un tañido apagado</span>. Hilos de agua escurrían desde lo alto por el marco de la puerta, dejando surcos sobre el montante cubierto de mugre.</p>
 <p>El cielo estaba plomizo. Afuera llovía a cántaros; <span class="fx-dinamico fx-lluvia-torrencial">el repiqueteo de la lluvia</span> y la bruma formaban una cortina neblinosa.</p>
 <p>Delante del local se habían acumulado charcos de agua.</p>
-<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lin">Menudo aguacero</span><span class="acotacion">—comentó <span class="c-tag c-lin">[ ☕ Lin Jie ]</span>, frunciendo el ceño.</span></p>
+<p class="linea-dialogo">—<span class="dialogo-habla c-texto-lin"><span class="fx-lluvia-torrencial">Menudo aguacero</span></span><span class="acotacion">—comentó <span class="c-tag c-lin">[ ☕ Lin Jie ]</span>, frunciendo el ceño.</span></p>
 <p>Le fastidiaba un poco que se le hubieran mojado la camisa y el pantalón.</p>
 <p class="linea-dialogo">—<span class="dialogo-habla">Las intensas precipitaciones iniciadas anoche continuarán durante aproximadamente una semana. El Centro Meteorológico ha emitido una alerta amarilla, que podría elevarse a roja...</span></p>
 <p>El sonido del televisor de la tienda contigua quedó rápidamente ahogado por la lluvia.</p>
@@ -1907,7 +2043,7 @@ html, body {
 <p>Lin Jie dio un sorbo de su propia taza y sonrió.</p>
 <p>En efecto, él era precisamente esa clase de <span class="fx-dinamico fx-delirio-protagonista">romántico de buen corazón</span>. Aunque no pasaba de ser un hombre corriente, sus clientes lo conocían como alguien honrado y como un mentor de vida experto en repartir consejos reconfortantes.</p>
 <p><span class="thought-badge c-lin">[ 💭 Lin Jie ]</span> <em>La vida siempre debería estar llena de expectación, ¿no es así?</em></p>
-<div class="editor-note"><strong class="editor-title"><span class="editor-icon">🍿</span> Nota del Editor:</strong> Dos tazas de té humeante, luz tenue y frases de superación personal en plena tormenta.</div>
+<div class="editor-note"><strong class="editor-title"><span class="editor-icon">🍿</span> Nota del Editor:</strong> «[🍿] Nota del Editor:» Dos tazas de té humeante, luz tenue y frases de superación personal en plena tormenta.</div>
 <div class="separador-escena">✦ ✦ ✦</div>
 <div class="fx-bloque escala-grito fx-impacto" role="presentation"><span class="fx-materia fx-sangre">¡Crac!</span></div>
 <p>Con un giro brusco de las manos, Ji Zhixiu le rompió el cuello al sujeto que tenía atrapado entre sus dedos. Sin embargo, el combate aún no había terminado. Se volvió con rapidez y desenvainó una hoja larga para rebanar la garganta de otro hombre.</p>
@@ -1957,15 +2093,14 @@ html, body {
 <p><span class="thought-badge c-ji">[ 💭 Ji Zhixiu ]</span> <em>«Larga espera»... ¿eso significa que este joven lo sabía y me estaba esperando a propósito? ¿O podría haber otros motivos en juego?</em></p>
 <p>Fuera como fuese, aquella librería rezumaba rareza por los cuatro costados. La coincidencia en el momento y la expresión imperturbable de aquel tipo dejaban bien claro que el asunto no era nada sencillo.</p>
 <p><span class="thought-badge c-ji">[ 💭 Ji Zhixiu ]</span> <em>¿Será de la Torre del Rito Secreto? ¿O de la Unión de la Verdad? ¿Quizá un enlace de Walpurgis?</em> Ji Zhixiu extremó su vigilancia más que nunca. Deslizó con disimulo un dedo hacia el botón que activaba el mecanismo del bastón negro. En cuanto aquel joven hiciera el menor movimiento, el bastón se transformaría en una hoja letal que <span class="fx-dinamico fx-intencion-asesina">le atravesaría el cráneo</span>.</p>
-<div class="editor-note"><strong class="editor-title"><span class="editor-icon">💀</span> Nota del Editor:</strong> Él: «Qué clienta tan encantadora, ojalá se vuelva habitual».</div>
+<div class="editor-note"><strong class="editor-title"><span class="editor-icon">🍿</span> Nota del Editor:</strong> «[💀] Nota del Editor:» Él: «Qué clienta tan encantadora, ojalá se vuelva habitual».</div>
 <p class="linea-dialogo">—<span class="dialogo-habla c-texto-ji">¿Me estabas esperando? —tanteó la cazadora</span><span class="acotacion">—dijo <span class="c-tag c-ji">[ 🩸 Ji Zhixiu ]</span>.</span></p>
 <p class="linea-dialogo">—<span class="dialogo-habla c-texto-lin">Sí. Siempre he pensado que el destino obra de formas milagrosas, reuniendo a dos completos desconocidos de la manera más inesperada</span><span class="acotacion">—dijo <span class="c-tag c-lin">[ ☕ Lin Jie ]</span>.</span></p>
 <p>Hizo un gesto hacia el mostrador y prosiguió:</p>
 <p class="linea-dialogo">—<span class="dialogo-habla c-texto-lin">Siéntete libre de usar la toalla que hay ahí para secarte. No te preocupes, está sin estrenar. ¿Quieres que encienda el calefactor?</span><span class="acotacion">—dijo <span class="c-tag c-lin">[ ☕ Lin Jie ]</span>.</span></p>
 <p>Ji Zhixiu tomó la toalla con vacilación y negó con la cabeza.</p>
 <p class="linea-dialogo">—<span class="dialogo-habla c-texto-ji">No hace falta</span><span class="acotacion">—dijo <span class="c-tag c-ji">[ 🩸 Ji Zhixiu ]</span>.</span></p>
-<p>Al observar más de cerca a su clienta, Lin Jie reparó en su ceño fuertemente fruncido. Guiándose por experiencias pasadas, supuso que la joven debía de estar atravesando un momento difícil en su vida.</p>
-<p>Así pues, se aclaró la garganta y preguntó:</p>
+<p>Al observar más de cerca a su clienta, Lin Jie reparó en su ceño fuertemente fruncido. Guiándose por experiencias pasadas, supuso que la joven debía de estar atravesando un momento difícil en su vida. Así pues, se aclaró la garganta y preguntó:</p>
 <p class="linea-dialogo">—<span class="dialogo-habla c-texto-lin">A juzgar por cómo se ven las cosas, parece que te has encontrado con algún problema, ¿no?</span><span class="acotacion">—dijo <span class="c-tag c-lin">[ ☕ Lin Jie ]</span>.</span></p>
 <nav class="nav-capitulo-bar nav-bottom" aria-label="Navegación de capítulo">
   <span class="nav-capitulo-btn disabled" aria-disabled="true">← Inicio</span>

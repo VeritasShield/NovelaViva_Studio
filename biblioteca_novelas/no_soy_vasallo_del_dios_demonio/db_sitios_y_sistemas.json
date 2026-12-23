@@ -43,5 +43,148 @@
       "titulo_caja": "Alerta Amarilla Emitida:",
       "fuente": "JetBrains Mono"
     }
+  },
+  "rangos": {
+    "rango_destructivo": {
+      "nombre_mostrar": "Destructivo",
+      "tier": 4,
+      "claves": [
+        "Destructivo",
+        "rango Destructivo",
+        "Destructive-rank",
+        "Destructive-grade"
+      ],
+      "categoria": "rango"
+    },
+    "rango_pandemonio": {
+      "nombre_mostrar": "Pandemonio",
+      "tier": 3,
+      "claves": [
+        "Pandemonio",
+        "rango Pandemonio",
+        "Pandemonium-rank"
+      ],
+      "categoria": "rango"
+    }
+  },
+  "glosario_terminos": {
+    "lobos_blancos": {
+      "termino_es": "Lobos Blancos",
+      "claves_origen": [
+        "White Wolves",
+        "Lobos Blancos"
+      ],
+      "categoria": "organizacion"
+    },
+    "sigilo_lealtad": {
+      "termino_es": "Sigilo de Lealtad",
+      "claves_origen": [
+        "Loyalty brand",
+        "sigilo de Lealtad",
+        "marca de Lealtad",
+        "Loyal sigil",
+        "sigilo Leal"
+      ],
+      "categoria": "concepto"
+    },
+    "gargola_piedra": {
+      "termino_es": "Gárgola de piedra",
+      "claves_origen": [
+        "stone gargoyle",
+        "gárgola de piedra"
+      ],
+      "categoria": "artefacto"
+    },
+    "transformacion_bestia": {
+      "termino_es": "Transformación de Bestia",
+      "claves_origen": [
+        "Beast transformation",
+        "Beast transformation state",
+        "Mutación de Bestia"
+      ],
+      "categoria": "concepto"
+    },
+    "eter": {
+      "termino_es": "Éter",
+      "claves_origen": [
+        "aether",
+        "great aether",
+        "gran éter",
+        "éter"
+      ],
+      "categoria": "concepto"
+    },
+    "mutacion_bestia": {
+      "termino_es": "Transformación bestial",
+      "claves_origen": [
+        "Beast transformation",
+        "Beast transformation state",
+        "transformación de bestia",
+        "transformación bestial"
+      ],
+      "categoria": "concepto"
+    },
+    "camara_comercio_ceniza": {
+      "termino_es": "Cámara de Comercio de la Ceniza",
+      "claves_origen": [
+        "Ash Chamber of Commerce",
+        "Cámara de Comercio de la Ceniza"
+      ],
+      "categoria": "organizacion"
+    },
+    "espada_demoniaca_candela": {
+      "termino_es": "Espada demoníaca Candela",
+      "claves_origen": [
+        "Demon Sword Candela",
+        "Candela",
+        "Espada demoníaca Candela"
+      ],
+      "categoria": "artefacto"
+    },
+    "sigilo_justicia": {
+      "termino_es": "Sigilo de Justicia",
+      "claves_origen": [
+        "Justice sigil",
+        "sigilo de Justicia",
+        "sigilo caballeresco de Justicia"
+      ],
+      "categoria": "concepto"
+    },
+    "reino_suenos": {
+      "termino_es": "Reino de los Sueños",
+      "claves_origen": [
+        "dream realm",
+        "Reino de los Sueños"
+      ],
+      "categoria": "concepto"
+    },
+    "protesis_mecanica": {
+      "termino_es": "Extremidad mecánica",
+      "claves_origen": [
+        "mechanical limb",
+        "mechanical limbs",
+        "prótesis mecánica",
+        "extremidad mecánica"
+      ],
+      "categoria": "artefacto"
+    },
+    "caballero_radiante": {
+      "termino_es": "Caballero Radiante",
+      "claves_origen": [
+        "Radiant Knight",
+        "Great Radiant Knight",
+        "Caballero Radiante",
+        "Gran Caballero Radiante"
+      ],
+      "categoria": "organizacion"
+    },
+    "tecnica_transformacion": {
+      "termino_es": "Técnica de transformación",
+      "claves_origen": [
+        "Transformation Technique",
+        "Técnica de transformación"
+      ],
+      "categoria": "concepto"
+    }
   }
 }
