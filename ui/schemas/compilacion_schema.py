@@ -1,6 +1,6 @@
 """Pydantic schemas for chapter compilation requests and telemetry responses."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -21,6 +21,7 @@ class ExportarImagenesRequest(BaseModel):
     opciones_ui: Optional[Dict[str, Any]] = None
     escala: float = Field(1.0, ge=1.0, le=4.0)
     calidad: int = Field(90, ge=10, le=100)
+    modo_webp: Literal["animado", "estatico"] = Field("animado", description="Modo WEBP: animado (FX) o estatico (1-frame ManhwaWeb)")
 
     @field_validator("formato")
     @classmethod

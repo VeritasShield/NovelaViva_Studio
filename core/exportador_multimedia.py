@@ -17,6 +17,7 @@ from core.exportador_webp import (
     cerrar_frames_pil,
     exportar_paginas_estaticas_pymupdf,
     exportar_webp_animado_playwright,
+    normalizar_modo_webp,
 )
 from core.generador_estilos_css import (
     A4_VIEWPORT_HEIGHT_PX,
@@ -232,6 +233,7 @@ def exportar_paginas_a_imagenes(
 
     escala_val = max(1.0, min(float(escala), 4.0))
     calidad_val = max(10, min(int(calidad), 100))
+    es_estatico = normalizar_modo_webp(opciones_ui) == "estatico"
 
     try:
         ruta_html = ruta_pdf.with_suffix(".html")
@@ -246,6 +248,7 @@ def exportar_paginas_a_imagenes(
                     calidad_val=calidad_val,
                     lanzar_navegador_fn=lanzar_navegador_playwright,
                     scrub_animaciones_fn=scrub_web_animations_pagina,
+                    estatico=es_estatico,
                 )
                 if rutas_pw is not None:
                     return rutas_pw
@@ -259,6 +262,7 @@ def exportar_paginas_a_imagenes(
             dpi=dpi,
             escala_val=escala_val,
             calidad_val=calidad_val,
+            estatico=es_estatico,
         )
     except Exception as err:
         logger.error(f"Error al exportar páginas a imágenes: {err}")

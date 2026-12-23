@@ -234,6 +234,11 @@
 .reader-font-value { font-size: 0.74rem; font-family: var(--font-mono); cursor: pointer; }
 .reader-select-compact { font-size: 0.74rem; padding: 0.18rem 1.75rem 0.18rem 0.42rem; }
 .reader-btn-mode { padding: 0.18rem 0.48rem; font-size: 0.74rem; }
+#export-webp-mode-selector, .preview-webp-mode-select {
+  font-size: 0.74rem;
+  padding: 0.2rem 1.7rem 0.2rem 0.45rem;
+  max-width: 215px;
+}
 
 .reader-prefs-group .btn.active {
   background: var(--accent-cyan);

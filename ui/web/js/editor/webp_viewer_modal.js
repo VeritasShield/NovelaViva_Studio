@@ -4,6 +4,9 @@
 
 import { abrirUrlSegura, crearNodo, encodePathSegment, limpiarNodo, mostrarToast } from "../dom_utils.js";
 
+const STORAGE_KEY_MODO_WEBP = "nv_export_webp_mode";
+const MODOS_WEBP_VALIDOS = new Set(["animado", "estatico"]);
+
 export class WebpViewerModal {
   constructor() {
     this.modalVisorWebp = document.getElementById("modal-visor-webp");
@@ -11,6 +14,7 @@ export class WebpViewerModal {
     this.visorWebpTitulo = document.getElementById("visor-webp-titulo");
     this.visorWebpSubtitulo = document.getElementById("visor-webp-subtitulo");
     this.visorWebpBadgeInfo = document.getElementById("visor-webp-badge-info");
+    this.animadoContainer = document.getElementById("visor-webp-animado-container");
     this.imgVisorAnimada = document.getElementById("img-visor-animada");
     this.visorWebpFeed = document.getElementById("visor-webp-feed");
     this.btnDescargarAnimado = document.getElementById("btn-descargar-animado");
@@ -19,6 +23,50 @@ export class WebpViewerModal {
     this.exportScaleSelector = document.getElementById("export-scale-selector");
 
     this.initEventListeners();
+    this.sincronizarSelectoresModoWebp();
+  }
+
+  leerModoWebpGuardado() {
+    try {
+      const val = localStorage.getItem(STORAGE_KEY_MODO_WEBP);
+      if (val && MODOS_WEBP_VALIDOS.has(val)) return val;
+    } catch (err) {
+      console.warn("No se pudo leer preferencia de modo WEBP:", err);
+    }
+    return "animado";
+  }
+
+  guardarModoWebp(modo) {
+    const modoNorm = MODOS_WEBP_VALIDOS.has(modo) ? modo : "animado";
+    try {
+      localStorage.setItem(STORAGE_KEY_MODO_WEBP, modoNorm);
+    } catch (err) {
+      console.warn("No se pudo guardar preferencia de modo WEBP:", err);
+    }
+    const selectores = [
+      document.getElementById("export-webp-mode-selector"),
+      document.getElementById("preview-export-webp-mode"),
+    ].filter(Boolean);
+    for (const sel of selectores) {
+      if (sel.value !== modoNorm) sel.value = modoNorm;
+    }
+    return modoNorm;
+  }
+
+  sincronizarSelectoresModoWebp() {
+    const modo = this.leerModoWebpGuardado();
+    const selectores = [
+      document.getElementById("export-webp-mode-selector"),
+      document.getElementById("preview-export-webp-mode"),
+    ].filter(Boolean);
+    for (const sel of selectores) {
+      sel.value = modo;
+      if (sel.dataset.nvWebpModeBound !== "1") {
+        sel.dataset.nvWebpModeBound = "1";
+        sel.addEventListener("change", () => this.guardarModoWebp(sel.value));
+      }
+    }
+    return modo;
   }
 
   initEventListeners() {
@@ -50,6 +98,7 @@ export class WebpViewerModal {
     const opt = this.exportScaleSelector?.selectedOptions[0];
     const escala = parseFloat(this.exportScaleSelector?.value || 1.0);
     const calidad = parseInt(opt?.dataset?.calidad || 90, 10);
+    const modoWebp = this.sincronizarSelectoresModoWebp();
 
     const res = await fetch(`/api/capitulos/${slug}/exportar-imagenes/${nombreCap}`, {
       method: "POST",
@@ -59,10 +108,12 @@ export class WebpViewerModal {
         dpi: 150,
         escala: escala,
         calidad: calidad,
+        modo_webp: modoWebp,
         opciones_ui: {
           ...opcionesUI,
           escala: escala,
           calidad: calidad,
+          modo_webp: modoWebp,
         },
       }),
     });
@@ -77,6 +128,9 @@ export class WebpViewerModal {
 
   abrir(data, { slugFallback = "", capFallback = "capitulo" } = {}) {
     if (!this.modalVisorWebp) return;
+    this.sincronizarSelectoresModoWebp();
+    this.animadoContainer = this.animadoContainer || document.getElementById("visor-webp-animado-container");
+
     const slug = data.slug || slugFallback;
     const cap = data.capitulo || capFallback;
     const archivos = data.archivos || data.imagenes || [];
@@ -94,6 +148,21 @@ export class WebpViewerModal {
 
     const slugEnc = encodePathSegment(slug);
     const capEnc = encodePathSegment(cap);
+    const tieneAnimProp = Object.prototype.hasOwnProperty.call(data, "animado_url");
+    let animadoUrl = null;
+    let animadoNombre = "";
+    if (tieneAnimProp) {
+      animadoUrl = data.animado_url || null;
+      animadoNombre = animadoUrl ? decodeURIComponent(animadoUrl.split("/").pop() || "animado.webp") : "";
+    } else {
+      const encontrado = archivos.find((f) => f.includes("animado.webp"));
+      if (encontrado) {
+        animadoNombre = encontrado;
+        animadoUrl = `/api/capitulos/${slugEnc}/imagenes/${capEnc}/${encodePathSegment(encontrado)}`;
+      }
+    }
+    const esEstatico = data.modo_webp === "estatico" || !animadoUrl;
+
     if (this.visorWebpTitulo) {
       limpiarNodo(this.visorWebpTitulo);
       this.visorWebpTitulo.appendChild(crearNodo("span", { text: "🖼️" }));
@@ -105,7 +174,8 @@ export class WebpViewerModal {
       this.visorWebpSubtitulo.textContent = tamanoTotal ? `${baseTxt} • ${tamanoTotal} total` : baseTxt;
     }
     if (this.visorWebpBadgeInfo) {
-      this.visorWebpBadgeInfo.textContent = `Resolución: ${escala}x (${anchoPx}×${altoPx} px)`;
+      const etiquetaModo = esEstatico ? "Estático 1-frame (ManhwaWeb)" : "Animado (FX)";
+      this.visorWebpBadgeInfo.textContent = `${etiquetaModo} • ${escala}x (${anchoPx}×${altoPx} px)`;
       this.visorWebpBadgeInfo.classList.remove("hidden");
     }
     if (this.btnDescargarZip) {
@@ -116,13 +186,19 @@ export class WebpViewerModal {
       }
     }
 
-    const animado = archivos.find((f) => f.includes("animado.webp")) || archivos[0];
-    if (animado && this.imgVisorAnimada) {
-      const animEnc = encodePathSegment(animado);
-      this.imgVisorAnimada.src = `/api/capitulos/${slugEnc}/imagenes/${capEnc}/${animEnc}?t=${timestamp}`;
+    if (esEstatico) {
+      this.animadoContainer?.classList.add("hidden");
+      this.btnDescargarAnimado?.classList.add("hidden");
+      this.imgVisorAnimada?.removeAttribute("src");
+    } else {
+      this.animadoContainer?.classList.remove("hidden");
+      this.btnDescargarAnimado?.classList.remove("hidden");
+      if (this.imgVisorAnimada) {
+        this.imgVisorAnimada.src = `${animadoUrl}?t=${timestamp}`;
+      }
       if (this.btnDescargarAnimado) {
-        this.btnDescargarAnimado.href = `/api/capitulos/${slugEnc}/imagenes/${capEnc}/${animEnc}`;
-        this.btnDescargarAnimado.download = animado;
+        this.btnDescargarAnimado.href = animadoUrl;
+        this.btnDescargarAnimado.download = animadoNombre || `${cap}_animado.webp`;
       }
     }
 

@@ -7,6 +7,7 @@ from typing import Any, Dict, Iterator, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 
+from core.exportador_webp import normalizar_modo_webp
 from core.repositorio_io import escribir_texto_atomico
 from core.seguridad_rutas import (
     EXTENSIONES_IMAGEN_PERMITIDAS,
@@ -189,6 +190,9 @@ def exportar_imagenes_capitulo(
     calidad_raw = int(datos.calidad) if (datos and datos.calidad is not None) else (int(opciones_ui.get("calidad", 90)) if opciones_ui else 90)
     escala_final = max(1.0, min(escala_raw, 4.0))
     calidad_final = max(10, min(calidad_raw, 100))
+    modo_src = datos.modo_webp if (datos and "modo_webp" in datos.model_fields_set) else (datos.opciones_ui if datos else None)
+    modo_webp = normalizar_modo_webp(modo_src)
+    opciones_ui = {**(opciones_ui or {}), "modo_webp": modo_webp}
 
     try:
         html_dir = novel_dir / "capitulos_html"
@@ -203,6 +207,8 @@ def exportar_imagenes_capitulo(
             opciones_ui=opciones_ui, escala=escala_final, calidad=calidad_final,
         )
         nombres = [p.name for p in imagenes]
+        anim_name = next((n for n in nombres if n.endswith("_animado.webp")), None)
+        animado_url = f"/api/capitulos/{clean_slug}/imagenes/{clean_cap}/{anim_name}" if anim_name else None
         archivos_info, total_bytes = [], 0
         for p in imagenes:
             sz = p.stat().st_size if p.exists() else 0
@@ -216,6 +222,7 @@ def exportar_imagenes_capitulo(
             "archivos_info": archivos_info, "tamano_total_bytes": total_bytes,
             "tamano_total_formateado": _formatear_tamano(total_bytes),
             "escala": escala_final, "calidad": calidad_final,
+            "modo_webp": modo_webp, "animado_url": animado_url,
         }
     except FileNotFoundError as fnf:
         raise HTTPException(status_code=404, detail=str(fnf))
@@ -235,6 +242,7 @@ def listar_imagenes_capitulo(
             "existe": False, "slug": clean_slug, "capitulo": clean_cap,
             "imagenes": [], "archivos": [], "archivos_info": [],
             "tamano_total_bytes": 0, "tamano_total_formateado": "0 B",
+            "modo_webp": None, "animado_url": None,
         }
 
     archivos_path = sorted([f for f in dir_paginas.glob("*.*") if f.suffix.lower() in EXTENSIONES_IMAGEN_PERMITIDAS and f.is_file()])
@@ -245,11 +253,15 @@ def listar_imagenes_capitulo(
         archivos_info.append({"nombre": f.name, "tamano_bytes": sz, "tamano_formateado": _formatear_tamano(sz)})
 
     imgs = [f.name for f in archivos_path]
+    anim_name = next((n for n in imgs if n.endswith("_animado.webp")), None)
+    animado_url = f"/api/capitulos/{clean_slug}/imagenes/{clean_cap}/{anim_name}" if anim_name else None
     return {
         "existe": len(imgs) > 0, "slug": clean_slug, "capitulo": clean_cap,
         "directorio": f"{clean_cap}_paginas", "imagenes": imgs, "archivos": imgs,
         "archivos_info": archivos_info, "tamano_total_bytes": total_bytes,
         "tamano_total_formateado": _formatear_tamano(total_bytes),
+        "modo_webp": ("animado" if anim_name else ("estatico" if imgs else None)),
+        "animado_url": animado_url,
     }
 
 
