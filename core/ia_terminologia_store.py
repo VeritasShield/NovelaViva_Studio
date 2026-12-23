@@ -1,5 +1,5 @@
 """
-core/ia_terminologia_store.py - Formateo selectivo y persistencia atómica de rangos y términos (<= 130 LOC).
+core/ia_terminologia_store.py - Formateo selectivo y persistencia atómica de rangos y términos (<= 180 LOC).
 Complemento DAG sin ciclos de core/ia_terminologia_glosario.py sobre db_sitios_y_sistemas.json.
 """
 
@@ -77,6 +77,49 @@ def formatear_rangos_y_terminos_glosario(
     return lineas, meta_r, meta_t
 
 
+def buscar_sistema_canonico(
+    mapa: Any, seccion: str, item_id: str, datos_norm: Dict[str, Any],
+) -> Optional[str]:
+    """Localiza una entrada existente por slug exacto, nombre canónico o solapamiento de claves (>= 3 chars)."""
+    if not isinstance(mapa, dict) or not mapa:
+        return None
+    if item_id in mapa and isinstance(mapa[item_id], dict):
+        return item_id
+    etiqueta_key = "nombre_mostrar" if seccion == "rangos" else "termino_es"
+    claves_key = "claves" if seccion == "rangos" else "claves_origen"
+    cand_nom = normalizar_busqueda(datos_norm.get(etiqueta_key))
+    cand_keys = {k for c in (datos_norm.get(claves_key) or []) if len(k := normalizar_busqueda(c)) >= 3}
+    for eid in sorted(mapa.keys()):
+        pdata = mapa.get(eid)
+        if not isinstance(pdata, dict):
+            continue
+        prev_nom = normalizar_busqueda(pdata.get(etiqueta_key))
+        prev_keys = {k for c in (pdata.get(claves_key) or []) if len(k := normalizar_busqueda(c)) >= 3}
+        if (
+            (len(cand_nom) >= 3 and cand_nom == prev_nom)
+            or bool(cand_keys & prev_keys)
+            or (len(cand_nom) >= 3 and cand_nom in prev_keys)
+            or (len(prev_nom) >= 3 and prev_nom in cand_keys)
+        ):
+            return eid
+    return None
+
+
+def fusionar_entrada_sistema(
+    prev: Dict[str, Any], datos_norm: Dict[str, Any], seccion: str,
+) -> Tuple[Dict[str, Any], bool]:
+    """Fusiona claves únicas y mejora `tier` (solo rangos) retornando `(entrada, hubo_cambio)`."""
+    claves_key = "claves" if seccion == "rangos" else "claves_origen"
+    claves_f, hubo_c = _fusionar_lista_unica(prev.get(claves_key) or [], datos_norm.get(claves_key) or [])
+    merged = {**prev, claves_key: claves_f}
+    if seccion == "rangos":
+        tier_prev, tier_new = _clamp_tier(prev.get("tier"), 1), _clamp_tier(datos_norm.get("tier"), 1)
+        if tier_new > tier_prev:
+            merged["tier"] = tier_new
+            hubo_c = True
+    return merged, hubo_c
+
+
 def actualizar_o_crear_sistema_atomico(
     get_novel_dir_fn: Callable[[str, bool], Path], slug: str, seccion: str,
     item_id: str, datos_norm: Dict[str, Any], proteger_existente: bool = False,
@@ -84,19 +127,21 @@ def actualizar_o_crear_sistema_atomico(
     """Upsert atómico de rango o término en `db_sitios_y_sistemas.json` bajo FileLock."""
     novel_dir = get_novel_dir_fn(slug, True)
     db_file, lock_file = novel_dir / "db_sitios_y_sistemas.json", novel_dir / "db_sitios_y_sistemas.json.lock"
-    claves_key = "claves" if seccion == "rangos" else "claves_origen"
 
     def _mutador(raw: Any) -> Tuple[Dict[str, Any], bool, bool]:
         d = dict(raw) if isinstance(raw, dict) else {"sitios": {}, "cajas_especiales": {}}
         d.setdefault("sitios", {}); d.setdefault("cajas_especiales", {})
         mapa = dict(d.get(seccion)) if isinstance(d.get(seccion), dict) else {}
-        prev = mapa.get(item_id)
-        if proteger_existente and isinstance(prev, dict):
-            claves_f, _ = _fusionar_lista_unica(prev.get(claves_key) or [], datos_norm.get(claves_key) or [])
-            merged = {**prev, claves_key: claves_f}
-            if seccion == "rangos":
-                merged["tier"] = max(_clamp_tier(prev.get("tier"), 1), _clamp_tier(datos_norm.get("tier"), 1))
-            mapa[item_id] = merged
+        if proteger_existente:
+            target_id = buscar_sistema_canonico(mapa, seccion, item_id, datos_norm) or item_id
+            prev = mapa.get(target_id)
+            if isinstance(prev, dict):
+                merged, hubo_c = fusionar_entrada_sistema(prev, datos_norm, seccion)
+                if not hubo_c:
+                    return d, False, True
+                mapa[target_id] = merged
+            else:
+                mapa[target_id] = dict(datos_norm)
         else:
             mapa[item_id] = dict(datos_norm)
         d[seccion] = mapa

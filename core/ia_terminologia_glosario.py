@@ -14,8 +14,10 @@ from core.ia_terminologia_store import (
     _clamp_tier,
     _fusionar_lista_unica,
     actualizar_o_crear_sistema_atomico,
+    buscar_sistema_canonico,
     eliminar_sistema_atomico,
     formatear_rangos_y_terminos_glosario,
+    fusionar_entrada_sistema,
 )
 
 CATEGORIAS_TERMINO_VALIDAS = frozenset({"faccion", "artefacto", "organizacion", "concepto"})
@@ -163,23 +165,25 @@ def procesar_delta_rango_o_termino(
     es_rango = tipo == "rango"
     norm = normalizar_rango(item, ent_id, falsos=falsos) if es_rango else normalizar_termino(item, ent_id, falsos=falsos)
     etiqueta_key = "nombre_mostrar" if es_rango else "termino_es"
-    claves_key = "claves" if es_rango else "claves_origen"
     seccion = "rangos" if es_rango else "glosario_terminos"
     if not norm or ent_id in rech_norm or normalizar_slug_entidad(norm[etiqueta_key]) in rech_norm:
         stats["descartadas"] += 1
         return
     mapa = db_sitios.get(seccion)
-    previo = mapa.get(ent_id) if isinstance(mapa, dict) else None
-    if isinstance(previo, dict):
-        claves_f, hubo_c = _fusionar_lista_unica(previo.get(claves_key) or [], norm[claves_key])
+    canon_id = buscar_sistema_canonico(mapa, seccion, ent_id, norm)
+    if canon_id is None and repositorio and slug and hasattr(repositorio, "leer_sitios_y_sistemas"):
+        disco_mapa = (repositorio.leer_sitios_y_sistemas(slug) or {}).get(seccion)
+        canon_disco = buscar_sistema_canonico(disco_mapa, seccion, ent_id, norm)
+        if canon_disco and isinstance(disco_mapa, dict):
+            mapa = db_sitios.setdefault(seccion, {})
+            mapa[canon_disco] = dict(disco_mapa[canon_disco])
+            canon_id = canon_disco
+    if canon_id is not None and isinstance(mapa, dict):
+        merged, hubo_c = fusionar_entrada_sistema(mapa[canon_id], norm, seccion)
         if hubo_c:
-            previo[claves_key] = claves_f
-        if es_rango and int(norm["tier"]) > int(previo.get("tier") or 0):
-            previo["tier"] = norm["tier"]
-            hubo_c = True
-        if hubo_c:
+            mapa[canon_id] = merged
             if repositorio and slug:
-                repositorio.actualizar_o_crear_rango(slug, ent_id, previo, proteger_existente=True) if es_rango else repositorio.actualizar_o_crear_termino(slug, ent_id, previo, proteger_existente=True)
+                repositorio.actualizar_o_crear_rango(slug, canon_id, merged, proteger_existente=True) if es_rango else repositorio.actualizar_o_crear_termino(slug, canon_id, merged, proteger_existente=True)
             stats["alias_fusionados"] += 1
         return
     if stats.get("auto_registradas", 0) >= max_auto:
@@ -199,8 +203,10 @@ __all__ = [
     "MAX_CHARS_NOMBRE_SISTEMA",
     "MAX_CLAVES_SISTEMA",
     "actualizar_o_crear_sistema_atomico",
+    "buscar_sistema_canonico",
     "eliminar_sistema_atomico",
     "formatear_rangos_y_terminos_glosario",
+    "fusionar_entrada_sistema",
     "normalizar_rango",
     "normalizar_termino",
     "preservar_claves_sistemas_opcionales",

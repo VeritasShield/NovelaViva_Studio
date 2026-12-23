@@ -18,6 +18,7 @@ from core.ia_entidades_visual import (
 )
 from core.ia_glosario_matching import buscar_match_sitio_en_texto, construir_indice_sitios
 from core.ilustraciones_editorial import construir_prompt_nano_banana, listar_slots_ilustraciones
+from core.ilustraciones_escenario_filtro import es_escena_estrictamente_exterior, filtrar_elementos_fijos_por_escena, truncar_descripcion_clausula
 
 MAX_PERSONAJES_PROMPT: int = 4
 MAX_SITIOS_PROMPT: int = 2
@@ -134,13 +135,13 @@ def _claves_sitio(sdata: Dict[str, Any]) -> List[str]:
     return sorted(dict.fromkeys(variantes), key=len, reverse=True)
 
 
-def _cue_sitio(sid: str, sdata: Dict[str, Any], cap_stem: Optional[str]) -> Tuple[str, Optional[Dict[str, str]]]:
-    desc = _limpiar_fragmento_cue(sdata.get("descripcion_visual"), 160)
+def _cue_sitio(sid: str, sdata: Dict[str, Any], cap_stem: Optional[str], *, solo_exterior: bool = False) -> Tuple[str, Optional[Dict[str, str]]]:
+    desc = truncar_descripcion_clausula(sdata.get("descripcion_visual"), 160)
     cambios = [
         _limpiar_fragmento_cue(c, MAX_CHARS_EVENTO_VISUAL)
         for c in obtener_eventos_activos(sdata.get("cambios_visuales"), "detalle", cap_stem, MAX_EVENTOS_PROMPT)
     ]
-    cambios = [c for c in cambios if c]
+    cambios = filtrar_elementos_fijos_por_escena([c for c in cambios if c], solo_exterior)
     if not desc and not cambios:
         return "", None
     nombre = _limpiar_fragmento_cue(sdata.get("subtitulo_escena") or sdata.get("titulo_ornamental") or sid, 60)
@@ -158,11 +159,12 @@ def _detectar_sitios(
         return [], []
     indice_sitios = construir_indice_sitios(sitios, db_personajes or {})
     activos = personajes_activos_ids or set()
+    solo_ext = es_escena_estrictamente_exterior(textos[0], textos[1])
     hallados: List[Tuple[Tuple[int, int], str, Dict[str, str]]] = []
     for sid, sdata in sitios.items():
         if not isinstance(sdata, dict):
             continue
-        cue, meta = _cue_sitio(sid, sdata, cap_stem)
+        cue, meta = _cue_sitio(sid, sdata, cap_stem, solo_exterior=solo_ext)
         if not cue or not meta:
             continue
         mejor = buscar_match_sitio_en_texto(
