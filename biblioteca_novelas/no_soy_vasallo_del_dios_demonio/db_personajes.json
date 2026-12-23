@@ -4,6 +4,7 @@
     "alias": [
       "Lin Jie",
       "Maestro Lin",
+      "Profesor Lin",
       "Sr. Lin"
     ],
     "genero": "M",
@@ -284,5 +285,22 @@
     "fuente_especial": "Cinzel",
     "personalidad": "Personal de investigación de la rama de inteligencia de la Torre del Rito Secreto capaz de transformarse en gato negro",
     "apariencia_visual": "Joven de unos dieciséis años, cabello castaño y rostro lleno de pecas; capaz de transformarse en gato negro."
+  },
+  "candela": {
+    "nombre_mostrar": "Candela",
+    "alias": [
+      "Candela",
+      "Fuente de la gran pestilencia",
+      "Primer lunático"
+    ],
+    "genero": "M",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "🗝️",
+    "css_alias": "candela",
+    "color_texto": "hsl(40, 85%, 75%)",
+    "color_fondo": "hsla(40, 70%, 15%, 0.45)",
+    "color_borde": "hsla(40, 80%, 45%, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Príncipe élfico antiguo y rey de los elfos de la luna, primer portador de la espada demoníaca Candela"
   }
 }

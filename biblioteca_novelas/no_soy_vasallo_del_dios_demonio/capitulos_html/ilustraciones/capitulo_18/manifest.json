@@ -1,17 +1,4 @@
 {
   "capitulo": "capitulo_18",
-  "slots": [
-    {
-      "id": "ilus_01",
-      "escena": "Plano exterior nocturno bajo lluvia constante en un callejón estrecho y sombrío con suelo de adoquines húmedos; en primer plano sobre los adoquines encharcados, Morrison Greg (joven hombre de unos dieciséis años, cabello castaño húmedo y rostro lleno de pecas, con ropa oscura empapada) acaba de revertir su transformación felina entre tenues ondas residuales de energía etérica y la difusa estela de un gato negro desvaneciéndose tras él, sentado con gesto pálido, jadeante y asustado mientras vigila con cautela la entrada oscura del callejón al fondo",
-      "pie": "Un espía felino recupera su forma en el callejón lluvioso",
-      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano exterior nocturno bajo lluvia constante en un callejón estrecho y sombrío con suelo de adoquines húmedos; en primer plano sobre los adoquines encharcados, Morrison Greg (joven hombre de unos dieciséis años, cabello castaño húmedo y rostro lleno de pecas, con ropa oscura empapada) acaba de revertir su transformación felina entre tenues ondas residuales de energía etérica y la difusa estela de un gato negro desvaneciéndose tras él, sentado con gesto pálido, jadeante y asustado mientras vigila con cautela la entrada oscura del callejón al fondo. Atmósfera clave: Un espía felino recupera su forma en el callejón lluvioso."
-    },
-    {
-      "id": "ilus_02",
-      "escena": "Plano onírico interior de escala monumental en un vasto cielo sombrío y vacío repleto de estrellas parpadeantes sin horizonte; en primer plano, Joseph (hombre mayor corpulento de cabello blanco entrecano, facciones curtidas y tensas, traje occidental oscuro y brazo derecho mecánico de metal con la mano recubierta de piel sintética) sostiene un pequeño y delgado libro oscuro de tapa dura sin texto visible cuyas páginas se agitan solas desprendiendo leves volutas sombrías; en el fondo profundo entre polvo estelar y penumbra cósmica flotan sombras gigantescas de escala colosal semejantes a ballenas azules desplazándose lentamente",
-      "pie": "Un libro pequeño ante la vastedad estelar",
-      "prompt_nano_banana": "Ilustración editorial cinematográfica en formato vertical 3:4, iluminación dramática de alto contraste, composición pictórica detallada sin texto ni globos de diálogo superpuestos. Escena: Plano onírico interior de escala monumental en un vasto cielo sombrío y vacío repleto de estrellas parpadeantes sin horizonte; en primer plano, Joseph (hombre mayor corpulento de cabello blanco entrecano, facciones curtidas y tensas, traje occidental oscuro y brazo derecho mecánico de metal con la mano recubierta de piel sintética) sostiene un pequeño y delgado libro oscuro de tapa dura sin texto visible cuyas páginas se agitan solas desprendiendo leves volutas sombrías; en el fondo profundo entre polvo estelar y penumbra cósmica flotan sombras gigantescas de escala colosal semejantes a ballenas azules desplazándose lentamente. Atmósfera clave: Un libro pequeño ante la vastedad estelar."
-    }
-  ]
+  "slots": []
 }
