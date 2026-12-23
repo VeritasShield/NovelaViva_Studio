@@ -3,6 +3,7 @@
  */
 
 import { crearNodo, escapeHtml, mostrarToast, sanitizeCssColor } from "../dom_utils.js";
+import { notificarGuardadoCacheSeguro, vincularPickerPersonaje } from "./emoji_color_picker.js";
 import { crearEditorRasgosVisuales } from "./visual_traits_editor.js";
 
 export function renderPersonajesTab({ container, novelaSlug, datos, onReload, onChanged }) {
@@ -157,6 +158,7 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
       traitsEditor.element,
     ]);
     form.insertBefore(visualSection, actions);
+    vincularPickerPersonaje(card);
   });
 
   document.getElementById("btn-nuevo-personaje")?.addEventListener("click", () => {
@@ -223,7 +225,7 @@ export function renderPersonajesTab({ container, novelaSlug, datos, onReload, on
           }),
         });
         if (!res.ok) throw new Error("Error guardando personaje.");
-        mostrarToast(`Personaje '${nombre}' guardado.`, "success");
+        notificarGuardadoCacheSeguro(nombre);
         await onChanged?.();
       } catch (err) {
         mostrarToast(err.message, "error");

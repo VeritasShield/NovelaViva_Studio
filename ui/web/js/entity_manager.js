@@ -6,6 +6,7 @@
 import { limpiarNodo, mostrarToast } from "./dom_utils.js";
 import { renderCajasTab } from "./entities/cajas_tab.js";
 import { renderPersonajesTab } from "./entities/personajes_tab.js";
+import { renderRangosGlosarioTab } from "./entities/rangos_glosario_tab.js";
 import { renderSitiosTab } from "./entities/sitios_tab.js";
 
 export class EntityManager {
@@ -14,7 +15,7 @@ export class EntityManager {
     this.onEntityChanged = onEntityChanged;
     this.onOpenProposals = onOpenProposals;
     this.novelaActual = null;
-    this.datos = { personajes: {}, sitios: {}, cajas_especiales: {} };
+    this.datos = { personajes: {}, sitios: {}, cajas_especiales: {}, rangos: {}, glosario_terminos: {} };
     this.tabActiva = "personajes";
 
     this.initElements();
@@ -29,6 +30,7 @@ export class EntityManager {
     this.tabPersonajes = document.getElementById("tab-btn-personajes");
     this.tabSitios = document.getElementById("tab-btn-sitios");
     this.tabCajas = document.getElementById("tab-btn-cajas");
+    this.tabRangosGlosario = document.getElementById("tab-btn-rangos-glosario");
     this.contenidoTab = document.getElementById("gestor-tab-content");
     this.tituloNovela = document.getElementById("gestor-novela-titulo");
   }
@@ -60,6 +62,8 @@ export class EntityManager {
     this.tabPersonajes?.addEventListener("click", () => this.cambiarTab("personajes"));
     this.tabSitios?.addEventListener("click", () => this.cambiarTab("sitios"));
     this.tabCajas?.addEventListener("click", () => this.cambiarTab("cajas"));
+    this.tabRangosGlosario?.addEventListener("click", () => this.cambiarTab("rangos_glosario"));
+    document.getElementById("tab-btn-propuestas")?.addEventListener("click", () => this.tabRangosGlosario?.classList.remove("active"));
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.modal?.classList.contains("active")) {
@@ -98,7 +102,7 @@ export class EntityManager {
 
   limpiarSiNovelaAfectada(slug) {
     if (slug && this.novelaActual !== slug) return;
-    this.datos = { personajes: {}, sitios: {}, cajas_especiales: {} };
+    this.datos = { personajes: {}, sitios: {}, cajas_especiales: {}, rangos: {}, glosario_terminos: {} };
     this.novelaActual = null;
     if (this.tituloNovela) this.tituloNovela.textContent = "";
     limpiarNodo(this.contenidoTab);
@@ -109,7 +113,7 @@ export class EntityManager {
     this.tabActiva = tabName;
     const tabPropuestas = document.getElementById("tab-btn-propuestas");
     const panelPropuestas = document.getElementById("panel-gestor-propuestas");
-    [this.tabPersonajes, this.tabSitios, this.tabCajas, tabPropuestas].forEach((btn) => btn?.classList.remove("active"));
+    [this.tabPersonajes, this.tabSitios, this.tabCajas, this.tabRangosGlosario, tabPropuestas].forEach((btn) => btn?.classList.remove("active"));
     if (panelPropuestas) {
       panelPropuestas.removeAttribute("style");
       panelPropuestas.classList.add("is-hidden-initial");
@@ -122,6 +126,7 @@ export class EntityManager {
     if (tabName === "personajes") this.tabPersonajes?.classList.add("active");
     if (tabName === "sitios") this.tabSitios?.classList.add("active");
     if (tabName === "cajas") this.tabCajas?.classList.add("active");
+    if (tabName === "rangos_glosario") this.tabRangosGlosario?.classList.add("active");
 
     this.render();
   }
@@ -160,5 +165,6 @@ export class EntityManager {
     if (this.tabActiva === "personajes") renderPersonajesTab(ctx);
     else if (this.tabActiva === "sitios") renderSitiosTab(ctx);
     else if (this.tabActiva === "cajas") renderCajasTab(ctx);
+    else if (this.tabActiva === "rangos_glosario") renderRangosGlosarioTab(ctx);
   }
 }
