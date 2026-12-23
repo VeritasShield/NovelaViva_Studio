@@ -151,7 +151,7 @@ def test_02_sitios_preservan_nombre_legible_y_actualizan_snake_crudo(tmp_path: P
 
 
 def test_03_regla_11_endurecida_y_paridad_ssot_puente_web(tmp_path: Path) -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert "nombre_mostrar" in REGLA_ENTIDAD_TEXTO
     assert '"accion":"alias"' in REGLA_ENTIDAD_TEXTO
     assert "facciones/civilizaciones" in REGLA_ENTIDAD_TEXTO
@@ -167,7 +167,7 @@ def test_03_regla_11_endurecida_y_paridad_ssot_puente_web(tmp_path: Path) -> Non
     eng = StudioEngine(base_dir=base_dir, biblioteca_path=bib, config_path=cfg_path, ejecutar_migraciones=False)
     slug = eng.crear_novela("Crónica Web Bridge", "Fantasía")
     paquete = preparar_prompt_web_bridge(eng, slug, "capitulo_1", texto_crudo="# Chapter 1\n\nA dragon roared softly.")
-    assert paquete["prompt_schema_version"] == "2.5"
+    assert paquete["prompt_schema_version"] == "2.6"
     assert "facciones/civilizaciones" in paquete["prompt_completo"]
     assert '"nombre_mostrar":"Nombre Legible"' in paquete["prompt_completo"]
 

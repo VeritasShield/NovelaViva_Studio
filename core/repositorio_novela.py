@@ -28,9 +28,13 @@ from core.repositorio_io import (
 )
 from core.repositorio_sitios_cajas import (
     actualizar_o_crear_caja_atomico,
+    actualizar_o_crear_rango_atomico,
     actualizar_o_crear_sitio_atomico,
+    actualizar_o_crear_termino_atomico,
     eliminar_caja_atomico,
+    eliminar_rango_atomico,
     eliminar_sitio_atomico,
+    eliminar_termino_atomico,
     guardar_sitios_y_sistemas_atomico,
     leer_sitios_y_sistemas_atomico,
 )
@@ -226,6 +230,22 @@ class RepositorioNovela:
 
     def eliminar_caja(self, slug: str, cid: str) -> bool:
         return eliminar_caja_atomico(self._get_novel_dir, slug, cid)
+
+    def actualizar_o_crear_rango(
+        self, slug: str, rid: str, datos_r: Dict[str, Any], proteger_existente: bool = False
+    ) -> bool:
+        return actualizar_o_crear_rango_atomico(self._get_novel_dir, slug, rid, datos_r, proteger_existente=proteger_existente)
+
+    def eliminar_rango(self, slug: str, rid: str) -> bool:
+        return eliminar_rango_atomico(self._get_novel_dir, slug, rid)
+
+    def actualizar_o_crear_termino(
+        self, slug: str, tid: str, datos_t: Dict[str, Any], proteger_existente: bool = False
+    ) -> bool:
+        return actualizar_o_crear_termino_atomico(self._get_novel_dir, slug, tid, datos_t, proteger_existente=proteger_existente)
+
+    def eliminar_termino(self, slug: str, tid: str) -> bool:
+        return eliminar_termino_atomico(self._get_novel_dir, slug, tid)
 
     def leer_metadata(self, slug: str) -> Dict[str, Any]:
         novel_dir = self._get_novel_dir(slug, crear=False)

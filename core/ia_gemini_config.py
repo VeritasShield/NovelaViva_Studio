@@ -27,7 +27,7 @@ from core.ia_gemini_reglas import (
 
 logger = logging.getLogger("NovelaViva.ClienteGeminiConfig")
 
-PROMPT_SCHEMA_VERSION: str = "2.5"
+PROMPT_SCHEMA_VERSION: str = "2.6"
 MODELO_GEMINI_DEFECTO: str = "gemini-3.8-flash"
 MAX_VINETAS_DEFECTO: int = 0
 MAX_ILUSTRACIONES_DEFECTO: int = 2

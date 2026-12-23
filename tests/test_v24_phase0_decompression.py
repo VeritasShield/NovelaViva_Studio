@@ -25,7 +25,7 @@ def test_01_ia_gemini_config_reexports_and_loc_ceiling() -> None:
     assert len(cfg_path.read_text(encoding="utf-8").splitlines()) <= 250
     assert len(reglas_path.read_text(encoding="utf-8").splitlines()) <= 350
 
-    assert ia_gemini_config.PROMPT_SCHEMA_VERSION == "2.5"
+    assert ia_gemini_config.PROMPT_SCHEMA_VERSION == "2.6"
     assert ia_gemini_config.MAX_VINETAS_DEFECTO == 0
 
     simbolos_reglas = (

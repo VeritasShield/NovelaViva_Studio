@@ -89,6 +89,8 @@ def obtener_entidades_novela(
         "personajes": db_personajes,
         "sitios": db_sitios.get("sitios", {}),
         "cajas_especiales": db_sitios.get("cajas_especiales", {}),
+        "rangos": db_sitios.get("rangos", {}),
+        "glosario_terminos": db_sitios.get("glosario_terminos", {}),
         "tema_cajas": tema_cajas,
     }
 

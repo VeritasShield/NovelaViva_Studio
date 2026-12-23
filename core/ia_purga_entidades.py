@@ -338,7 +338,7 @@ def purgar_sitios_polucionados(
 
         sitios_limpios[sid] = sdata_copia
 
-    return {
-        "sitios": sitios_limpios,
-        "cajas_especiales": dict(cajas_orig) if isinstance(cajas_orig, dict) else {}
-    }, modificado
+    from core.ia_terminologia_glosario import preservar_claves_sistemas_opcionales
+    salida: Dict[str, Any] = {"sitios": sitios_limpios, "cajas_especiales": dict(cajas_orig) if isinstance(cajas_orig, dict) else {}}
+    preservar_claves_sistemas_opcionales(db_sitios, salida)
+    return salida, modificado

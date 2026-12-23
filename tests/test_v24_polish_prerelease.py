@@ -90,7 +90,7 @@ def test_02_auto_special_box_lexical_detection_precedence_and_ui_label() -> None
 
 def test_03_bloque3_creative_richness_ssot_editor_note_and_web_bridge_parity(tmp_path: Path, monkeypatch) -> None:
     root = Path(__file__).resolve().parent.parent
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert len((root / "core/ia_gemini_prompt.py").read_text(encoding="utf-8").splitlines()) < 300
     assert len((root / "core/ia_gemini_config.py").read_text(encoding="utf-8").splitlines()) <= 250
 

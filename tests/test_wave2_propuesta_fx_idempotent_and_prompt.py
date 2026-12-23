@@ -174,7 +174,7 @@ def test_03_reglas_usuario_tienen_prioridad_sobre_truncamiento_fifo() -> None:
 
 
 def test_04_prompt_claridad_fx_bloque_y_propuesta_fx_preserva_schema_2_5() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     bloque3 = "\n".join(REGLA_BLOQUE_3_DIRECCION)
     assert ".fx-bloque" in bloque3
     assert "⟦H:...⟧" in bloque3 and "⟦P:...⟧" in bloque3

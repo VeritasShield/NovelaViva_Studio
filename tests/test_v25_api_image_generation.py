@@ -386,7 +386,7 @@ def test_06_compilacion_capitulo_nunca_invoca_api_imagenes(tmp_path: Path, monke
 
 
 def test_07_frontend_hygiene_settings_ceiling_and_node_esm_modal() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert MAX_ILUSTRACIONES_DEFECTO == 2
     assert MAX_VINETAS_DEFECTO == 0
 

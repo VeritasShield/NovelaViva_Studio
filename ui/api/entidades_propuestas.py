@@ -10,7 +10,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 from core.gestor_ia import NuevaEntidad
+from core.ia_entidades_emoji import validar_emoji_entidad
 from core.ia_entidades_unificadas import registrar_entidad_rechazada, remover_entidad_rechazada
+from core.ia_terminologia_glosario import normalizar_rango, normalizar_termino
 from core.repositorio_novela import RepositorioNovela
 from core.seguridad_rutas import (
     RutaInseguraError,
@@ -134,6 +136,18 @@ def aprobar_propuesta_entidad(
         }
         repo.actualizar_o_crear_sitio(clean_slug, ent_id_clean, datos_sitio)
         logger.info(f"[Entity Approval] Sitio '{ent_id_clean}' aprobado y guardado en {clean_slug}")
+    elif tipo == "rango":
+        norm_r = normalizar_rango(propuesta, ent_id_clean)
+        if not norm_r:
+            raise HTTPException(status_code=400, detail=f"Propuesta de rango '{ent_id_clean}' inválida.")
+        repo.actualizar_o_crear_rango(clean_slug, ent_id_clean, norm_r, proteger_existente=True)
+        logger.info(f"[Entity Approval] Rango '{ent_id_clean}' aprobado y guardado en {clean_slug}")
+    elif tipo == "termino":
+        norm_t = normalizar_termino(propuesta, ent_id_clean)
+        if not norm_t:
+            raise HTTPException(status_code=400, detail=f"Propuesta de término '{ent_id_clean}' inválida.")
+        repo.actualizar_o_crear_termino(clean_slug, ent_id_clean, norm_t, proteger_existente=True)
+        logger.info(f"[Entity Approval] Término '{ent_id_clean}' aprobado y guardado en {clean_slug}")
     else:
         nueva = NuevaEntidad(
             id=ent_id_clean,
@@ -141,7 +155,7 @@ def aprobar_propuesta_entidad(
             nombre_mostrar=propuesta.get("nombre_mostrar", ent_id_clean),
             alias=propuesta.get("alias", []),
             genero=propuesta.get("genero", "O"),
-            emoji=propuesta.get("emoji", "👤"),
+            emoji=validar_emoji_entidad(propuesta.get("emoji"), fallback="👤"),
             color_texto=propuesta.get("color_texto", "#93c5fd"),
             color_fondo=propuesta.get("color_fondo", "rgba(30, 58, 138, 0.45)"),
             color_borde=propuesta.get("color_borde", "rgba(96, 165, 250, 0.4)"),

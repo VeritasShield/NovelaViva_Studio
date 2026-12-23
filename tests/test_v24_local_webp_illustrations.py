@@ -222,7 +222,7 @@ def test_03_security_traversal_invalid_image_and_directory_lister_isolation(tmp_
 
 
 def test_04_dom_purge_completitud_config_api_web_bridge_schema_v25_and_css(tmp_path: Path, monkeypatch) -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert MAX_VINETAS_DEFECTO == 0
     assert MAX_ILUSTRACIONES_DEFECTO == 2
     assert resolver_max_ilustraciones({}) == 2
@@ -269,7 +269,7 @@ def test_04_dom_purge_completitud_config_api_web_bridge_schema_v25_and_css(tmp_p
     r_wb = client.post("/api/web-bridge/prompt", json={"novela_slug": slug, "nombre_capitulo": "capitulo_1"})
     assert r_wb.status_code == 200
     d_wb = r_wb.json()
-    assert d_wb["prompt_schema_version"] == "2.5"
+    assert d_wb["prompt_schema_version"] == "2.6"
     assert d_wb["max_ilustraciones"] == 3
     assert "1 a 3 marcadores ligeros" in d_wb["prompt_completo"]
 

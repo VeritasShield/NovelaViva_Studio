@@ -142,4 +142,4 @@ def test_04_css_print_pagination_dialogue_shield_and_schema_frozen() -> None:
     assert ".fx-bloque.escala-colosal" in css_06
     assert ".fx-bloque" in gen_css
     assert "p.linea-dialogo .escala-grito" in css_02
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"

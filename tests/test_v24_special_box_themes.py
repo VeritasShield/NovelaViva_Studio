@@ -203,7 +203,7 @@ def test_04_reader_css_tokens_print_and_schema_frozen() -> None:
 
     assert "@import" not in css_04b.lower()
     assert re.search(r"https?://", css_04b, re.IGNORECASE) is None
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
 
 
 def test_05_studio_ui_hygiene_zero_innerhtml_and_inline_styles() -> None:

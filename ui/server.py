@@ -20,6 +20,7 @@ from ui.api.ilustraciones import router as ilustraciones_router
 from ui.api.capitulos_paginacion import router as capitulos_paginacion_router
 from ui.api.capitulos import router as capitulos_router
 from ui.api.entidades import router as entidades_router
+from ui.api.entidades_sistemas import router as entidades_sistemas_router
 from ui.api.compilacion import router as compilacion_router
 from ui.api.telemetry import router as telemetry_router
 from ui.api.configuracion import router as configuracion_router
@@ -100,6 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(capitulos_paginacion_router)
     app.include_router(capitulos_router)
     app.include_router(entidades_router)
+    app.include_router(entidades_sistemas_router)
     app.include_router(entidades_propuestas_router)
     app.include_router(compilacion_router)
     app.include_router(telemetry_router)

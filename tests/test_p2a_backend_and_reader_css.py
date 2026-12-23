@@ -92,7 +92,7 @@ class TestP2ABackendAndReaderCSS(unittest.TestCase):
             ensamblado.index(".fx-aura-oscura"),
             ensamblado.index(".special-box"),
             ensamblado.index("figure.vineta-escena"),
-            ensamblado.index("@media print"),
+            ensamblado.rindex("@media print"),
         ]
         self.assertEqual(indices, sorted(indices))
         self.assertIn(".victoriano-box", ensamblado)

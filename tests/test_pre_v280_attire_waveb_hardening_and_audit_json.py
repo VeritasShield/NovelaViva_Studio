@@ -415,7 +415,7 @@ def test_05_audit_json_p1_and_p2_telemetry(tmp_path: Path) -> None:
 
 
 def test_06_ssot_zero_seeding_and_esm_hygiene() -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert MAX_ILUSTRACIONES_DEFECTO == 2
     assert MAX_VINETAS_DEFECTO == 0
     assert "atuendo_habitual" in REGLA_ENTIDAD_TEXTO

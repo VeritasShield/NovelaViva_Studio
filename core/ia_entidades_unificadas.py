@@ -9,6 +9,8 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from core.ia_arquetipos_paleta import asignar_arquetipo_unico, generar_css_alias
+from core.ia_entidades_emoji import validar_emoji_entidad
+from core.ia_terminologia_glosario import procesar_delta_rango_o_termino
 from core.ia_entidades_dedup import (
     buscar_personaje_canonico,
     buscar_sitio_canonico,
@@ -192,6 +194,9 @@ def procesar_deltas_entidades(
         if tipo == "sitio":
             _procesar_delta_sitio(item, ent_id, db_sitios, slug, repositorio, lista_rech, stats, rech_norm, falsos, texto_limpio=texto_limpio, cap_num=cap_num)
             continue
+        if tipo in ("rango", "termino"):
+            procesar_delta_rango_o_termino(item, tipo, ent_id, db_sitios, slug, repositorio, stats, rech_norm, falsos, max_auto=MAX_AUTO_REGISTRO_POR_LOTE)
+            continue
 
         nombre = str(item.get("nombre_mostrar") or item.get("nombre") or raw_id).strip()
         if slugs_evaluados is not None:
@@ -264,7 +269,7 @@ def procesar_deltas_entidades(
             colores_usados.add(estilo["texto"])
             datos_p = {
                 "nombre_mostrar": nombre, "alias": aliases, "genero": genero, "es_protagonista_1ra_persona": False,
-                "emoji": item.get("emoji") or estilo["emoji"], "css_alias": generar_css_alias(ent_id),
+                "emoji": validar_emoji_entidad(item.get("emoji"), fallback=estilo["emoji"]), "css_alias": generar_css_alias(ent_id),
                 "color_texto": estilo["texto"], "color_fondo": estilo["fondo"], "color_borde": estilo["borde"],
                 "fuente_especial": "Cinzel", "personalidad": rol, **vis_p,
             }
@@ -276,7 +281,7 @@ def procesar_deltas_entidades(
             estilo = asignar_arquetipo_unico(nombre, rol, emojis_usados, colores_usados)
             prop = {
                 "id": ent_id, "tipo": "personaje", "nombre_mostrar": nombre, "alias": aliases, "genero": genero,
-                "emoji": item.get("emoji") or estilo["emoji"], "color_texto": estilo["texto"],
+                "emoji": validar_emoji_entidad(item.get("emoji"), fallback=estilo["emoji"]), "color_texto": estilo["texto"],
                 "color_fondo": estilo["fondo"], "color_borde": estilo["borde"], "fuente_especial": "Cinzel", "personalidad": rol, **vis_p,
             }
             if _encolar_propuesta(prop, repositorio, slug, db_personajes, db_sitios, lista_rech):

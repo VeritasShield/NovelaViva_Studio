@@ -341,7 +341,7 @@ def test_09_live_api_refresh_without_recompilation(tmp_path: Path, monkeypatch) 
 
 def test_10_rule_14_ssot_micro_glossary_and_schema_v25(tmp_path: Path) -> None:
     """Paridad Regla 14 Gemini/Web Bridge, 0 tokens extra en legado y PROMPT_SCHEMA_VERSION == '2.5'."""
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert MAX_ILUSTRACIONES_DEFECTO == 2
     assert MAX_VINETAS_DEFECTO == 0
     assert "anclaje espacial explícito (interior vs. exterior)" in formatear_regla_ilustraciones(2)

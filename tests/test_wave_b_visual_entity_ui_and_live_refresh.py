@@ -194,7 +194,7 @@ def test_01_static_esm_security_and_loc_ceilings() -> None:
 
 
 def test_02_rule_14_name_anchoring_and_delta_length_parity(tmp_path: Path) -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     assert MAX_ILUSTRACIONES_DEFECTO == 2
     assert MAX_VINETAS_DEFECTO == 0
 

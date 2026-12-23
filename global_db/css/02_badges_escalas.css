@@ -186,3 +186,49 @@ span.escala-grito {
   text-transform: uppercase;
 }
 
+/* ==========================================================================
+   UNIVERSAL POWER-RANK TIERS (.fx-rango-poder.tier-1..tier-5)
+   ========================================================================== */
+
+.fx-rango-poder.tier-1 {
+  color: #cbd5e1;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.45);
+  text-shadow: none;
+}
+
+.fx-rango-poder.tier-2 {
+  color: #34d399;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.55);
+  text-shadow: 0 0 6px rgba(52, 211, 153, 0.25);
+}
+
+.fx-rango-poder.tier-3 {
+  color: #38bdf8;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.6);
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.32);
+}
+
+.fx-rango-poder.tier-4 {
+  color: #c084fc;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.6);
+  text-shadow: 0 0 9px rgba(192, 132, 252, 0.4), 0 0 3px rgba(251, 191, 36, 0.28);
+}
+
+.fx-rango-poder.tier-5 {
+  color: #fbbf24;
+  border-bottom: 1px double rgba(248, 113, 113, 0.78);
+  text-shadow: 0 0 11px rgba(248, 113, 113, 0.5), 0 0 4px rgba(251, 191, 36, 0.6);
+}
+
+@media print {
+  .fx-rango-poder.tier-1,
+  .fx-rango-poder.tier-2,
+  .fx-rango-poder.tier-3,
+  .fx-rango-poder.tier-4,
+  .fx-rango-poder.tier-5 {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    text-shadow: none;
+  }
+}
+

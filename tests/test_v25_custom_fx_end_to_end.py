@@ -186,7 +186,7 @@ def test_02_whitelist_dinamica_tokens_fx_y_fallback_no_inicializado(tmp_path: Pa
 
 
 def test_03_exposicion_compacta_prompt_y_paridad_ssot(tmp_path: Path) -> None:
-    assert PROMPT_SCHEMA_VERSION == "2.5"
+    assert PROMPT_SCHEMA_VERSION == "2.6"
     gdb, _ = _preparar_gdb_aislada(tmp_path)
 
     reglas_muchas = [

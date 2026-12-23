@@ -3,6 +3,7 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
 
+from core.ia_entidades_emoji import validar_emoji_entidad
 from core.sanitizador_html_css import (
     validar_color_css,
     validar_fuente_css,
@@ -35,6 +36,11 @@ class NuevaEntidadPersistirRequest(BaseModel):
     fuente_especial: str = "Cinzel"
     personalidad: str = ""
 
+    @field_validator("emoji")
+    @classmethod
+    def _limpiar_emoji(cls, val: str) -> str:
+        return validar_emoji_entidad(val, fallback="👤")
+
     @field_validator("color_texto", "color_fondo", "color_borde")
     @classmethod
     def _limpiar_colores(cls, val: str) -> str:
@@ -66,6 +72,11 @@ class ActualizarPersonajeRequest(BaseModel):
     apariencia_visual: Optional[str] = None
     atuendo_habitual: Optional[str] = None
     rasgos_evolutivos: Optional[List[RasgoEvolutivoItem]] = None
+
+    @field_validator("emoji")
+    @classmethod
+    def _limpiar_emoji(cls, val: str) -> str:
+        return validar_emoji_entidad(val, fallback="👤")
 
     @field_validator("color_texto", "color_fondo", "color_borde")
     @classmethod
@@ -128,3 +139,15 @@ class ActualizarCajaRequest(BaseModel):
     @classmethod
     def _limpiar_fuente(cls, val: str) -> str:
         return validar_fuente_css(val, "JetBrains Mono")
+
+
+class ActualizarRangoRequest(BaseModel):
+    nombre_mostrar: str = Field(..., min_length=1, max_length=80)
+    tier: int = Field(1, ge=1, le=5)
+    claves: List[str] = Field(default_factory=list)
+
+
+class ActualizarTerminoRequest(BaseModel):
+    termino_es: str = Field(..., min_length=1, max_length=80)
+    claves_origen: List[str] = Field(default_factory=list)
+    categoria: str = "concepto"

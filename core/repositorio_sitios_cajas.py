@@ -9,6 +9,7 @@ import re
 from typing import Any, Callable, Dict, Tuple
 
 from core.ia_entidades_visual import fusionar_visual_sitio
+from core.ia_terminologia_store import actualizar_o_crear_sistema_atomico, eliminar_sistema_atomico
 from core.repositorio_io import (
     guardar_json_atomico,
     leer_json_con_lock,
@@ -193,3 +194,19 @@ def eliminar_caja_atomico(
         return d, False, False
 
     return leer_y_actualizar_json_atomico(db_file, lock_file, _mutador, default_factory=lambda: {"sitios": {}, "cajas_especiales": {}})
+
+
+def actualizar_o_crear_rango_atomico(get_novel_dir_fn: Callable[[str, bool], Path], slug: str, rid: str, datos_r: Dict[str, Any], proteger_existente: bool = False) -> bool:
+    return actualizar_o_crear_sistema_atomico(get_novel_dir_fn, slug, "rangos", rid, datos_r, proteger_existente)
+
+
+def eliminar_rango_atomico(get_novel_dir_fn: Callable[[str, bool], Path], slug: str, rid: str) -> bool:
+    return eliminar_sistema_atomico(get_novel_dir_fn, slug, "rangos", rid)
+
+
+def actualizar_o_crear_termino_atomico(get_novel_dir_fn: Callable[[str, bool], Path], slug: str, tid: str, datos_t: Dict[str, Any], proteger_existente: bool = False) -> bool:
+    return actualizar_o_crear_sistema_atomico(get_novel_dir_fn, slug, "glosario_terminos", tid, datos_t, proteger_existente)
+
+
+def eliminar_termino_atomico(get_novel_dir_fn: Callable[[str, bool], Path], slug: str, tid: str) -> bool:
+    return eliminar_sistema_atomico(get_novel_dir_fn, slug, "glosario_terminos", tid)

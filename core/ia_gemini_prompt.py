@@ -28,6 +28,7 @@ from core.ia_gemini_config import (
 from core.ia_gemini_reglas import formatear_regla_ilustraciones
 from core.ia_entidades_visual import resumir_visual_para_glosario
 from core.ia_entidades_visual_filtros import truncar_por_palabras
+from core.ia_terminologia_glosario import formatear_rangos_y_terminos_glosario
 from core.ia_glosario_matching import (
     buscar_match_sitio_en_texto,
     coincide_personaje_en_texto,
@@ -218,11 +219,15 @@ def formatear_micro_glosario_estructurado(
             lineas.append(f"- sitio_id={sid} | nombre={nombre_s} | claves={claves_csv}{extra_s}")
             meta_s[sid] = {"nombre": nombre_s, "claves": claves}
 
+    lineas_sys, meta_r, meta_t = formatear_rangos_y_terminos_glosario(texto_norm if texto_lower is not None else None, db_sitios)
+    lineas.extend(lineas_sys)
     bloque = "\n".join(lineas) if lineas else "Ninguno"
     return bloque, {
         "schema_version": PROMPT_SCHEMA_VERSION,
         "personajes": meta_p,
         "sitios": meta_s,
+        "rangos": meta_r,
+        "glosario_terminos": meta_t,
         "sitios_totales_db": sitios_totales_db,
         "sitios_descartados_sin_match": sitios_descartados,
     }

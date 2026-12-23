@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.auditoria_hooks import marcar_audit_elem
+from core.motor_rangos_tier import aplicar_rangos_tier_capitulo
 from core.motor_efectos_reglas import (
     compilar_patrones_reliquias_aura, evaluar_capa_c_con_disparo,
     extraer_habla_y_acotacion, permitir_onomatopeya_dialogo,
@@ -291,4 +292,4 @@ class MotorEfectos:
             contexto_previo_acumulado = raw_dialogo
             contexto_pensador_id = None
 
-        return elementos_actualizados
+        return aplicar_rangos_tier_capitulo(elementos_actualizados, self.db_sitios_y_sistemas)
