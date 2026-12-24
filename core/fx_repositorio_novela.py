@@ -238,3 +238,80 @@ def obtener_catalogo_fx_prompt_novela(
             logger.debug("No se pudo resolver directorio de novela '%s' para FX: %s", slug, err)
     lex_scoped = resolver_lexico_efectos_novela(lexico_global, ruta_novela=novel_dir)
     return formatear_catalogo_fx_compacto(lex_scoped)
+
+
+def extraer_propuesta_fx_novela(novel_dir: Path, id_efecto: str) -> Optional[Dict[str, Any]]:
+    """Extrae y elimina atómicamente una propuesta pendiente de `fx_propuestas.json`."""
+    ruta = Path(novel_dir) / ARCHIVO_FX_PROPUESTAS_NOVELA
+    id_norm = normalizar_slug_fx(id_efecto)
+    if not ruta.exists() or not id_norm:
+        return None
+
+    def _extraer(raw: Any) -> Tuple[List[Dict[str, Any]], bool, Optional[Dict[str, Any]]]:
+        lista = [p for p in raw if isinstance(p, dict)] if isinstance(raw, list) else []
+        sel = next((p for p in lista if normalizar_slug_fx(p.get("id_efecto")) == id_norm), None)
+        if sel is None:
+            return lista, False, None
+        restantes = [p for p in lista if normalizar_slug_fx(p.get("id_efecto")) != id_norm]
+        return restantes, True, copy.deepcopy(sel)
+
+    return leer_y_actualizar_json_atomico(ruta, _lock_de(ruta), _extraer, default_factory=list)
+
+
+def obtener_regla_fx_novela(novel_dir: Path, id_efecto: str) -> Optional[Dict[str, Any]]:
+    """Retorna copia de una regla de `fx_novela.json` por id exacto o normalizado."""
+    id_norm = normalizar_slug_fx(id_efecto)
+    if not id_norm:
+        return None
+    for regla in leer_fx_novela(novel_dir):
+        if normalizar_slug_fx(regla.get("id_efecto")) == id_norm:
+            return copy.deepcopy(regla)
+    return None
+
+
+def eliminar_regla_fx_novela(novel_dir: Path, id_efecto: str) -> bool:
+    """Elimina atómicamente una regla de `fx_novela.json`; retorna True si existía."""
+    ruta = Path(novel_dir) / ARCHIVO_FX_NOVELA
+    id_norm = normalizar_slug_fx(id_efecto)
+    if not ruta.exists() or not id_norm:
+        return False
+
+    def _eliminar(raw: Any) -> Tuple[Dict[str, Any], bool, bool]:
+        lista_raw = raw.get("reglas_combinadas") if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+        lista = [r for r in (lista_raw if isinstance(lista_raw, list) else []) if isinstance(r, dict)]
+        filtradas = [r for r in lista if normalizar_slug_fx(r.get("id_efecto")) != id_norm]
+        if len(filtradas) == len(lista):
+            return {"reglas_combinadas": lista}, False, False
+        return {"reglas_combinadas": filtradas}, True, True
+
+    return bool(leer_y_actualizar_json_atomico(
+        ruta, _lock_de(ruta), _eliminar, default_factory=lambda: {"reglas_combinadas": []}
+    ))
+
+
+def actualizar_modo_fx_novela(novel_dir: Path, id_efecto: str, modo_aplicacion: str) -> Optional[Dict[str, Any]]:
+    """Actualiza atómicamente `modo_aplicacion` (`etiqueta` | `automatico`) en `fx_novela.json`."""
+    modo_norm = str(modo_aplicacion or "").strip().lower()
+    if modo_norm not in ("etiqueta", "automatico"):
+        raise ValueError(f"Modo de aplicación FX inválido: '{modo_aplicacion}'.")
+    ruta = Path(novel_dir) / ARCHIVO_FX_NOVELA
+    id_norm = normalizar_slug_fx(id_efecto)
+    if not ruta.exists() or not id_norm:
+        return None
+
+    def _actualizar(raw: Any) -> Tuple[Dict[str, Any], bool, Optional[Dict[str, Any]]]:
+        lista_raw = raw.get("reglas_combinadas") if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+        lista = [r for r in (lista_raw if isinstance(lista_raw, list) else []) if isinstance(r, dict)]
+        actualizada: Optional[Dict[str, Any]] = None
+        for r in lista:
+            if normalizar_slug_fx(r.get("id_efecto")) == id_norm:
+                r["modo_aplicacion"] = modo_norm
+                actualizada = copy.deepcopy(r)
+                break
+        if actualizada is None:
+            return {"reglas_combinadas": lista}, False, None
+        return {"reglas_combinadas": lista}, True, actualizada
+
+    return leer_y_actualizar_json_atomico(
+        ruta, _lock_de(ruta), _actualizar, default_factory=lambda: {"reglas_combinadas": []}
+    )

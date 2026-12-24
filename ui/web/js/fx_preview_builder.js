@@ -115,7 +115,7 @@ export function construirPreviewBoxFx({
   );
 }
 
-export function crearTarjetaPropuestaFx(p, clasesPersonalizadas = null) {
+export function crearTarjetaPropuestaFx(p, clasesPersonalizadas = null, { novelaActiva = null } = {}) {
   const idRaw = String(p.id_efecto || "efecto_personalizado");
   const clases = sanitizeCssClass(Array.isArray(p.clases_aplicar) ? p.clases_aplicar.join(" ") : `fx-${idRaw}`, "fx-dinamico");
   const frasesArr = Array.isArray(p.frases_o_palabras_dialogo) && p.frases_o_palabras_dialogo.length > 0
@@ -125,6 +125,7 @@ export function crearTarjetaPropuestaFx(p, clasesPersonalizadas = null) {
     ? p.contexto_previo_requerido.slice(0, 5)
     : (typeof p.contexto_requerido === "string" ? [p.contexto_requerido] : (Array.isArray(p.contexto_requerido) ? p.contexto_requerido : []));
   const muestra = p.muestra ? String(p.muestra) : (frasesArr[0] ? `«${String(frasesArr[0])}»` : "¡El poder despierta en la oscuridad!");
+  const alcance = p.alcance === "global" || !novelaActiva ? "global" : "novela";
 
   const metaHijos = [];
   if (frasesArr.length > 0) metaHijos.push(crearNodo("div", {}, [crearNodo("strong", { text: "Disparadores: " }), frasesArr.join(", ")]));
@@ -132,7 +133,14 @@ export function crearTarjetaPropuestaFx(p, clasesPersonalizadas = null) {
 
   return crearNodo("div", { className: "fx-card" }, [
     crearNodo("div", { className: "fx-card-header" }, crearNodo("div", {}, [
-      crearNodo("span", { className: "fx-proposal-badge", text: "PROPUESTA IA" }),
+      crearNodo("div", { className: "fx-rule-meta" }, [
+        crearNodo("span", { className: "fx-proposal-badge", text: "PROPUESTA IA" }),
+        crearNodo("span", {
+          className: `fx-chip-tag ${alcance === "novela" ? "fx-chip-novela" : "fx-chip-global"}`,
+          text: alcance === "novela" ? "📖 Novela" : "🌐 Global",
+        }),
+        crearNodo("span", { className: "fx-chip-tag fx-chip-etiqueta", text: "🏷️ Etiqueta" }),
+      ]),
       crearNodo("h4", { className: "fx-card-title-gold", text: idRaw }),
       crearNodo("small", { className: "fx-card-class", text: `Clase: .${clases}` }),
     ])),
@@ -158,7 +166,14 @@ export function crearTarjetaPropuestaFx(p, clasesPersonalizadas = null) {
   ]);
 }
 
-export function crearTarjetaReglaFx(r, clasesPersonalizadas = null) {
+const _BADGE_ALCANCE = {
+  novela: ["fx-chip-novela", "📖 Novela"],
+  global: ["fx-chip-global", "🌐 Global"],
+  legado: ["fx-chip-legado", "🗂️ Legado"],
+  base: ["", "⚙️ Base"],
+};
+
+export function crearTarjetaReglaFx(r, clasesPersonalizadas = null, { novelaActiva = null } = {}) {
   const idRaw = String(r.id_efecto || "");
   const clasesArr = Array.isArray(r.clases_aplicar) ? r.clases_aplicar : [];
   const frasesArr = Array.isArray(r.frases_o_palabras_dialogo) ? r.frases_o_palabras_dialogo : [];
@@ -166,26 +181,72 @@ export function crearTarjetaReglaFx(r, clasesPersonalizadas = null) {
   const clasesCss = sanitizeCssClass(clasesArr.join(" "), "fx-dinamico");
   const muestraRegla = frasesArr[0] ? `«${String(frasesArr[0])}»` : `«${idRaw}»`;
 
+  const alcance = _BADGE_ALCANCE[r.alcance] ? r.alcance : "base";
+  const modo = r.modo_aplicacion === "etiqueta" ? "etiqueta" : "automatico";
+  const [clsAlc, txtAlc] = _BADGE_ALCANCE[alcance];
+
   const badges = [
     crearNodo("strong", { className: "fx-card-title", text: idRaw }),
+    crearNodo("span", { className: `fx-chip-tag ${clsAlc}`.trim(), text: txtAlc }),
+    crearNodo("span", {
+      className: `fx-chip-tag ${modo === "etiqueta" ? "fx-chip-etiqueta" : "fx-chip-auto"}`,
+      text: modo === "etiqueta" ? "🏷️ Etiqueta" : "⚡ Auto",
+    }),
     crearNodo("span", { className: "fx-chip-tag", text: `Clases: ${clasesArr.join(", ")}` }),
   ];
   if (r.sumar_grito_si_exclamacion) {
     badges.push(crearNodo("span", { className: "fx-chip-tag fx-chip-amber", text: "+grito en «!»" }));
   }
 
+  const acciones = [];
+  if (alcance !== "base") {
+    const nextModo = modo === "etiqueta" ? "automatico" : "etiqueta";
+    acciones.push(crearNodo("button", {
+      className: "btn btn-secondary fx-btn-compact",
+      attrs: {
+        type: "button",
+        "data-fx-action": "toggle-modo-regla",
+        "data-fx-id": idRaw,
+        "data-fx-modo": nextModo,
+        "data-fx-alcance": alcance,
+        title: `Cambiar a modo ${nextModo}`,
+      },
+      text: nextModo === "automatico" ? "⚡ Activar Auto" : "🏷️ Solo Etiqueta",
+    }));
+    if (alcance === "novela" || alcance === "legado") {
+      acciones.push(crearNodo("button", {
+        className: "btn btn-secondary fx-btn-compact",
+        attrs: { type: "button", "data-fx-action": "promover-regla", "data-fx-id": idRaw, "data-fx-alcance": alcance },
+        text: "🌐 Global",
+      }));
+    }
+    if (alcance === "legado" && novelaActiva) {
+      acciones.push(crearNodo("button", {
+        className: "btn btn-secondary fx-btn-compact",
+        attrs: { type: "button", "data-fx-action": "asignar-legado", "data-fx-id": idRaw },
+        text: "📖 A Novela",
+      }));
+    }
+    acciones.push(crearNodo("button", {
+      className: "btn btn-secondary fx-btn-compact fx-btn-danger",
+      attrs: { type: "button", "data-fx-action": "eliminar-regla", "data-fx-id": idRaw, "data-fx-alcance": alcance },
+      text: "🗑️ Eliminar",
+    }));
+  }
+
   return crearNodo("div", {
     className: "fx-card regla-item",
-    dataset: { id: idRaw, search: `${idRaw.toLowerCase()} ${frasesArr.join(", ").toLowerCase()} ${ctxArr.join(", ").toLowerCase()}` },
+    dataset: {
+      id: idRaw,
+      alcance,
+      modo,
+      search: `${idRaw.toLowerCase()} ${alcance} ${modo} ${frasesArr.join(", ").toLowerCase()} ${ctxArr.join(", ").toLowerCase()}`,
+    },
   }, [
     crearNodo("div", { className: "fx-card-header" }, [
       crearNodo("div", { className: "fx-rule-meta" }, badges),
-      crearNodo("button", {
-        className: "btn btn-secondary fx-btn-compact fx-btn-danger",
-        attrs: { type: "button", "data-fx-action": "eliminar-regla", "data-fx-id": idRaw },
-        text: "🗑️ Eliminar",
-      }),
-    ]),
+      acciones.length > 0 ? crearNodo("div", { className: "fx-rule-actions" }, acciones) : null,
+    ].filter(Boolean)),
     construirPreviewBoxFx({
       clases: clasesCss,
       texto: muestraRegla,

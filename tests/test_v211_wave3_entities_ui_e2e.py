@@ -148,7 +148,7 @@ def test_01_static_safe_dom_esm_and_loc_ceilings() -> None:
     assert node, "node requerido para validar sintaxis ESM"
 
     js_files = sorted((BASE_DIR / "ui" / "web" / "js").rglob("*.js"))
-    assert len(js_files) == 39, f"Se esperaban 39 archivos JS, encontrados {len(js_files)}"
+    assert len(js_files) == 40, f"Se esperaban 40 archivos JS, encontrados {len(js_files)}"
     for jf in js_files:
         proc = subprocess.run([node, "--input-type=module", "--check"], stdin=jf.open("rb"), capture_output=True)
         assert proc.returncode == 0, f"ESM inválido en {jf}: {proc.stderr.decode('utf-8', 'replace')}"

@@ -8,15 +8,17 @@ import { EntityManager } from "./entity_manager.js";
 import { EntityModalController } from "./entity_modal.js";
 import { EntityProposalsManager } from "./entity_proposals.js";
 import { FxStudio } from "./fx_studio.js";
+import { construirUrlCustomCss } from "./fx_studio_api.js";
 import { ScraperUIController } from "./scraper_ui.js";
 import { SettingsModalController } from "./settings_modal.js";
 import { TelemetryClient } from "./telemetry.js";
 
 export class AppRouter {
-  constructor({ dashboard, editorWorkbench, settingsModal } = {}) {
+  constructor({ dashboard, editorWorkbench, settingsModal, onNovelChanged = null } = {}) {
     this.dashboard = dashboard;
     this.editorWorkbench = editorWorkbench;
     this.settingsModal = settingsModal;
+    this.onNovelChanged = onNovelChanged;
     this.viewDashboard = document.getElementById("view-dashboard");
     this.viewWorkbench = document.getElementById("view-workbench");
     this.novelaActual = null;
@@ -31,6 +33,7 @@ export class AppRouter {
   }
 
   mostrarDashboard() {
+    this.novelaActual = null;
     if (this.viewDashboard) {
       this.viewDashboard.removeAttribute("style");
       this.viewDashboard.classList.remove("hidden");
@@ -40,6 +43,7 @@ export class AppRouter {
       this.viewWorkbench.classList.remove("is-view-active");
       this.viewWorkbench.classList.add("hidden");
     }
+    this.onNovelChanged?.(null);
     this.dashboard?.cargarNovelas();
   }
 
@@ -54,8 +58,14 @@ export class AppRouter {
       this.viewWorkbench.classList.remove("hidden");
       this.viewWorkbench.classList.add("is-view-active");
     }
+    this.onNovelChanged?.(slug);
     await this.editorWorkbench?.inicializarNovela(slug);
   }
+}
+
+export function actualizarCssEfectosPersonalizados(slug = null) {
+  const link = document.getElementById("fx-custom-stylesheet");
+  if (link) link.setAttribute("href", construirUrlCustomCss(slug));
 }
 
 export function bootstrapStudio() {
@@ -66,10 +76,21 @@ export function bootstrapStudio() {
     onResetSuccess: () => settingsModal.cargarEstadoIA(),
   });
 
-  const fxStudio = new FxStudio();
   let app = null;
+  let editorWorkbench = null;
+  const getCurrentSlug = () => editorWorkbench?.novelaActual || app?.novelaActual || null;
 
-  const editorWorkbench = new EditorWorkbenchController({
+  const fxStudio = new FxStudio({
+    getCurrentSlug,
+    onCssUpdated: (slug) => {
+      const link = document.getElementById("fx-custom-stylesheet");
+      if (link && !link.getAttribute("href")?.includes(slug ? `novela_slug=${encodeURIComponent(slug)}` : "/api/efectos/custom.css")) {
+        actualizarCssEfectosPersonalizados(slug);
+      }
+    },
+  });
+
+  editorWorkbench = new EditorWorkbenchController({
     telemetry,
     onOpenFxProposals: () => fxStudio.abrirModal("propuestas"),
     onRefreshIA: () => {
@@ -86,6 +107,7 @@ export function bootstrapStudio() {
     onNovelReset: async (slug, modo) => {
       entityManager?.limpiarSiNovelaAfectada(slug);
       await editorWorkbench.limpiarSiNovelaAfectada(slug, modo);
+      if (getCurrentSlug() === slug) await fxStudio.sincronizarNovelaActiva(slug);
     },
     onNovelDeleted: async (slug) => {
       entityManager?.limpiarSiNovelaAfectada(slug);
@@ -97,9 +119,15 @@ export function bootstrapStudio() {
     },
   });
 
-  app = new AppRouter({ dashboard, editorWorkbench, settingsModal });
-
-  const getCurrentSlug = () => editorWorkbench.novelaActual || app.novelaActual;
+  app = new AppRouter({
+    dashboard,
+    editorWorkbench,
+    settingsModal,
+    onNovelChanged: (slug) => {
+      actualizarCssEfectosPersonalizados(slug);
+      fxStudio.sincronizarNovelaActiva(slug);
+    },
+  });
 
   new EntityModalController({
     getEditorState: () => ({

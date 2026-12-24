@@ -304,3 +304,14 @@
   cursor: pointer;
   animation: pulse-badge 2s infinite;
 }
+
+/* Estudio FX Wave 2: Scope Filters, Badges & Actions */
+.fx-scope-filter-bar { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.fx-scope-btn { padding: 0.22rem 0.58rem; font-size: 0.72rem; }
+.fx-scope-btn.active { background: var(--accent-cyan); color: #050811; border-color: var(--accent-cyan); font-weight: 700; }
+.fx-rule-actions { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.fx-chip-novela { color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.12); }
+.fx-chip-global { color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); }
+.fx-chip-legado { color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.12); }
+.fx-chip-etiqueta { color: #c4b5fd; border: 1px solid rgba(196, 181, 253, 0.35); background: rgba(196, 181, 253, 0.12); }
+.fx-chip-auto { color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.35); background: rgba(251, 146, 60, 0.12); }

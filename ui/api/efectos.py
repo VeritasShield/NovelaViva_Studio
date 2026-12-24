@@ -1,26 +1,47 @@
 """
 NovelaViva Studio - API de Gestión de Efectos Visuales Zero-Reflow (Estudio FX).
-Usa rutas globales explícitas, actualizaciones RMW atómicas y recarga thread-safe de RepositorioGlobal.
+Soporta aislamiento por novela (`novela_slug`), modos `etiqueta`/`automatico`, promoción a global y gestión legado.
 """
 
 import logging
-from pathlib import Path
-from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException, Depends, Response
-from pydantic import BaseModel, Field, field_validator
+from typing import Any, Dict, Optional
+from fastapi import APIRouter, Body, Depends, HTTPException, Response
 
 from core.fx_deduplicador import registrar_fx_rechazado, remover_fx_rechazado
-from core.fx_estilos_dinamicos import generar_css_efectos_personalizados
-from core.repositorio_global import (
-    cargar_lexico_efectos_combinado,
-    eliminar_regla_fx_usuario,
-    guardar_regla_fx_usuario,
-    repositorio_global,
+from core.fx_repositorio_novela import (
+    actualizar_modo_fx_novela,
+    eliminar_regla_fx_novela,
+    extraer_propuesta_fx_novela,
+    guardar_regla_fx_novela,
+    obtener_regla_fx_novela,
+    registrar_rechazado_fx_novela,
 )
-from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
+from core.repositorio_global import eliminar_regla_fx_usuario, guardar_regla_fx_usuario
 from core.sanitizador_html_css import validar_identificador_css
 from main import StudioEngine
 from ui.api.efectos_catalogo_data import CAPAS_MOTOR, ESTILOS_DINAMICOS_ATOMICOS
+from ui.api.efectos_service import (
+    actualizar_modo_regla_usuario,
+    buscar_regla_usuario_por_id,
+    construir_catalogo_scoped,
+    construir_css_custom_scoped,
+    descartar_propuesta_global,
+    es_regla_base,
+    extraer_propuesta_global,
+    normalizar_propuesta_a_regla,
+    obtener_rutas_db,
+    resolver_novel_dir_api,
+    sincronizar_lexico_global,
+)
+from ui.schemas.efectos_schema import (
+    AlcanceMutacion,
+    AprobarPropuestaRequest,
+    AsignarLegadoNovelaRequest,
+    CambiarModoEfectoRequest,
+    CatalogoFXResponse,
+    PropuestaAprobarResponse,
+    ReglaEfectoRequest,
+)
 
 logger = logging.getLogger("NovelaViva.EfectosAPI")
 router = APIRouter(prefix="/api/efectos", tags=["efectos"])
@@ -31,107 +52,6 @@ def get_engine() -> StudioEngine:
     return app_state.engine
 
 
-class ReglaEfectoRequest(BaseModel):
-    id_efecto: str = Field(..., description="Identificador único del efecto")
-    clases_aplicar: List[str] = Field(..., description="Lista de clases CSS a aplicar")
-    contexto_previo_requerido: List[str] = Field(default_factory=list, description="Palabras de contexto previo necesarias")
-    frases_o_palabras_dialogo: List[str] = Field(default_factory=list, description="Disparadores en diálogo o prosa")
-    sumar_grito_si_exclamacion: bool = Field(default=False, description="Añade escala-grito si hay signos de exclamación")
-
-    @field_validator("id_efecto")
-    @classmethod
-    def _validar_id(cls, val: str) -> str:
-        limpio = validar_identificador_css(val, "")
-        if not limpio:
-            raise ValueError(f"Identificador de efecto CSS inválido: '{val}'")
-        return limpio
-
-    @field_validator("clases_aplicar")
-    @classmethod
-    def _validar_clases(cls, val: List[str]) -> List[str]:
-        limpias = [validar_identificador_css(c, "") for c in val]
-        if not limpias or any(not c for c in limpias):
-            raise ValueError("Todas las clases CSS en clases_aplicar deben ser identificadores válidos.")
-        return limpias
-
-
-class PropuestaAprobarResponse(BaseModel):
-    status: str
-    mensaje: str
-    id_efecto: str
-
-
-class CatalogoFXResponse(BaseModel):
-    estilos_dinamicos_atomicos: List[Dict[str, Any]]
-    capas_motor: Dict[str, Any]
-    reglas_combinadas: List[Dict[str, Any]]
-    propuestas_pendientes: List[Dict[str, Any]]
-    conteo_pendientes: int
-
-
-def _obtener_rutas_db(engine: StudioEngine) -> tuple[Path, Path, Path]:
-    global_db = getattr(engine, "global_db_path", None)
-    if global_db is None:
-        base_dir = engine.biblioteca_path.parent if engine.biblioteca_path else Path(".")
-        global_db = base_dir / "global_db"
-    global_db = Path(global_db)
-    return global_db, global_db / "lexico_efectos.json", global_db / "lexico_efectos_propuestas.json"
-
-
-def _sincronizar_lexico_global(engine: StudioEngine, global_db: Path, lexico_data: Dict[str, Any]) -> None:
-    if (global_db / "verbos_dialogo.json").exists() and (global_db / "banco_vinetas_svg.json").exists():
-        repositorio_global.inicializar(global_db, force_reload=True)
-        engine.lexico_efectos = repositorio_global.get_lexico_efectos()
-    else:
-        repositorio_global.actualizar_lexico_en_memoria(global_db, lexico_data)
-        engine.lexico_efectos = lexico_data
-
-
-def _leer_reglas_y_propuestas(engine: StudioEngine) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    global_db, _, propuestas_path = _obtener_rutas_db(engine)
-    reglas_activas: List[Dict[str, Any]] = []
-    try:
-        datos = cargar_lexico_efectos_combinado(global_db)
-        reglas_activas = datos.get("reglas_combinadas", []) if isinstance(datos, dict) else []
-    except Exception as err:
-        logger.warning(f"Error al leer léxico combinado de efectos: {err}")
-
-    propuestas: List[Dict[str, Any]] = []
-    if propuestas_path.exists():
-        try:
-            leidas = leer_json_con_lock(propuestas_path, propuestas_path.with_name(f"{propuestas_path.name}.lock"), default=[])
-            propuestas = leidas if isinstance(leidas, list) else []
-        except Exception as err:
-            logger.warning(f"Error al leer lexico_efectos_propuestas.json: {err}")
-    return reglas_activas, propuestas
-
-
-@router.get("/catalogo", response_model=CatalogoFXResponse)
-def obtener_catalogo_fx(engine: StudioEngine = Depends(get_engine)) -> CatalogoFXResponse:
-    """Retorna el catálogo visual completo, reglas activas y propuestas pendientes de IA."""
-    reglas_activas, propuestas = _leer_reglas_y_propuestas(engine)
-
-    return CatalogoFXResponse(
-        estilos_dinamicos_atomicos=ESTILOS_DINAMICOS_ATOMICOS,
-        capas_motor=CAPAS_MOTOR,
-        reglas_combinadas=reglas_activas,
-        propuestas_pendientes=propuestas,
-        conteo_pendientes=len(propuestas)
-    )
-
-
-@router.get("/custom.css")
-def obtener_css_efectos_personalizados(engine: StudioEngine = Depends(get_engine)) -> Response:
-    """Sirve CSS dinámico SSOT para efectos personalizados y propuestas pendientes de Estudio FX."""
-    reglas_activas, propuestas = _leer_reglas_y_propuestas(engine)
-    css_txt = generar_css_efectos_personalizados(reglas_activas, propuestas)
-    return Response(
-        content=css_txt,
-        media_type="text/css; charset=utf-8",
-        headers={"Cache-Control": "no-store"},
-    )
-
-
 def _validar_id_efecto_param(id_efecto: str) -> str:
     limpio = validar_identificador_css(id_efecto, "")
     if not limpio:
@@ -139,121 +59,262 @@ def _validar_id_efecto_param(id_efecto: str) -> str:
     return limpio
 
 
+@router.get("/catalogo", response_model=CatalogoFXResponse)
+def obtener_catalogo_fx(
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
+) -> CatalogoFXResponse:
+    """Retorna el catálogo visual completo, reglas etiquetadas por alcance y propuestas scoped."""
+    reglas, propuestas, clean_slug, conteos = construir_catalogo_scoped(engine, novela_slug=novela_slug)
+    return CatalogoFXResponse(
+        estilos_dinamicos_atomicos=ESTILOS_DINAMICOS_ATOMICOS,
+        capas_motor=CAPAS_MOTOR,
+        reglas_combinadas=reglas,
+        propuestas_pendientes=propuestas,
+        conteo_pendientes=len(propuestas),
+        novela_slug=clean_slug,
+        conteos_alcance=conteos,
+    )
+
+
+@router.get("/custom.css")
+def obtener_css_efectos_personalizados(
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
+) -> Response:
+    """Sirve CSS dinámico SSOT aislado por novela con encabezados sin caché."""
+    css_txt = construir_css_custom_scoped(engine, novela_slug=novela_slug)
+    return Response(
+        content=css_txt,
+        media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
 @router.post("/propuestas/{id_efecto}/aprobar", response_model=PropuestaAprobarResponse)
 def aprobar_propuesta_fx(
     id_efecto: str,
-    engine: StudioEngine = Depends(get_engine)
+    novela_slug: Optional[str] = None,
+    datos: Optional[AprobarPropuestaRequest] = Body(default=None),
+    engine: StudioEngine = Depends(get_engine),
 ) -> PropuestaAprobarResponse:
-    """Aprueba una propuesta de FX de forma atómica e integra su regla en RepositorioGlobal."""
+    """Aprueba una propuesta FX (defecto: alcance novela si hay slug, modo_aplicacion etiqueta)."""
     id_efecto = _validar_id_efecto_param(id_efecto)
-    global_db, lexico_path, propuestas_path = _obtener_rutas_db(engine)
-    if not propuestas_path.exists():
-        raise HTTPException(status_code=404, detail="No existen propuestas pendientes.")
+    global_db, _, propuestas_path = obtener_rutas_db(engine)
+    clean_slug, novel_dir = resolver_novel_dir_api(engine, novela_slug)
+    datos_obj = datos if isinstance(datos, AprobarPropuestaRequest) else None
+    modo = datos_obj.modo_aplicacion if datos_obj else "etiqueta"
 
-    def _extraer_prop(raw: Any) -> tuple[List[Dict[str, Any]], bool, Any]:
-        lista = list(raw) if isinstance(raw, list) else []
-        sel = next((p for p in lista if p.get("id_efecto") == id_efecto), None)
-        if not sel:
-            return lista, False, None
-        return [p for p in lista if p.get("id_efecto") != id_efecto], True, dict(sel)
+    if novel_dir is not None:
+        propuesta_sel = extraer_propuesta_fx_novela(novel_dir, id_efecto)
+        if not propuesta_sel:
+            raise HTTPException(status_code=404, detail=f"Propuesta '{id_efecto}' no encontrada en '{clean_slug}'.")
+        es_global = bool(datos_obj and datos_obj.alcance == "global")
+        nueva_regla = normalizar_propuesta_a_regla(
+            propuesta_sel, id_efecto, alcance="global" if es_global else "novela", modo_aplicacion=modo
+        )
+        if es_global:
+            lexico_data = guardar_regla_fx_usuario(global_db, nueva_regla)
+            sincronizar_lexico_global(engine, global_db, lexico_data)
+            alcance_final = "global"
+        else:
+            guardar_regla_fx_novela(novel_dir, nueva_regla)
+            alcance_final = "novela"
+        return PropuestaAprobarResponse(
+            status="ok",
+            mensaje=f"Efecto '{id_efecto}' aprobado ({alcance_final}, modo {modo}).",
+            id_efecto=id_efecto,
+            alcance=alcance_final,
+            modo_aplicacion=modo,
+        )
 
-    propuesta_sel = leer_y_actualizar_json_atomico(
-        propuestas_path, propuestas_path.with_name(f"{propuestas_path.name}.lock"), _extraer_prop, default_factory=list
-    )
+    propuesta_sel = extraer_propuesta_global(propuestas_path, id_efecto)
     if not propuesta_sel:
         raise HTTPException(status_code=404, detail=f"Propuesta '{id_efecto}' no encontrada.")
 
-    ctx_req = propuesta_sel.get("contexto_previo_requerido") or (
-        [propuesta_sel["contexto_requerido"]] if isinstance(propuesta_sel.get("contexto_requerido"), str)
-        else propuesta_sel.get("contexto_requerido", [])
-    )
-    gatillos = propuesta_sel.get("frases_o_palabras_dialogo") or propuesta_sel.get("palabras_gatillo", [])
-    nueva_regla = {
-        "id_efecto": propuesta_sel["id_efecto"],
-        "clases_aplicar": propuesta_sel.get("clases_aplicar", [f"fx-{id_efecto}"]),
-        "contexto_previo_requerido": ctx_req,
-        "frases_o_palabras_dialogo": gatillos,
-        "sumar_grito_si_exclamacion": propuesta_sel.get("sumar_grito_si_exclamacion", False)
-    }
-
+    alc_global = "global" if (datos_obj and datos_obj.alcance == "global") else "legado"
+    modo_global = datos_obj.modo_aplicacion if (datos_obj and "modo_aplicacion" in datos_obj.model_fields_set) else "automatico"
+    nueva_regla = normalizar_propuesta_a_regla(propuesta_sel, id_efecto, alcance=alc_global, modo_aplicacion=modo_global)
+    if alc_global != "global":
+        nueva_regla.pop("alcance", None)
     lexico_data = guardar_regla_fx_usuario(global_db, nueva_regla)
-    _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Efecto '{id_efecto}' aprobado e integrado al léxico de usuario activo.")
-
+    sincronizar_lexico_global(engine, global_db, lexico_data)
+    logger.info("[Estudio FX] Efecto '%s' aprobado e integrado al léxico de usuario activo.", id_efecto)
     return PropuestaAprobarResponse(
         status="ok",
         mensaje=f"Efecto '{id_efecto}' aprobado y añadido al léxico activo.",
-        id_efecto=id_efecto
+        id_efecto=id_efecto,
+        alcance=alc_global,
+        modo_aplicacion=modo_global,
     )
 
 
 @router.delete("/propuestas/{id_efecto}")
 def descartar_propuesta_fx(
     id_efecto: str,
-    engine: StudioEngine = Depends(get_engine)
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
 ) -> Dict[str, Any]:
-    """Descarta y elimina atómicamente una propuesta de FX dinámico."""
+    """Descarta atómicamente una propuesta FX y registra su tombstone en el alcance correspondiente."""
     id_efecto = _validar_id_efecto_param(id_efecto)
-    global_db, _, propuestas_path = _obtener_rutas_db(engine)
-    if not propuestas_path.exists():
-        raise HTTPException(status_code=404, detail="No existen propuestas.")
+    global_db, _, propuestas_path = obtener_rutas_db(engine)
+    clean_slug, novel_dir = resolver_novel_dir_api(engine, novela_slug)
 
-    def _descartar(raw: Any) -> tuple[List[Dict[str, Any]], bool, bool]:
-        lista = list(raw) if isinstance(raw, list) else []
-        filtradas = [p for p in lista if p.get("id_efecto") != id_efecto]
-        if len(filtradas) == len(lista):
-            return lista, False, False
-        return filtradas, True, True
+    if novel_dir is not None:
+        if not extraer_propuesta_fx_novela(novel_dir, id_efecto):
+            raise HTTPException(status_code=404, detail=f"Propuesta '{id_efecto}' no encontrada en '{clean_slug}'.")
+        registrar_rechazado_fx_novela(novel_dir, id_efecto)
+        return {"status": "ok", "mensaje": f"Propuesta '{id_efecto}' descartada de '{clean_slug}'."}
 
-    if not leer_y_actualizar_json_atomico(
-        propuestas_path, propuestas_path.with_name(f"{propuestas_path.name}.lock"), _descartar, default_factory=list
-    ):
+    if not descartar_propuesta_global(propuestas_path, id_efecto):
         raise HTTPException(status_code=404, detail=f"Propuesta '{id_efecto}' no encontrada.")
 
     registrar_fx_rechazado(global_db, id_efecto)
-    logger.info(f"[Estudio FX] Propuesta '{id_efecto}' descartada.")
     return {"status": "ok", "mensaje": f"Propuesta '{id_efecto}' descartada con éxito."}
 
 
 @router.post("/regla")
 def guardar_regla_manual(
     regla: ReglaEfectoRequest,
-    engine: StudioEngine = Depends(get_engine)
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
 ) -> Dict[str, Any]:
-    """Crea o edita atómicamente una regla de disparo en el sidecar de usuario sin mutar la base."""
-    global_db, _, _ = _obtener_rutas_db(engine)
-    regla_dict = regla.model_dump()
+    """Crea o edita una regla FX en la novela activa o en el sidecar global según alcance."""
+    global_db, _, _ = obtener_rutas_db(engine)
+    clean_slug, novel_dir = resolver_novel_dir_api(engine, novela_slug or regla.novela_slug)
+    regla_dict = regla.model_dump(exclude={"novela_slug"}, exclude_none=True)
 
+    if novel_dir is not None and regla.alcance != "global":
+        regla_dict["alcance"] = "novela"
+        guardar_regla_fx_novela(novel_dir, regla_dict)
+        return {"status": "ok", "mensaje": f"Regla '{regla.id_efecto}' guardada en '{clean_slug}'.", "regla": regla_dict}
+
+    if regla.alcance == "global":
+        regla_dict["alcance"] = "global"
     lexico_data = guardar_regla_fx_usuario(global_db, regla_dict)
     remover_fx_rechazado(global_db, regla.id_efecto)
-    _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Regla '{regla.id_efecto}' guardada manualmente en el léxico de usuario.")
+    sincronizar_lexico_global(engine, global_db, lexico_data)
     return {"status": "ok", "mensaje": f"Regla '{regla.id_efecto}' guardada con éxito.", "regla": regla_dict}
+
+
+@router.patch("/regla/{id_efecto}/modo")
+def cambiar_modo_regla_fx(
+    id_efecto: str,
+    datos: CambiarModoEfectoRequest,
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
+) -> Dict[str, Any]:
+    """Alterna `modo_aplicacion` entre `etiqueta` y `automatico` en reglas de novela, global o legado."""
+    id_efecto = _validar_id_efecto_param(id_efecto)
+    global_db, lexico_path, _ = obtener_rutas_db(engine)
+    _, novel_dir = resolver_novel_dir_api(engine, novela_slug)
+
+    if novel_dir is not None and datos.alcance in (None, "novela"):
+        actualizada = actualizar_modo_fx_novela(novel_dir, id_efecto, datos.modo_aplicacion)
+        if actualizada is not None:
+            return {"status": "ok", "mensaje": f"Modo de '{id_efecto}' actualizado a '{datos.modo_aplicacion}'.", "regla": actualizada}
+        if datos.alcance == "novela":
+            raise HTTPException(status_code=404, detail=f"Regla de novela '{id_efecto}' no encontrada.")
+
+    res_usr = actualizar_modo_regla_usuario(global_db, id_efecto, datos.modo_aplicacion)
+    if res_usr is None:
+        if es_regla_base(lexico_path, id_efecto):
+            raise HTTPException(status_code=400, detail=f"La regla base '{id_efecto}' no puede modificarse.")
+        raise HTTPException(status_code=404, detail=f"Regla '{id_efecto}' no encontrada.")
+    regla_upd, lexico_data = res_usr
+    sincronizar_lexico_global(engine, global_db, lexico_data)
+    return {"status": "ok", "mensaje": f"Modo de '{id_efecto}' actualizado a '{datos.modo_aplicacion}'.", "regla": regla_upd}
+
+
+@router.post("/regla/{id_efecto}/promover")
+def promover_regla_a_global(
+    id_efecto: str,
+    novela_slug: Optional[str] = None,
+    engine: StudioEngine = Depends(get_engine),
+) -> Dict[str, Any]:
+    """Promueve una regla de novela o legado a `alcance: "global"` sin duplicados."""
+    id_efecto = _validar_id_efecto_param(id_efecto)
+    global_db, lexico_path, _ = obtener_rutas_db(engine)
+    _, novel_dir = resolver_novel_dir_api(engine, novela_slug)
+
+    if novel_dir is not None:
+        regla_nov = obtener_regla_fx_novela(novel_dir, id_efecto)
+        if regla_nov is not None:
+            regla_nov["alcance"] = "global"
+            regla_nov.setdefault("modo_aplicacion", "etiqueta")
+            lexico_data = guardar_regla_fx_usuario(global_db, regla_nov)
+            eliminar_regla_fx_novela(novel_dir, id_efecto)
+            sincronizar_lexico_global(engine, global_db, lexico_data)
+            return {"status": "ok", "mensaje": f"Regla '{id_efecto}' promovida a Global.", "regla": regla_nov}
+
+    regla_usr = buscar_regla_usuario_por_id(global_db, id_efecto)
+    if regla_usr is not None:
+        regla_usr["alcance"] = "global"
+        lexico_data = guardar_regla_fx_usuario(global_db, regla_usr)
+        sincronizar_lexico_global(engine, global_db, lexico_data)
+        return {"status": "ok", "mensaje": f"Regla '{id_efecto}' promovida a Global.", "regla": regla_usr}
+
+    if es_regla_base(lexico_path, id_efecto):
+        raise HTTPException(status_code=400, detail=f"La regla base '{id_efecto}' ya es universal.")
+    raise HTTPException(status_code=404, detail=f"Regla '{id_efecto}' no encontrada.")
+
+
+@router.post("/regla/{id_efecto}/asignar-novela")
+def asignar_regla_legado_a_novela(
+    id_efecto: str,
+    datos: AsignarLegadoNovelaRequest,
+    engine: StudioEngine = Depends(get_engine),
+) -> Dict[str, Any]:
+    """Mueve una regla legado/global desde el sidecar de usuario hacia `fx_novela.json` de la novela."""
+    id_efecto = _validar_id_efecto_param(id_efecto)
+    global_db, _, _ = obtener_rutas_db(engine)
+    clean_slug, novel_dir = resolver_novel_dir_api(engine, datos.novela_slug)
+    if novel_dir is None:
+        raise HTTPException(status_code=400, detail="Debe especificar una novela válida.")
+
+    regla_usr = buscar_regla_usuario_por_id(global_db, id_efecto)
+    if regla_usr is None:
+        raise HTTPException(status_code=404, detail=f"Regla de usuario '{id_efecto}' no encontrada.")
+
+    regla_usr["alcance"] = "novela"
+    regla_usr.setdefault("modo_aplicacion", "etiqueta")
+    guardar_regla_fx_novela(novel_dir, regla_usr)
+    lexico_data = eliminar_regla_fx_usuario(global_db, str(regla_usr.get("id_efecto") or id_efecto))
+    if lexico_data is not None:
+        sincronizar_lexico_global(engine, global_db, lexico_data)
+    return {"status": "ok", "mensaje": f"Regla '{id_efecto}' asignada a '{clean_slug}'.", "regla": regla_usr}
 
 
 @router.delete("/regla/{id_efecto}")
 def eliminar_regla_manual(
     id_efecto: str,
-    engine: StudioEngine = Depends(get_engine)
+    novela_slug: Optional[str] = None,
+    alcance: Optional[AlcanceMutacion] = None,
+    engine: StudioEngine = Depends(get_engine),
 ) -> Dict[str, Any]:
-    """Elimina atómicamente una regla de usuario sin modificar lexico_efectos.json base."""
+    """Elimina atómicamente una regla de novela, global o legado sin mutar `lexico_efectos.json` base."""
     id_efecto = _validar_id_efecto_param(id_efecto)
-    global_db, lexico_path, _ = _obtener_rutas_db(engine)
+    global_db, lexico_path, _ = obtener_rutas_db(engine)
+    clean_slug, novel_dir = resolver_novel_dir_api(engine, novela_slug)
+
+    if novel_dir is not None and alcance in (None, "novela"):
+        if eliminar_regla_fx_novela(novel_dir, id_efecto):
+            return {"status": "ok", "mensaje": f"Regla '{id_efecto}' eliminada de '{clean_slug}'."}
+        if alcance == "novela":
+            raise HTTPException(status_code=404, detail=f"Regla de novela '{id_efecto}' no encontrada.")
 
     lexico_data = eliminar_regla_fx_usuario(global_db, id_efecto)
     if lexico_data is None:
-        if lexico_path.exists():
-            base_datos = leer_json_con_lock(
-                lexico_path, lexico_path.with_name(f"{lexico_path.name}.lock"), default={}
+        regla_usr = buscar_regla_usuario_por_id(global_db, id_efecto)
+        if regla_usr is not None:
+            lexico_data = eliminar_regla_fx_usuario(global_db, str(regla_usr.get("id_efecto") or id_efecto))
+    if lexico_data is None:
+        if es_regla_base(lexico_path, id_efecto):
+            raise HTTPException(
+                status_code=400,
+                detail=f"La regla base '{id_efecto}' es integrada del sistema y no puede eliminarse.",
             )
-            reglas_base = base_datos.get("reglas_combinadas", []) if isinstance(base_datos, dict) else []
-            if any(isinstance(r, dict) and r.get("id_efecto") == id_efecto for r in reglas_base):
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"La regla base '{id_efecto}' es integrada del sistema y no puede eliminarse.",
-                )
         raise HTTPException(status_code=404, detail=f"Regla '{id_efecto}' no encontrada.")
 
-    _sincronizar_lexico_global(engine, global_db, lexico_data)
-    logger.info(f"[Estudio FX] Regla '{id_efecto}' eliminada del léxico de usuario.")
+    sincronizar_lexico_global(engine, global_db, lexico_data)
     return {"status": "ok", "mensaje": f"Regla '{id_efecto}' eliminada con éxito."}

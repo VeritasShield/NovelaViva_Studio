@@ -5,6 +5,7 @@
       <div class="modal-header-sub">
         <h3 id="modal-title-estudio-fx" class="modal-title">✨ Estudio FX &amp; Catálogo Zero-Reflow</h3>
         <span class="modal-header-tag">[ GPU 60 FPS ]</span>
+        <span id="fx-scope-indicator" class="fx-chip-tag">🌐 Vista Global</span>
       </div>
       <button id="btn-cerrar-modal-fx" class="btn btn-secondary modal-close-compact" type="button">✕</button>
     </div>
@@ -33,11 +34,17 @@
       <div id="panel-fx-disparadores" class="hidden">
         <div class="visor-meta-toolbar">
           <input type="text" id="input-buscar-reglas-fx" class="input-custom form-control" placeholder="🔍 Buscar por id o disparador...">
+          <div id="fx-scope-filter-bar" class="fx-scope-filter-bar" role="group" aria-label="Filtrar por alcance">
+            <button type="button" class="btn btn-secondary btn-sm fx-scope-btn active" data-fx-scope-filter="todos">Todas</button>
+            <button type="button" class="btn btn-secondary btn-sm fx-scope-btn" data-fx-scope-filter="novela">📖 Novela</button>
+            <button type="button" class="btn btn-secondary btn-sm fx-scope-btn" data-fx-scope-filter="global">🌐 Global</button>
+            <button type="button" class="btn btn-secondary btn-sm fx-scope-btn" data-fx-scope-filter="legado">🗂️ Legado</button>
+          </div>
         </div>
 
         <!-- Formulario para agregar regla manual -->
         <div class="fx-manual-form-card">
-          <h4 class="fx-manual-title">➕ Crear o Editar Regla de Disparo Manual</h4>
+          <h4 class="fx-manual-title">➕ Crear o Editar Regla FX</h4>
           <div class="fx-manual-grid">
             <div>
               <label class="editor-controls-label" for="input-regla-id">ID Efecto:</label>
@@ -54,6 +61,20 @@
             <div>
               <label class="editor-controls-label" for="input-regla-contexto">Contexto requerido (opcional):</label>
               <input type="text" id="input-regla-contexto" class="input-custom form-control" placeholder="cielo, tormenta, nube">
+            </div>
+            <div>
+              <label class="editor-controls-label" for="select-regla-alcance">Alcance:</label>
+              <select id="select-regla-alcance" class="select-custom form-control">
+                <option value="novela" selected>📖 Esta novela</option>
+                <option value="global">🌐 Global (todas)</option>
+              </select>
+            </div>
+            <div>
+              <label class="editor-controls-label" for="select-regla-modo">Modo de aplicación:</label>
+              <select id="select-regla-modo" class="select-custom form-control">
+                <option value="etiqueta" selected>🏷️ Solo etiqueta ⟦FX:...⟧</option>
+                <option value="automatico">⚡ Escaneo automático</option>
+              </select>
             </div>
           </div>
           <div class="visor-meta-toolbar fx-manual-footer">
