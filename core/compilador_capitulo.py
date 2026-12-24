@@ -14,6 +14,7 @@ from core.compilacion_resultado import (
     construir_diagnostico_motor,
     resolver_notas_y_vinetas_capitulo,
 )
+from core.fx_repositorio_novela import resolver_lexico_efectos_novela
 from core.gestor_ia_orquestador import resetear_estado_traduccion_hilo
 from core.ia_gemini_config import resolver_modo_descubrimiento_entidades
 from core.motor_efectos import MotorEfectos
@@ -185,7 +186,7 @@ def ejecutar_compilacion_capitulo(
     with engine._config_lock:
         cfg_snap = copy.deepcopy(engine.config)
         verbos_snap = repositorio_global.get_verbos_dialogo()
-        lexico_snap = repositorio_global.get_lexico_efectos()
+        lexico_snap = resolver_lexico_efectos_novela(repositorio_global.get_lexico_efectos(), novel_dir)
         vinetas_snap = repositorio_global.get_banco_vinetas()
 
     t_s5 = audit.elapsed_ms() if aud_on else 0.0
@@ -262,7 +263,7 @@ def ejecutar_compilacion_capitulo(
     html_final = engine.generador_html.compilar_html(
         titulo_novela=titulo_novela, titulo_capitulo=titulo_cap, elementos=elementos_atribuidos,
         db_personajes=db_personajes, vinetas_insertar=vinetas, notas_editor=notas_editor,
-        cap_actual=nombre_capitulo, cap_anterior=ant_cap, cap_siguiente=sig_cap, opciones_ui=opciones_ui,
+        cap_actual=nombre_capitulo, cap_anterior=ant_cap, cap_siguiente=sig_cap, opciones_ui=opciones_ui, lexico_efectos=lexico_snap,
     )
 
     salida_html = novel_dir / "capitulos_html" / f"{nombre_capitulo}.html"

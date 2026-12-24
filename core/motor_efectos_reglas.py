@@ -34,55 +34,51 @@ def coincide_termino_frontera(termino: str, texto_lower: str) -> bool:
     return bool(_compilar_patron_frontera(t).search(texto_lower))
 
 
-def evaluar_capa_c_con_disparo(
-    reglas_combinadas: List[Dict[str, Any]],
-    texto_dialogo: str,
-    contexto_previo: str,
-    *,
-    acotacion_texto: str = "",
-    contexto_pensador_id: Optional[str] = None,
-    hablante_id: Optional[str] = None,
-) -> Tuple[List[str], bool]:
-    """Calcula clases de Capa C con límites de palabra, aislamiento de pensamientos privados y veto de calma."""
+def evaluar_capa_c_detallado(
+    reglas_combinadas: List[Dict[str, Any]], texto_dialogo: str, contexto_previo: str, *,
+    acotacion_texto: str = "", contexto_pensador_id: Optional[str] = None, hablante_id: Optional[str] = None,
+) -> Tuple[List[str], bool, List[str]]:
+    """Evalúa Capa C omitiendo `modo_aplicacion == 'etiqueta'` y devolviendo IDs disparados reales."""
     clases_c: List[str] = []
-    activar_grito_por_regla = False
+    ids_disparados: List[str] = []
+    activar_grito = False
     dialogo_lower = (texto_dialogo or "").lower()
-
-    if contexto_pensador_id and hablante_id and contexto_pensador_id != hablante_id:
-        contexto_efectivo = ""
-    else:
-        contexto_efectivo = (contexto_previo or "").lower()
-
+    contexto_efectivo = "" if (contexto_pensador_id and hablante_id and contexto_pensador_id != hablante_id) else (contexto_previo or "").lower()
     if not contexto_efectivo or not dialogo_lower:
-        return clases_c, False
+        return clases_c, False, ids_disparados
 
-    es_acotacion_calma = bool(acotacion_texto and PATRON_ACOTACION_CALMA_AMABLE.search(acotacion_texto))
-
+    es_calma = bool(acotacion_texto and PATRON_ACOTACION_CALMA_AMABLE.search(acotacion_texto))
     for regla in reglas_combinadas:
-        clases_aplicar = regla.get("clases_aplicar", [])
-        contextos_req = regla.get("contexto_previo_requerido", [])
-        gatillos_dialogo = regla.get("frases_o_palabras_dialogo", [])
-
-        coincide_contexto = any(coincide_termino_frontera(p, contexto_efectivo) for p in contextos_req)
-        coincide_dialogo = any(coincide_termino_frontera(f, dialogo_lower) for f in gatillos_dialogo)
-        if not (coincide_contexto and coincide_dialogo):
+        if not isinstance(regla, dict) or str(regla.get("modo_aplicacion") or "automatico").strip().lower() == "etiqueta":
             continue
-
-        clases_filtradas = (
-            [c for c in clases_aplicar if c not in CLASES_BLOQUEABLES_POR_CALMA]
-            if es_acotacion_calma
-            else list(clases_aplicar)
-        )
+        if not (
+            any(coincide_termino_frontera(p, contexto_efectivo) for p in regla.get("contexto_previo_requerido", []))
+            and any(coincide_termino_frontera(f, dialogo_lower) for f in regla.get("frases_o_palabras_dialogo", []))
+        ):
+            continue
+        clases_aplicar = regla.get("clases_aplicar", [])
+        clases_filtradas = [c for c in clases_aplicar if c not in CLASES_BLOQUEABLES_POR_CALMA] if es_calma else list(clases_aplicar)
         if not clases_filtradas:
             continue
-
-        for c in clases_filtradas:
-            if c not in clases_c:
-                clases_c.append(c)
+        clases_c.extend(c for c in clases_filtradas if c not in clases_c)
+        rid = str(regla.get("id_efecto") or "").strip()
+        if rid and rid not in ids_disparados:
+            ids_disparados.append(rid)
         if regla.get("sumar_grito_si_exclamacion"):
-            activar_grito_por_regla = True
+            activar_grito = True
+    return clases_c, activar_grito, ids_disparados
 
-    return clases_c, activar_grito_por_regla
+
+def evaluar_capa_c_con_disparo(
+    reglas_combinadas: List[Dict[str, Any]], texto_dialogo: str, contexto_previo: str, *,
+    acotacion_texto: str = "", contexto_pensador_id: Optional[str] = None, hablante_id: Optional[str] = None,
+) -> Tuple[List[str], bool]:
+    """Calcula clases de Capa C con límites de palabra, aislamiento POV y veto de calma."""
+    c, g, _ = evaluar_capa_c_detallado(
+        reglas_combinadas, texto_dialogo, contexto_previo,
+        acotacion_texto=acotacion_texto, contexto_pensador_id=contexto_pensador_id, hablante_id=hablante_id,
+    )
+    return c, g
 
 
 def compilar_patrones_reliquias_aura(

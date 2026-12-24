@@ -11,6 +11,11 @@ import stat
 import time
 from typing import Any, Callable, Dict, List, Tuple
 
+from core.fx_repositorio_novela import (
+    ARCHIVO_FX_NOVELA,
+    ARCHIVO_FX_PROPUESTAS_NOVELA,
+    ARCHIVO_FX_RECHAZADOS_NOVELA,
+)
 from core.ia_entidades_dedup import ARCHIVO_RECHAZADOS
 from core.seguridad_rutas import RutaInseguraError, _normalizar_prefijo_win
 
@@ -100,7 +105,7 @@ def listar_temporales_raiz(novel_dir: Path) -> List[Path]:
     """Lista tombstones de rechazo, backups `.bak` y temporales `.tmp` en la raíz de la novela."""
     return [
         p for p in novel_dir.iterdir()
-        if p.name == ARCHIVO_RECHAZADOS
+        if p.name in (ARCHIVO_RECHAZADOS, ARCHIVO_FX_RECHAZADOS_NOVELA)
         or (p.name.startswith("db_") and p.name.endswith(".json.bak"))
         or p.name.endswith(".tmp")
     ]
@@ -127,6 +132,19 @@ def _contar_lista_json(ruta: Path) -> int:
         return 0
 
 
+def _contar_reglas_fx_json(ruta: Path) -> int:
+    if not ruta.is_file() or ruta.is_symlink():
+        return 0
+    try:
+        raw = json.loads(ruta.read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and isinstance(raw.get("reglas_combinadas"), list):
+            return len(raw["reglas_combinadas"])
+        return len(raw) if isinstance(raw, list) else 0
+    except (OSError, ValueError) as exc:
+        logger.debug("No se pudo contar '%s': %s", ruta.name, exc)
+        return 0
+
+
 def contar_artefactos_novela(novel_dir: Path, personajes: Dict[str, Any], sitios: Dict[str, Any]) -> Dict[str, int]:
     """Inventario ligero de solo lectura para mostrar conteos antes y después del reinicio."""
     html_dir = novel_dir / "capitulos_html"
@@ -142,5 +160,8 @@ def contar_artefactos_novela(novel_dir: Path, personajes: Dict[str, Any], sitios
         "cajas_especiales": len(sitios.get("cajas_especiales", {})) if isinstance(sitios, dict) else 0,
         "propuestas_entidades": _contar_lista_json(novel_dir / "entidades_propuestas.json"),
         "rechazados_entidades": _contar_lista_json(novel_dir / ARCHIVO_RECHAZADOS),
+        "fx_novela": _contar_reglas_fx_json(novel_dir / ARCHIVO_FX_NOVELA),
+        "propuestas_fx_novela": _contar_lista_json(novel_dir / ARCHIVO_FX_PROPUESTAS_NOVELA),
+        "rechazados_fx_novela": _contar_lista_json(novel_dir / ARCHIVO_FX_RECHAZADOS_NOVELA),
         "tiene_portada_personalizada": int(any((novel_dir / f"portada.{ext}").is_file() for ext in EXTENSIONES_PORTADA)),
     }

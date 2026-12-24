@@ -95,10 +95,15 @@ def test_01_propuesta_fx_mismo_capitulo_es_idempotente_y_emite_css(tmp_path: Pat
         assert regla_1 and "color:" in regla_1 and "animation:" in regla_1
         assert ".fx-estruendo-sismico" in print_1
 
-        propuestas_tras_1 = json.loads((gdb / "lexico_efectos_propuestas.json").read_text(encoding="utf-8"))
+        propuestas_global = json.loads((gdb / "lexico_efectos_propuestas.json").read_text(encoding="utf-8"))
+        assert [p.get("id_efecto") for p in propuestas_global] == ["otra_escena_pendiente"]
+
+        prop_nov_file = bib / "novela_test" / "fx_propuestas.json"
+        assert prop_nov_file.is_file()
+        propuestas_tras_1 = json.loads(prop_nov_file.read_text(encoding="utf-8"))
         ids_1 = [p.get("id_efecto") for p in propuestas_tras_1]
-        assert ids_1 == ["otra_escena_pendiente", "estruendo_sismico"]
-        sha_props = _sha256(gdb / "lexico_efectos_propuestas.json")
+        assert ids_1 == ["estruendo_sismico"]
+        sha_props = _sha256(prop_nov_file)
 
         # Segunda compilación / recompilación: 100% idempotente, cero duplicación en disco
         html_2 = _compilar_capitulo_aislado(gdb, bib, texto_cap)
@@ -106,7 +111,7 @@ def test_01_propuesta_fx_mismo_capitulo_es_idempotente_y_emite_css(tmp_path: Pat
         assert '<span class="fx-materia fx-estruendo-sismico">¡CRACK!</span></div>' in html_2
         regla_2, _ = _extraer_css_custom_y_print(html_2, "fx-estruendo-sismico")
         assert regla_2 == regla_1
-        assert _sha256(gdb / "lexico_efectos_propuestas.json") == sha_props
+        assert _sha256(prop_nov_file) == sha_props
     finally:
         repositorio_global.inicializar(REAL_GLOBAL_DB, force_reload=True)
 

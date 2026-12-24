@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.auditoria_hooks import marcar_audit_elem
 from core.motor_rangos_tier import aplicar_rangos_tier_capitulo
 from core.motor_efectos_reglas import (
-    compilar_patrones_reliquias_aura, evaluar_capa_c_con_disparo,
+    compilar_patrones_reliquias_aura, evaluar_capa_c_con_disparo, evaluar_capa_c_detallado,
     extraer_habla_y_acotacion, permitir_onomatopeya_dialogo,
 )
 from core.motor_efectos_html import (
@@ -258,8 +258,8 @@ class MotorEfectos:
             frases_habladas, frase_hablada, acotacion_texto = extraer_habla_y_acotacion(raw_dialogo, tokens)
 
             clases_ab, _, _ = self._evaluar_capas_a_b(frase_hablada, acotacion_texto)
-            clases_c, activar_grito_por_regla = self._evaluar_capa_c_con_disparo(
-                frase_hablada, contexto_previo_acumulado,
+            clases_c, activar_grito_por_regla, reglas_disparadas_ids = evaluar_capa_c_detallado(
+                self.reglas_combinadas, frase_hablada, contexto_previo_acumulado,
                 acotacion_texto=acotacion_texto, contexto_pensador_id=contexto_pensador_id,
                 hablante_id=elem.personaje_id,
             )
@@ -277,16 +277,10 @@ class MotorEfectos:
                     clases_ab.append("escala-fuerte")
 
             if clases_ab or clases_c:
-                reconstruir_html_dialogo_con_efectos(
-                    elem,
-                    tokens,
-                    frases_habladas,
-                    clases_ab,
-                    clases_c,
-                    self._envolver_segmentos_habla,
-                )
+                reconstruir_html_dialogo_con_efectos(elem, tokens, frases_habladas, clases_ab, clases_c, self._envolver_segmentos_habla)
                 if aud_on:
-                    marcar_audit_elem(elem, audit=audit, efectos_capa_ab=tuple(clases_ab), efectos_capa_c=tuple(clases_c), reglas_fx_disparadas=("grito_regla",) if activar_grito_por_regla else ())
+                    ids_aud = tuple(reglas_disparadas_ids) if reglas_disparadas_ids else (("grito_regla",) if activar_grito_por_regla else ())
+                    marcar_audit_elem(elem, audit=audit, efectos_capa_ab=tuple(clases_ab), efectos_capa_c=tuple(clases_c), reglas_fx_disparadas=ids_aud)
 
             elementos_actualizados.append(elem)
             contexto_previo_acumulado = raw_dialogo

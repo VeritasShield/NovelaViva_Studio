@@ -129,6 +129,8 @@ def ejecutar_ingesta_web_bridge(
         max_vinetas_svg,
         max_ilustraciones=resolver_max_ilustraciones(config=cfg_snap),
         nombre_capitulo=nombre_capitulo,
+        slug=slug,
+        biblioteca_path=engine.biblioteca_path,
     )
 
     if callback_progreso:

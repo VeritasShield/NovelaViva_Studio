@@ -7,13 +7,15 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 import unicodedata
 
+from core.fx_calidad_filtro import buscar_casi_duplicado_fx
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
 from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import validar_identificador_css
 
 _ARCHIVO_RECHAZADOS = "lexico_efectos_rechazados.json"
 _CLASES_GENERICAS = {"fx-dinamico", "dinamico", ""}
-MAX_ESTILOS_CUSTOM_PROMPT: int = 18
+MAX_ESTILOS_CUSTOM_PROMPT: int = 12
+MAX_REGLAS_AUTO_PROMPT: int = 20
 _ESTILOS_INTEGRADOS_OMITIR: frozenset[str] = frozenset({
     "grito", "terror", "impacto", "revelacion", "locura", "susurro",
     "sangre", "corte", "fuego", "hielo", "veneno", "luz", "oscuridad",
@@ -71,19 +73,28 @@ def _extraer_estilos_custom_prompt(
     reglas: Iterable[Any],
     ids_base: Set[str],
     ids_prioritarios: Optional[Iterable[str]] = None,
+    ids_novela: Optional[Iterable[str]] = None,
 ) -> List[str]:
-    """Extrae estilos fx-* aprobados por el usuario (priorizando recientes) acotados por MAX_ESTILOS_CUSTOM_PROMPT."""
+    """Extrae estilos fx-* (priorizando novela -> global usuario -> resto) acotados a MAX_ESTILOS_CUSTOM_PROMPT."""
+    set_nov = {str(x).strip() for x in (ids_novela or ()) if str(x).strip()}
     set_prio = {str(x).strip() for x in (ids_prioritarios or ()) if str(x).strip()}
     reglas_lista = [r for r in (reglas or ()) if isinstance(r, dict)]
-    if set_prio or any(r.get("origen") == "usuario" for r in reglas_lista):
+    if set_nov or set_prio or any(r.get("origen") == "usuario" for r in reglas_lista):
+        reglas_nov = [
+            r for r in reglas_lista
+            if str(r.get("id_efecto") or "").strip() in set_nov or r.get("alcance") == "novela"
+        ]
+        ids_nov_obj = {id(r) for r in reglas_nov}
         reglas_usr = [
             r for r in reglas_lista
-            if str(r.get("id_efecto") or "").strip() in set_prio or r.get("origen") == "usuario"
+            if id(r) not in ids_nov_obj and (str(r.get("id_efecto") or "").strip() in set_prio or r.get("origen") == "usuario")
         ]
-        ids_usr_res = {id(r) for r in reglas_usr}
-        reglas_ord: List[Dict[str, Any]] = list(reversed(reglas_usr)) + [
-            r for r in reglas_lista if id(r) not in ids_usr_res
-        ]
+        ids_excl = ids_nov_obj | {id(r) for r in reglas_usr}
+        reglas_ord: List[Dict[str, Any]] = (
+            list(reversed(reglas_nov))
+            + list(reversed(reglas_usr))
+            + [r for r in reglas_lista if id(r) not in ids_excl]
+        )
     else:
         reglas_ord = reglas_lista
 
@@ -115,51 +126,57 @@ def formatear_catalogo_fx_compacto(
     lexico_efectos: Optional[Dict[str, Any]] = None,
     estilos_atomicos: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
-    """Genera un resumen compacto de estilos ⟦FX:...⟧ (base + custom aprobados) y reglas ya activas."""
+    """Genera resumen acotado de estilos ⟦FX:...⟧ (<=12 custom) y reglas automáticas activas (<=20)."""
     catalogo = estilos_atomicos if estilos_atomicos is not None else ESTILOS_DINAMICOS_ATOMICOS
     ids_estilos = [str(e.get("id", "")).strip() for e in catalogo if isinstance(e, dict) and e.get("id")]
     reglas = (lexico_efectos or {}).get("reglas_combinadas", []) if isinstance(lexico_efectos, dict) else []
     ids_usr = lexico_efectos.get("_ids_fx_usuario") if isinstance(lexico_efectos, dict) else None
-    ids_estilos.extend(_extraer_estilos_custom_prompt(reglas, set(ids_estilos), ids_prioritarios=ids_usr))
-    ids_reglas = [str(r.get("id_efecto", "")).strip() for r in reglas if isinstance(r, dict) and r.get("id_efecto")]
+    ids_nov = lexico_efectos.get("_ids_fx_novela") if isinstance(lexico_efectos, dict) else None
+    ids_estilos.extend(_extraer_estilos_custom_prompt(reglas, set(ids_estilos), ids_prioritarios=ids_usr, ids_novela=ids_nov))
+    ids_reglas = [
+        str(r.get("id_efecto", "")).strip()
+        for r in reglas
+        if isinstance(r, dict) and r.get("id_efecto") and str(r.get("modo_aplicacion") or "automatico").strip().lower() != "etiqueta"
+    ][:MAX_REGLAS_AUTO_PROMPT]
     linea_est = f"- Estilos ⟦FX:estilo|texto⟧ disponibles: {', '.join(ids_estilos)}." if ids_estilos else ""
     linea_reg = f"- Reglas automáticas activas (NO re-proponer): {', '.join(ids_reglas)}." if ids_reglas else ""
     return "\n".join(p for p in (linea_est, linea_reg) if p)
 
 
-def es_propuesta_fx_duplicada_o_rechazada(
+def evaluar_propuesta_fx_con_redireccion(
     prop_data: Dict[str, Any],
     lexico_activo: Optional[Dict[str, Any]],
     pendientes: List[Dict[str, Any]],
     rechazados: Iterable[str],
     umbral_solapamiento: float = 0.6,
-) -> Tuple[bool, str]:
-    """Detecta duplicados por slug normalizado, colisión CSS, gatillos (>=0.6) o rechazo previo."""
+) -> Tuple[bool, str, Optional[str]]:
+    """Evalúa duplicados exactos, casi-duplicados semánticos y tombstones; retorna `(dup, razon, clase_redirect)`."""
     if not isinstance(prop_data, dict):
-        return True, "payload_invalido"
+        return True, "payload_invalido", None
     slug_prop = normalizar_slug_fx(prop_data.get("id_efecto"))
     if not slug_prop:
-        return True, "id_vacio"
+        return True, "id_vacio", None
 
     rechazados_norm = {normalizar_slug_fx(r) for r in (rechazados or ()) if normalizar_slug_fx(r)}
     if slug_prop in rechazados_norm:
-        return True, "rechazado"
+        return True, "rechazado", None
 
     reglas_activas = (lexico_activo or {}).get("reglas_combinadas", []) if isinstance(lexico_activo, dict) else []
     for regla in reglas_activas:
         if isinstance(regla, dict) and normalizar_slug_fx(regla.get("id_efecto")) == slug_prop:
-            return True, "activo_id"
+            cls_r = next(iter(_clases_especificas(regla)), None)
+            return True, "activo_id", cls_r
 
     for pend in pendientes or ():
         if isinstance(pend, dict) and normalizar_slug_fx(pend.get("id_efecto")) == slug_prop:
-            return True, "pendiente_id"
+            return True, "pendiente_id", None
 
     clases_prop = _clases_especificas(prop_data)
     if len(clases_prop) == 1:
         for regla in reglas_activas:
             clases_act = _clases_especificas(regla)
             if len(clases_act) == 1 and clases_prop == clases_act:
-                return True, "activo_clase"
+                return True, "activo_clase", next(iter(clases_act))
 
     gatillos_prop = extraer_gatillos_normalizados(prop_data)
     if gatillos_prop:
@@ -169,9 +186,31 @@ def es_propuesta_fx_duplicada_o_rechazada(
                 continue
             inter = len(gatillos_prop & gatillos_act)
             if inter > 0 and (inter / len(gatillos_prop)) >= umbral_solapamiento:
-                return True, "activo_gatillos"
+                return True, "activo_gatillos", next(iter(_clases_especificas(regla)), None)
 
-    return False, "ok"
+    casi_act = buscar_casi_duplicado_fx(prop_data, reglas_activas)
+    if casi_act is not None:
+        return True, casi_act[0], casi_act[2] or None
+
+    casi_pend = buscar_casi_duplicado_fx(prop_data, pendientes or ())
+    if casi_pend is not None:
+        return True, f"pendiente_{casi_pend[0]}", None
+
+    return False, "ok", None
+
+
+def es_propuesta_fx_duplicada_o_rechazada(
+    prop_data: Dict[str, Any],
+    lexico_activo: Optional[Dict[str, Any]],
+    pendientes: List[Dict[str, Any]],
+    rechazados: Iterable[str],
+    umbral_solapamiento: float = 0.6,
+) -> Tuple[bool, str]:
+    """Detecta duplicados por slug normalizado, colisión CSS, gatillos, casi-duplicados o rechazo previo."""
+    dup, razon, _ = evaluar_propuesta_fx_con_redireccion(
+        prop_data, lexico_activo, pendientes, rechazados, umbral_solapamiento=umbral_solapamiento
+    )
+    return dup, razon
 
 
 def leer_fx_rechazados(global_db: Path) -> List[str]:

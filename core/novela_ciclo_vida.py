@@ -15,6 +15,10 @@ import time
 from typing import Any, Dict, Iterator, List, Tuple
 
 from core.cache_traduccion_meta import evictar_cache_lru_novela
+from core.fx_repositorio_novela import (
+    ARCHIVO_FX_NOVELA, ARCHIVO_FX_PROPUESTAS_NOVELA,
+    guardar_fx_novela, guardar_propuestas_fx_novela,
+)
 from core.novela_ciclo_vida_fs import (
     EXTENSIONES_PORTADA,
     NovelaBloqueadaError,
@@ -221,6 +225,10 @@ def reiniciar_novela_zero_state(engine: Any, slug: str, modo: str, confirmacion_
         engine.repositorio.guardar_sitios_y_sistemas(clean_slug, {"sitios": {}, "cajas_especiales": {}})
         if (novel_dir / "entidades_propuestas.json").exists():
             engine.repositorio.guardar_propuestas_entidades(clean_slug, [])
+        if (novel_dir / ARCHIVO_FX_NOVELA).exists():
+            guardar_fx_novela(novel_dir, [])
+        if (novel_dir / ARCHIVO_FX_PROPUESTAS_NOVELA).exists():
+            guardar_propuestas_fx_novela(novel_dir, [])
         for cand in temporales_raiz:
             eliminar_archivo_seguro(novel_dir_res, cand)
 
@@ -241,6 +249,9 @@ def reiniciar_novela_zero_state(engine: Any, slug: str, modo: str, confirmacion_
                 "sitios_reiniciados": conteos_pre["sitios"],
                 "propuestas_limpiadas": conteos_pre["propuestas_entidades"],
                 "rechazados_eliminados": conteos_pre["rechazados_entidades"],
+                "fx_novela_reiniciados": conteos_pre["fx_novela"],
+                "propuestas_fx_limpiadas": conteos_pre["propuestas_fx_novela"],
+                "rechazados_fx_eliminados": conteos_pre["rechazados_fx_novela"],
                 "cache_memoria_evictados": lru_evictados,
             },
             "mensaje": f"Reinicio '{modo}' completado para '{clean_slug}' en estado cero.",

@@ -10,6 +10,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from core.auditoria_hooks import resumen_texto
 from core.fx_bloque_climax import expandir_fx_bloques_climax
+from core.fx_deduplicador import leer_fx_rechazados
+from core.fx_repositorio_novela import leer_rechazados_fx_novela
 from core.ilustraciones_editorial import (
     MAX_ILUSTRACIONES_CAPITULO,
     extraer_y_resolver_ilustraciones,
@@ -120,6 +122,7 @@ def resetear_estado_parser(ctx: Any, preservar_contexto_inicial: bool = False) -
     ctx.ultimo_parrafo_mencion.clear()
     ctx.propuestas_fx_emitidas.clear()
     ctx.propuestas_entidades_emitidas.clear()
+    ctx._redirecciones_fx_capitulo = {}
     ctx.ultimos_tokens.clear()
     ctx.es_tier_gemini = False
     ctx.ilustraciones_slots_emitidas = []
@@ -230,6 +233,7 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
     )
     texto_segmentado = dividir_acotacion_con_propagacion_h(texto_segmentado)
 
+    ctx._redirecciones_fx_capitulo = {}
     prop_fx = prop_fx_dup = prop_ent = prop_ent_dup = prop_err = 0
     propuestas_fx_capitulo: List[Dict[str, Any]] = []
     for idx_pat, (pat, reg_fn, lista_dest) in enumerate((
@@ -262,27 +266,23 @@ def preprocesar_texto_capitulo(ctx: Any, texto_crudo: str) -> str:
                 logger.warning(f"Propuesta IA malformada ignorada ({pat.pattern[:24]}): {err}")
         texto_segmentado = pat.sub('', texto_segmentado)
 
-    extra_capa_c = extraer_clases_fx_propuestas_capitulo(propuestas_fx_capitulo)
+    g_path_ctx = (ctx.biblioteca_path.parent / "global_db") if getattr(ctx, "biblioteca_path", None) else Path("global_db")
+    novel_dir_ctx = ctx._resolver_novel_dir() if (getattr(ctx, "slug", None) and hasattr(ctx, "_resolver_novel_dir")) else None
+    rech_fx = list(leer_fx_rechazados(g_path_ctx)) + (leer_rechazados_fx_novela(novel_dir_ctx) if novel_dir_ctx else [])
+    redirs_fx = getattr(ctx, "_redirecciones_fx_capitulo", None)
+    extra_capa_c = extraer_clases_fx_propuestas_capitulo(propuestas_fx_capitulo, rechazados=rech_fx)
     fx_din = len(PATRON_FX_DINAMICO.findall(texto_segmentado)) if aud_on else 0
     texto_segmentado, fx_bloques = expandir_fx_bloques_climax(
-        texto_segmentado,
-        resolver_clases_fn=lambda style: clasificar_capas_fx(style, extra_capa_c=extra_capa_c),
+        texto_segmentado, resolver_clases_fn=lambda s: clasificar_capas_fx(s, extra_capa_c=extra_capa_c, novel_dir=novel_dir_ctx, redirecciones_fx=redirs_fx),
     )
     texto_segmentado = PATRON_FX_DINAMICO.sub(
-        lambda m: formatear_fx_dinamico_match(m, extra_capa_c=extra_capa_c),
-        texto_segmentado,
+        lambda m: formatear_fx_dinamico_match(m, extra_capa_c=extra_capa_c, novel_dir=novel_dir_ctx, redirecciones_fx=redirs_fx), texto_segmentado,
     )
-    texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(
-        texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx)
-    )
+    texto_segmentado, svg_stats = procesar_vinetas_svg_en_texto(texto_segmentado, max_vinetas=_resolver_max_vinetas_ctx(ctx))
     cap_actual_ctx = getattr(ctx, "cap_actual", None)
-    novel_dir_ctx = ctx._resolver_novel_dir() if hasattr(ctx, "_resolver_novel_dir") else None
     texto_segmentado, slots_ilus = extraer_y_resolver_ilustraciones(
-        texto_segmentado,
-        cap_stem=cap_actual_ctx,
-        novel_dir=novel_dir_ctx,
-        max_ilustraciones=_resolver_max_ilustraciones_ctx(ctx),
-        marcador_pendiente=(cap_actual_ctx is None),
+        texto_segmentado, cap_stem=cap_actual_ctx, novel_dir=novel_dir_ctx,
+        max_ilustraciones=_resolver_max_ilustraciones_ctx(ctx), marcador_pendiente=(cap_actual_ctx is None),
     )
     ctx.ilustraciones_slots_emitidas = list(slots_ilus)
     ctx.mapa_ilustraciones_slots = {s["id"]: s for s in slots_ilus}

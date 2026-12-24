@@ -8,13 +8,20 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.fx_deduplicador import es_propuesta_fx_duplicada_o_rechazada, leer_fx_rechazados
+from core.fx_calidad_filtro import sanitizar_propuesta_fx_entidades
+from core.fx_deduplicador import evaluar_propuesta_fx_con_redireccion, leer_fx_rechazados
+from core.fx_repositorio_novela import (
+    ARCHIVO_FX_PROPUESTAS_NOVELA,
+    leer_rechazados_fx_novela,
+    resolver_lexico_efectos_novela,
+)
 from core.ia_entidades_unificadas import (
     es_propuesta_entidad_duplicada_o_rechazada,
     leer_entidades_rechazadas,
     normalizar_slug_entidad,
 )
-from core.repositorio_io import leer_json_con_lock, leer_y_actualizar_json_atomico
+from core.repositorio_global import cargar_lexico_efectos_combinado
+from core.repositorio_io import leer_y_actualizar_json_atomico
 from core.sanitizador_html_css import escapar_html, validar_identificador_css
 
 logger = logging.getLogger("NovelaViva.ParserEntidadesBadges")
@@ -99,35 +106,64 @@ class GestorEntidadesBadges:
         return self.ctx.dialogo_nlp.resolver_identidad_difusa_universal(nombre, self.ctx.db_personajes)
 
     def registrar_propuesta_fx(self, prop_data: Dict[str, Any]) -> bool:
-        """Registra una propuesta de FX dinámico evitando duplicados/rechazados; retorna True si fue aceptada."""
+        """Valida contra léxico completo, sanitiza nombres propios y persiste FX por novela (modo etiqueta)."""
         if not isinstance(prop_data, dict) or "id_efecto" not in prop_data:
             return False
-        g_path = (self.ctx.biblioteca_path.parent / "global_db") if self.ctx.biblioteca_path else Path("global_db")
-        lex_file = g_path / "lexico_efectos.json"
-        lexico_act = (
-            leer_json_con_lock(lex_file, lex_file.with_name("lexico_efectos.json.lock"), default={})
-            if lex_file.exists()
-            else {}
+        prop_limpia = sanitizar_propuesta_fx_entidades(
+            prop_data, getattr(self.ctx, "db_personajes", None), getattr(self.ctx, "db_sitios_y_sistemas", None)
         )
-        rechazados = leer_fx_rechazados(g_path)
-        dup_mem, _ = es_propuesta_fx_duplicada_o_rechazada(prop_data, lexico_act, self.ctx.propuestas_fx_emitidas, rechazados)
+        prop_limpia.setdefault("modo_aplicacion", "etiqueta")
+
+        g_path = (self.ctx.biblioteca_path.parent / "global_db") if self.ctx.biblioteca_path else Path("global_db")
+        novel_dir = (
+            self.ctx._resolver_novel_dir()
+            if (getattr(self.ctx, "slug", None) and hasattr(self.ctx, "_resolver_novel_dir"))
+            else None
+        )
+        lex_global = cargar_lexico_efectos_combinado(g_path) if g_path.exists() else {}
+        lexico_act = resolver_lexico_efectos_novela(lex_global, ruta_novela=novel_dir)
+        rechazados = list(leer_fx_rechazados(g_path))
+        if novel_dir is not None:
+            rechazados.extend(leer_rechazados_fx_novela(novel_dir))
+
+        dup_mem, razon_mem, redirect_cls = evaluar_propuesta_fx_con_redireccion(
+            prop_limpia, lexico_act, self.ctx.propuestas_fx_emitidas, rechazados
+        )
         if dup_mem:
+            if redirect_cls:
+                redirs = getattr(self.ctx, "_redirecciones_fx_capitulo", None)
+                if not isinstance(redirs, dict):
+                    redirs = {}
+                    self.ctx._redirecciones_fx_capitulo = redirs
+                raw_cls = prop_limpia.get("clases_aplicar") or [f"fx-{str(prop_limpia.get('id_efecto') or '').strip().replace('_', '-')}"]
+                for rc in (raw_cls if isinstance(raw_cls, (list, tuple)) else [raw_cls]):
+                    rc_val = validar_identificador_css(str(rc or ""), "")
+                    if rc_val and rc_val != redirect_cls:
+                        redirs[rc_val] = redirect_cls
+                logger.debug("[Dynamic FX] Propuesta '%s' redirigida a '%s' (%s).", prop_limpia.get("id_efecto"), redirect_cls, razon_mem)
             return False
-        self.ctx.propuestas_fx_emitidas.append(prop_data)
-        prop_file = g_path / "lexico_efectos_propuestas.json"
-        lock_file = g_path / "lexico_efectos_propuestas.json.lock"
+
+        self.ctx.propuestas_fx_emitidas.append(prop_limpia)
+        if novel_dir is not None:
+            prop_limpia["alcance"] = "novela"
+            novel_dir.mkdir(parents=True, exist_ok=True)
+            prop_file = novel_dir / ARCHIVO_FX_PROPUESTAS_NOVELA
+            lock_file = novel_dir / f"{ARCHIVO_FX_PROPUESTAS_NOVELA}.lock"
+        else:
+            prop_file = g_path / "lexico_efectos_propuestas.json"
+            lock_file = g_path / "lexico_efectos_propuestas.json.lock"
         try:
             def _mutar_fx(raw: Any) -> tuple[List[Dict[str, Any]], bool, bool]:
                 propuestas = list(raw) if isinstance(raw, list) else []
-                dup, razon = es_propuesta_fx_duplicada_o_rechazada(prop_data, lexico_act, propuestas, rechazados)
+                dup, razon, _ = evaluar_propuesta_fx_con_redireccion(prop_limpia, lexico_act, propuestas, rechazados)
                 if dup:
-                    logger.debug(f"[Dynamic FX] Propuesta '{prop_data.get('id_efecto')}' omitida ({razon}).")
+                    logger.debug(f"[Dynamic FX] Propuesta '{prop_limpia.get('id_efecto')}' omitida ({razon}).")
                     return propuestas, False, False
-                propuestas.append(prop_data)
+                propuestas.append(prop_limpia)
                 return propuestas, True, True
 
             if leer_y_actualizar_json_atomico(prop_file, lock_file, _mutar_fx, default_factory=list):
-                logger.info(f"[Dynamic FX] Nueva propuesta de efecto registrada: {prop_data.get('id_efecto')}")
+                logger.info(f"[Dynamic FX] Nueva propuesta de efecto registrada: {prop_limpia.get('id_efecto')}")
         except Exception as err:
             logger.warning(f"Error al persistir propuesta FX: {err}")
         return True

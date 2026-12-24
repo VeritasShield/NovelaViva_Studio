@@ -165,12 +165,12 @@ class GeneradorHTML:
         cap_actual: Optional[str] = None,
         cap_anterior: Optional[str] = None,
         cap_siguiente: Optional[str] = None,
-        opciones_ui: Optional[Dict[str, Any]] = None
+        opciones_ui: Optional[Dict[str, Any]] = None, lexico_efectos: Optional[Dict[str, Any]] = None
     ) -> str:
         """Une el texto procesado, efectos, estilos y metadatos en un HTML5 standalone."""
         self._pendiente_manifest = None
         self._cargar_css_base()
-        css_fx_activos = self.generar_css_efectos_activos(elementos=elementos)
+        css_fx_activos = self.generar_css_efectos_activos(lexico_efectos=lexico_efectos, elementos=elementos)
         css_personajes = self.generar_css_personajes(db_personajes)
         css_ui = self.generar_css_opciones_ui(opciones_ui)
         filtro_svg = self.generar_filtro_viscosidad_svg()

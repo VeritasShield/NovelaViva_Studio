@@ -99,7 +99,7 @@ def test_03_bloque3_creative_richness_ssot_editor_note_and_web_bridge_parity(tmp
     )
     assert "8 a 14 marcas" in sys_on
     assert 'data-tema="sistema|pergamino|expediente"' in sys_on
-    assert "1 a 2 líneas al final: `⟦PROPUESTA_FX:" in sys_on
+    assert "0 a 1 línea al final: `⟦PROPUESTA_FX:" in sys_on
     assert "mordaz o divertido" in sys_on
     assert "Nota del Editor:</strong>" in sys_on
     assert "VIÑETAS SVG" not in sys_on

@@ -228,7 +228,7 @@ async def async_traducir_capitulo_orquestado(
             glosario_str, glosario_meta = glosario_fn(lote, db_p_trab, db_s_trab, **kw_g)
             trad_lote = await gestor.async_traducir_lote_literario(
                 lote, glosario=glosario_str, audit=audit, lote_index=idx_lote,
-                lotes_total=lotes_tot, micro_glosario=glosario_meta, incluir_entidades_unificadas=es_unificado,
+                lotes_total=lotes_tot, micro_glosario=glosario_meta, incluir_entidades_unificadas=es_unificado, slug=slug,
             )
             if not trad_lote:
                 err_actual = gestor.ultimo_error_gemini or "Sin respuesta"

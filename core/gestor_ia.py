@@ -32,7 +32,7 @@ from core.ia_cliente_gemini import (
     extraer_claves_api,
     obtener_modelo_gemini_valido,
 )
-from core.fx_deduplicador import formatear_catalogo_fx_compacto
+from core.fx_repositorio_novela import obtener_catalogo_fx_prompt_novela
 from core.ia_descubrimiento_offline import DescubridorOffline
 from core.ia_gemini_config import MODELO_GEMINI_DEFECTO, PROMPT_SCHEMA_VERSION, resolver_modo_descubrimiento_entidades
 from core.ia_gemini_diagnostico import (
@@ -273,14 +273,14 @@ class GestorIA:
     async def async_traducir_lote_literario(
         self, texto: str, glosario: str = "", api_key: Optional[str] = None,
         audit: Optional[Any] = None, lote_index: int = 0, lotes_total: int = 1, micro_glosario: Optional[Dict[str, Any]] = None,
-        incluir_entidades_unificadas: Optional[bool] = None,
+        incluir_entidades_unificadas: Optional[bool] = None, slug: Optional[str] = None,
     ) -> Optional[str]:
         claves = self._extraer_claves_api(api_key)
         model = self._obtener_modelo_gemini_valido()
         thinking_budget = resolver_thinking_budget(ia_config=self.ia_config, config=self.config)
         max_notas = resolver_max_notas_editor(config=self.config, ia_config=self.ia_config)
         max_vinetas = resolver_max_vinetas_svg(config=self.config, ia_config=self.ia_config)
-        catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
+        catalogo_fx = obtener_catalogo_fx_prompt_novela(repositorio_global.get_lexico_efectos(), self._biblioteca_path, slug)
         inc_ent = (self.modo_descubrimiento_entidades == "unificado") if incluir_entidades_unificadas is None else bool(incluir_entidades_unificadas)
         with self._lock:
             indice_ini = self._indice_clave_actual

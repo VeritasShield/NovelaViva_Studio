@@ -6,13 +6,14 @@ Permite exportar el paquete completo Schema v2.5 para chats externos y delega la
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from core.compilador_config import (
     resolver_max_ilustraciones,
     resolver_max_notas_editor,
 )
-from core.fx_deduplicador import formatear_catalogo_fx_compacto
+from core.fx_repositorio_novela import obtener_catalogo_fx_prompt_novela
 from core.ia_gemini_config import PROMPT_SCHEMA_VERSION
 from core.ia_gemini_prompt import (
     construir_prompt_usuario_traduccion,
@@ -56,11 +57,13 @@ def _construir_paquete_prompt(
     max_vinetas_svg: int,
     max_ilustraciones: Optional[int] = None,
     nombre_capitulo: Optional[str] = None,
+    slug: Optional[str] = None,
+    biblioteca_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     ia_cfg = cfg_snap.get("ia", {}) if isinstance(cfg_snap, dict) else {}
     prompts = cfg_snap.get("prompts", {}) if isinstance(cfg_snap, dict) else {}
     max_notas = resolver_max_notas_editor(config=cfg_snap, ia_config=ia_cfg)
-    catalogo_fx = formatear_catalogo_fx_compacto(repositorio_global.get_lexico_efectos())
+    catalogo_fx = obtener_catalogo_fx_prompt_novela(repositorio_global.get_lexico_efectos(), biblioteca_path, slug)
     glosario_txt, glosario_meta = formatear_micro_glosario_estructurado(
         texto_segmentado, db_personajes, db_sitios, nombre_capitulo=nombre_capitulo
     )
@@ -117,7 +120,7 @@ def preparar_prompt_web_bridge(
     )
     paquete = _construir_paquete_prompt(
         cfg_snap, texto_segmentado, db_personajes, db_sitios, vinetas_cfg, max_ilustraciones=ilus_cfg,
-        nombre_capitulo=clean_cap,
+        nombre_capitulo=clean_cap, slug=clean_slug, biblioteca_path=engine.biblioteca_path,
     )
     chars_fuente = len(texto_segmentado)
     adv_longitud = None

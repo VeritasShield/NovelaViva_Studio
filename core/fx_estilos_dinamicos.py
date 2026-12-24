@@ -4,7 +4,8 @@ SRP: Sintetiza CSS oscuro Zero-Reflow para clases fx-* ausentes de global_db/css
 """
 
 import hashlib
-from typing import Any, Dict, Iterable, List, Tuple
+import re
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 import unicodedata
 
 from core.fx_catalogo_data import ESTILOS_DINAMICOS_ATOMICOS
@@ -98,6 +99,59 @@ def _extraer_pista(item: Dict[str, Any]) -> str:
 
 
 _ANIMACIONES_SIN_TRANSFORM: Tuple[str, ...] = ("nv-fx-aura-pulso", "nv-fx-eco")
+
+_CLASES_FX_ESTATICAS: frozenset[str] = frozenset({
+    "fx-dinamico", "fx-bloque", "fx-materia", "fx-flujo", "fx-agonia", "fx-apodo-amenaza",
+    "fx-arma-maldita", "fx-aura-tabu", "fx-coro-voces", "fx-ejecucion-bestial",
+    "fx-escritura-efimera", "fx-impacto-metalico", "fx-inscripcion-liquida",
+    "fx-letania-dogma", "fx-palabra-poder", "fx-portada-libro", "fx-rango-poder",
+    "fx-reaccion-muda", "fx-reliquia-item", "fx-sonido-ambiente", "fx-titulo-obra",
+})
+_RE_CLASE_ATTR_HTML = re.compile(r'\bclass="([^"]*\bfx-[^"]*)"', re.IGNORECASE)
+
+
+def generar_css_efectos_capitulo(
+    reglas_activas: Iterable[Dict[str, Any]],
+    elementos: Optional[Iterable[Any]] = None,
+    max_propuestas_inline: int = 4,
+) -> str:
+    """Emite CSS procedural estrictamente para clases fx-* personalizadas usadas en el capítulo actual."""
+    reglas_lista = [r for r in (reglas_activas or ()) if isinstance(r, dict)]
+    if elementos is None:
+        return generar_css_efectos_personalizados(reglas_lista)
+
+    excluidas: Set[str] = set(CLASES_FX_INTEGRADO) | set(_CLASES_FX_ESTATICAS)
+    indice_por_clase: Dict[str, Dict[str, Any]] = {}
+    for regla in reglas_lista:
+        raw_c = regla.get("clases_aplicar") or ()
+        lista = raw_c if isinstance(raw_c, (list, tuple, set)) else [raw_c]
+        for rc in lista:
+            val = validar_identificador_css(str(rc or ""), "")
+            if val and val.startswith("fx-") and val not in excluidas and val not in indice_por_clase:
+                indice_por_clase[val] = regla
+
+    usadas_reglas: List[Dict[str, Any]] = []
+    usadas_propuestas: List[Dict[str, Any]] = []
+    vistas: Set[str] = set()
+    for elem in elementos:
+        html_txt = getattr(elem, "contenido_html", None) if not isinstance(elem, dict) else elem.get("contenido_html")
+        if not isinstance(html_txt, str) or "fx-" not in html_txt:
+            continue
+        for m in _RE_CLASE_ATTR_HTML.finditer(html_txt):
+            for tok in m.group(1).split():
+                cls_seg = validar_identificador_css(tok, "")
+                if not cls_seg or not cls_seg.startswith("fx-") or cls_seg in excluidas or cls_seg in vistas:
+                    continue
+                vistas.add(cls_seg)
+                if cls_seg in indice_por_clase:
+                    usadas_reglas.append(indice_por_clase[cls_seg])
+                elif len(usadas_propuestas) < max(0, int(max_propuestas_inline)):
+                    usadas_propuestas.append({"id_efecto": cls_seg[3:].replace("-", "_"), "clases_aplicar": [cls_seg]})
+
+    if not usadas_reglas and not usadas_propuestas:
+        return ""
+    css_txt = generar_css_efectos_personalizados(usadas_reglas, propuestas=usadas_propuestas)
+    return css_txt if "{" in css_txt else ""
 
 
 def generar_css_efectos_personalizados(

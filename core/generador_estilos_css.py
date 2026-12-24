@@ -12,7 +12,7 @@ import logging
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-from core.fx_estilos_dinamicos import CLASES_FX_INTEGRADO, generar_css_efectos_personalizados
+from core.fx_estilos_dinamicos import generar_css_efectos_capitulo
 from core.paginacion_hojas import (
     HOJA_A4_ALTO_PX,
     HOJA_A4_ANCHO_PX,
@@ -20,7 +20,6 @@ from core.paginacion_hojas import (
     generar_css_hojas_a4,
     normalizar_escala_ilustracion_pct,
 )
-from core.parser_fx_tokens import MAX_PROPUESTAS_FX_CAPITULO
 from core.repositorio_global import RepositorioGlobalError, repositorio_global
 from core.sanitizador_html_css import (
     escapar_html,
@@ -53,57 +52,6 @@ body > svg {
 
 
 _PATRON_SLOT_ID_CSS = re.compile(r'^ilus_(0[1-9]|[1-9]\d)$')
-_CLASES_FX_ESTATICAS = frozenset({
-    "fx-dinamico", "fx-bloque", "fx-materia", "fx-flujo", "fx-agonia", "fx-apodo-amenaza",
-    "fx-arma-maldita", "fx-aura-tabu", "fx-coro-voces", "fx-ejecucion-bestial",
-    "fx-escritura-efimera", "fx-impacto-metalico", "fx-inscripcion-liquida",
-    "fx-letania-dogma", "fx-palabra-poder", "fx-portada-libro", "fx-rango-poder",
-    "fx-reaccion-muda", "fx-reliquia-item", "fx-sonido-ambiente", "fx-titulo-obra",
-})
-_RE_FX_DINAMICO_HTML = re.compile(
-    r'<span\b[^>]*\bclass="([^"]*\bfx-(?:dinamico|materia)\b[^"]*)"[^>]*>'
-    r'(?:\s*<span\b[^>]*\bclass="([^"]*)"[^>]*>)?',
-    re.IGNORECASE,
-)
-
-
-def _extraer_propuestas_fx_elementos(
-    elementos: Optional[Iterable[Any]],
-    reglas_activas: Iterable[Dict[str, Any]],
-) -> List[Dict[str, Any]]:
-    """Extrae clases fx-* validadas de PROPUESTA_FX realmente usadas en los elementos del capítulo."""
-    if not elementos:
-        return []
-    excluidas: Set[str] = set(CLASES_FX_INTEGRADO) | set(_CLASES_FX_ESTATICAS)
-    for regla in reglas_activas or ():
-        if not isinstance(regla, dict):
-            continue
-        raw_c = regla.get("clases_aplicar") or ()
-        lista = raw_c if isinstance(raw_c, (list, tuple, set)) else [raw_c]
-        for rc in lista:
-            val = validar_identificador_css(str(rc or ""), "")
-            if val:
-                excluidas.add(val)
-
-    propuestas: List[Dict[str, Any]] = []
-    vistas: Set[str] = set()
-    for elem in elementos:
-        html_txt = getattr(elem, "contenido_html", None) if not isinstance(elem, dict) else elem.get("contenido_html")
-        if not isinstance(html_txt, str) or "fx-" not in html_txt:
-            continue
-        for m in _RE_FX_DINAMICO_HTML.finditer(html_txt):
-            for grp in (m.group(1), m.group(2)):
-                if not grp:
-                    continue
-                for tok in grp.split():
-                    cls_seg = validar_identificador_css(tok, "")
-                    if not cls_seg or not cls_seg.startswith("fx-") or cls_seg in excluidas or cls_seg in vistas:
-                        continue
-                    vistas.add(cls_seg)
-                    propuestas.append({"id_efecto": cls_seg[3:].replace("-", "_"), "clases_aplicar": [cls_seg]})
-                    if len(propuestas) >= MAX_PROPUESTAS_FX_CAPITULO:
-                        return propuestas
-    return propuestas
 
 
 def generar_css_escalas_ilustraciones(slots_o_mapa: Any) -> str:
@@ -260,11 +208,7 @@ def generar_css_efectos_activos(
         return ""
     raw_reglas = lexico.get("reglas_combinadas")
     reglas = raw_reglas if isinstance(raw_reglas, list) else []
-    propuestas_cap = _extraer_propuestas_fx_elementos(elementos, reglas)
-    if not reglas and not propuestas_cap:
-        return ""
-    css_txt = generar_css_efectos_personalizados(reglas, propuestas=propuestas_cap)
-    return css_txt if "{" in css_txt else ""
+    return generar_css_efectos_capitulo(reglas, elementos=elementos)
 
 
 def generar_filtro_viscosidad_svg() -> str:
