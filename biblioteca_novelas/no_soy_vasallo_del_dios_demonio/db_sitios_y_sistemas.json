@@ -52,7 +52,8 @@
         "Destructivo",
         "rango Destructivo",
         "Destructive-rank",
-        "Destructive-grade"
+        "Destructive-grade",
+        "Destructive"
       ],
       "categoria": "rango"
     },
@@ -62,7 +63,29 @@
       "claves": [
         "Pandemonio",
         "rango Pandemonio",
-        "Pandemonium-rank"
+        "Pandemonium-rank",
+        "Pandemonium"
+      ],
+      "categoria": "rango"
+    },
+    "rango_s": {
+      "nombre_mostrar": "Rango S",
+      "tier": 5,
+      "claves": [
+        "Rango S",
+        "zona de rango S",
+        "S-Rank",
+        "S-Rank zone"
+      ],
+      "categoria": "rango"
+    },
+    "rango_a": {
+      "nombre_mostrar": "Anormal",
+      "tier": 2,
+      "claves": [
+        "Anormal",
+        "rango Anormal",
+        "Abnormal"
       ],
       "categoria": "rango"
     }
@@ -185,6 +208,62 @@
         "Técnica de transformación"
       ],
       "categoria": "concepto"
+    },
+    "asamblea_veteranos": {
+      "termino_es": "Asamblea de Veteranos",
+      "claves_origen": [
+        "Senior Assembly",
+        "Asamblea de Veteranos"
+      ],
+      "categoria": "organizacion"
+    },
+    "semilla_del_abismo": {
+      "termino_es": "Semilla del Abismo",
+      "claves_origen": [
+        "Seed of the Abyss",
+        "Semilla del Abismo"
+      ],
+      "categoria": "artefacto"
+    },
+    "union_verdad": {
+      "termino_es": "Unión de la Verdad",
+      "claves_origen": [
+        "Truth Union",
+        "Unión de la Verdad"
+      ],
+      "categoria": "organizacion"
+    },
+    "sigilo_olvido": {
+      "termino_es": "Sigilo de Olvido",
+      "claves_origen": [
+        "Forget sigil",
+        "sigilo de Olvido"
+      ],
+      "categoria": "concepto"
+    },
+    "secta_devoradora_cadaveres": {
+      "termino_es": "Secta Devoradora de Cadáveres",
+      "claves_origen": [
+        "Corpse Devouring Sect",
+        "Secta Devoradora de Cadáveres"
+      ],
+      "categoria": "faccion"
+    },
+    "ritos_ceremonias_secta": {
+      "termino_es": "Secta Devoradora de Cadáveres: Ritos y Ceremonias",
+      "claves_origen": [
+        "Corpse Devouring Sect, Rites and Ceremonies",
+        "Secta Devoradora de Cadáveres: Ritos y Ceremonias"
+      ],
+      "categoria": "artefacto"
+    },
+    "lenguaje_del_diablo": {
+      "termino_es": "Lenguaje del Diablo",
+      "claves_origen": [
+        "Devil's Language",
+        "Lenguaje del Diablo"
+      ],
+      "categoria": "artefacto"
     }
   }
 }

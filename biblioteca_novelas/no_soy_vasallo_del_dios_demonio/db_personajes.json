@@ -76,7 +76,13 @@
     "fuente_especial": "Cinzel",
     "personalidad": "Mago oscuro de rango Destructivo, cliente habitual de la librería",
     "apariencia_visual": "Anciano encorvado de sangre semihombre-serpiente con ojos verde oscuro serpentinos y máscara antigua de hierro negro.",
-    "atuendo_habitual": "Traje de estilo occidental pasado de moda y sombrero de caballero."
+    "atuendo_habitual": "Traje de estilo occidental pasado de moda y sombrero de caballero.",
+    "rasgos_evolutivos": [
+      {
+        "rasgo": "Rostro desfigurado con la mitad de la máscara fusionada permanentemente a la carne",
+        "desde_capitulo": 22
+      }
+    ]
   },
   "joseph": {
     "nombre_mostrar": "Joseph",
@@ -130,7 +136,7 @@
     ],
     "genero": "M",
     "es_protagonista_1ra_persona": false,
-    "emoji": "📺",
+    "emoji": "⚔️",
     "css_alias": "claude",
     "color_texto": "#38bdf8",
     "color_fondo": "rgba(12, 74, 110, 0.6)",
@@ -302,5 +308,21 @@
     "color_borde": "hsla(40, 80%, 45%, 0.4)",
     "fuente_especial": "Cinzel",
     "personalidad": "Príncipe élfico antiguo y rey de los elfos de la luna, primer portador de la espada demoníaca Candela"
+  },
+  "melissa": {
+    "nombre_mostrar": "Melissa",
+    "alias": [
+      "Melissa"
+    ],
+    "genero": "F",
+    "es_protagonista_1ra_persona": false,
+    "emoji": "⚖️",
+    "css_alias": "melissa",
+    "color_texto": "hsl(177, 85%, 75%)",
+    "color_fondo": "hsla(177, 70%, 15%, 0.45)",
+    "color_borde": "hsla(177, 80%, 45%, 0.4)",
+    "fuente_especial": "Cinzel",
+    "personalidad": "Hija de Joseph",
+    "apariencia_visual": "Mujer alta y esbelta con hermosos rizos rojos."
   }
 }
