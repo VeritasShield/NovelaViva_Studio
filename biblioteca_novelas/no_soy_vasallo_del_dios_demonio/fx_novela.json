@@ -1,0 +1,86 @@
+{
+  "reglas_combinadas": [
+    {
+      "id_efecto": "percepcion-eterea",
+      "clases_aplicar": [
+        "fx-percepcion-eterea"
+      ],
+      "contexto_previo_requerido": [
+        "alma"
+      ],
+      "frases_o_palabras_dialogo": [],
+      "sumar_grito_si_exclamacion": false,
+      "alcance": "novela",
+      "modo_aplicacion": "etiqueta"
+    },
+    {
+      "id_efecto": "bruma-velada",
+      "clases_aplicar": [
+        "fx-bruma-velada"
+      ],
+      "contexto_previo_requerido": [
+        "librería",
+        "alma"
+      ],
+      "frases_o_palabras_dialogo": [
+        "niebla",
+        "bruma"
+      ],
+      "sumar_grito_si_exclamacion": false,
+      "alcance": "novela",
+      "modo_aplicacion": "etiqueta"
+    },
+    {
+      "id_efecto": "presencia-leonina",
+      "clases_aplicar": [
+        "fx-presencia-leonina"
+      ],
+      "contexto_previo_requerido": [
+        "mirada",
+        "cansados"
+      ],
+      "frases_o_palabras_dialogo": [
+        "león en reposo",
+        "territorio"
+      ],
+      "sumar_grito_si_exclamacion": false,
+      "alcance": "novela",
+      "modo_aplicacion": "etiqueta"
+    },
+    {
+      "id_efecto": "resplandor-tibio",
+      "clases_aplicar": [
+        "fx-resplandor-tibio"
+      ],
+      "contexto_previo_requerido": [
+        "sonrisa cálida",
+        "descansar",
+        "libro"
+      ],
+      "frases_o_palabras_dialogo": [
+        "taza de té humeante"
+      ],
+      "sumar_grito_si_exclamacion": false,
+      "alcance": "novela",
+      "modo_aplicacion": "etiqueta"
+    },
+    {
+      "id_efecto": "disonancia-cognitiva",
+      "clases_aplicar": [
+        "fx-disonancia-cognitiva"
+      ],
+      "contexto_previo_requerido": [
+        "sombras",
+        "ballena azul",
+        "asombro"
+      ],
+      "frases_o_palabras_dialogo": [
+        "destrozaba la cognición",
+        "terror a lo desconocido"
+      ],
+      "sumar_grito_si_exclamacion": false,
+      "alcance": "novela",
+      "modo_aplicacion": "etiqueta"
+    }
+  ]
+}
