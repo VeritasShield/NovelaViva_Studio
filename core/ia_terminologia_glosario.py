@@ -16,6 +16,7 @@ from core.ia_terminologia_store import (
     actualizar_o_crear_sistema_atomico,
     buscar_sistema_canonico,
     eliminar_sistema_atomico,
+    es_clave_rango_valida,
     formatear_rangos_y_terminos_glosario,
     fusionar_entrada_sistema,
 )
@@ -65,7 +66,7 @@ def normalizar_rango(
     if not isinstance(item, dict):
         return None
     nombre = _limpiar_etiqueta(item.get("nombre_mostrar") or item.get("nombre") or rid.replace("_", " ").title())
-    if not nombre or _es_ruido_terminologico(nombre, falsos):
+    if not nombre or not es_clave_rango_valida(nombre) or _es_ruido_terminologico(nombre, falsos):
         return None
     tier = _clamp_tier(item.get("tier"), defecto=1)
     claves_raw = limpiar_lista_cadenas(item.get("claves") or item.get("alias"))
@@ -74,7 +75,7 @@ def normalizar_rango(
     for c in [nombre, *claves_raw]:
         c_limp = _limpiar_etiqueta(c)
         c_norm = normalizar_busqueda(c_limp)
-        if len(c_norm) < 3 or c_norm in _STOPWORDS_TERMINOLOGIA or c_norm in vistos:
+        if not es_clave_rango_valida(c_limp) or c_norm in _STOPWORDS_TERMINOLOGIA or c_norm in vistos:
             continue
         vistos.add(c_norm)
         claves.append(c_limp)
@@ -205,6 +206,7 @@ __all__ = [
     "actualizar_o_crear_sistema_atomico",
     "buscar_sistema_canonico",
     "eliminar_sistema_atomico",
+    "es_clave_rango_valida",
     "formatear_rangos_y_terminos_glosario",
     "fusionar_entrada_sistema",
     "normalizar_rango",

@@ -7,14 +7,19 @@ respeta tope por párrafo (MAX_RANGOS_POR_PARRAFO = 2) y omite encabezados, nota
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-MAX_RANGOS_POR_PARRAFO: int = 2
+MAX_RANGOS_POR_PARRAFO: int = 4
 
 _RE_HTML_SPLIT = re.compile(r'(<[^>]+>)')
 _RE_TAG_CLASS = re.compile(r'\bclass=["\']([^"\']*)["\']', re.IGNORECASE)
 _RE_TIER_CLASS = re.compile(r'\btier-[1-5]\b')
+_RE_TAG_OPEN = re.compile(r'^<(span|div|h[1-6]|svg|header)\b', re.IGNORECASE)
+_RE_TAG_CLOSE = re.compile(r'^</(span|div|h[1-6]|svg|header)\s*>$', re.IGNORECASE)
 _RE_SPAN_OPEN = re.compile(r'^<span\b', re.IGNORECASE)
 _RE_SPAN_CLOSE = re.compile(r'^</span\s*>$', re.IGNORECASE)
-_CLASES_SKIP = frozenset({"c-tag", "thought-badge", "fx-dinamico", "fx-bloque"})
+_CLASES_HARD_SKIP = frozenset({"c-tag", "thought-badge", "box-title", "special-box-title"})
+_CLASES_FX_SKIP = frozenset({"fx-dinamico", "fx-bloque"})
+_CLASES_CAJA_SOPORTADA = ("special-box", "system-box", "victoriano-box")
+_TAGS_HARD_SKIP = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "svg"})
 
 
 def _compilar_entradas_rangos(db_sitios: Optional[Dict[str, Any]]) -> List[Tuple[str, int, str, re.Pattern]]:
@@ -120,8 +125,9 @@ def aplicar_rangos_tier_en_html(
 
     partes = _RE_HTML_SPLIT.split(html)
     out: List[str] = []
-    skip_stack: List[bool] = []  # True si el <span> abierto está protegido
-    skip_depth = 0
+    depth_stack: List[Tuple[str, bool, bool]] = []  # (tag_name, is_hard, is_fx)
+    hard_skip_depth = 0
+    fx_skip_depth = 0
     usados: Set[str] = set()
     conteo = 0
     i = 0
@@ -130,45 +136,47 @@ def aplicar_rangos_tier_en_html(
     while i < n:
         tok = partes[i]
         if i % 2 == 1:
-            if _RE_SPAN_OPEN.match(tok):
+            m_open = _RE_TAG_OPEN.match(tok)
+            if m_open and not tok.rstrip().endswith("/>"):
+                tag_name = m_open.group(1).lower()
                 clases = _clases_de_tag(tok)
-                es_fx_rango = "fx-rango-poder" in clases
+                es_fx_rango = tag_name == "span" and "fx-rango-poder" in clases
                 ya_tiene_tier = any(_RE_TIER_CLASS.match(c) for c in clases)
 
-                # Enriquecimiento in-place de <span class="fx-rango-poder"> sin tier-*
-                if es_fx_rango and not ya_tiene_tier and skip_depth == 0 and (i + 2 < n) and _RE_SPAN_CLOSE.match(partes[i + 2]):
+                # BUG R1: enriquecimiento in-place permitido dentro de fx-dinamico (hard_skip_depth == 0)
+                if es_fx_rango and not ya_tiene_tier and hard_skip_depth == 0 and (i + 2 < n) and _RE_SPAN_CLOSE.match(partes[i + 2]):
                     texto_int = partes[i + 1]
                     hallado = _buscar_rango_en_texto_completo(texto_int, entradas)
                     if hallado and conteo < MAX_RANGOS_POR_PARRAFO and hallado[0] not in usados:
                         rid_h, tier_h = hallado
-                        out.append(_inyectar_tier_en_span_tag(tok, tier_h))
-                        out.append(texto_int)
-                        out.append(partes[i + 2])
+                        out.extend((_inyectar_tier_en_span_tag(tok, tier_h), texto_int, partes[i + 2]))
                         usados.add(rid_h)
                         conteo += 1
-                        i += 3
-                        continue
-                    # Si no coincide con ningún rango registrado o alcanzó el tope, dejar intacto sin anidar
-                    out.append(tok)
-                    out.append(texto_int)
-                    out.append(partes[i + 2])
+                    else:
+                        out.extend((tok, texto_int, partes[i + 2]))
                     i += 3
                     continue
 
-                protegido = bool(clases & _CLASES_SKIP) or (es_fx_rango and ya_tiene_tier)
-                skip_stack.append(protegido)
-                if protegido:
-                    skip_depth += 1
+                is_hard = tag_name in _TAGS_HARD_SKIP or bool(clases & _CLASES_HARD_SKIP) or (es_fx_rango and ya_tiene_tier)
+                is_fx = bool(clases & _CLASES_FX_SKIP)
+                depth_stack.append((tag_name, is_hard, is_fx))
+                if is_hard:
+                    hard_skip_depth += 1
+                if is_fx:
+                    fx_skip_depth += 1
                 out.append(tok)
-            elif _RE_SPAN_CLOSE.match(tok):
-                if skip_stack:
-                    if skip_stack.pop():
-                        skip_depth = max(0, skip_depth - 1)
+            elif _RE_TAG_CLOSE.match(tok):
+                if depth_stack:
+                    _, was_hard, was_fx = depth_stack.pop()
+                    if was_hard:
+                        hard_skip_depth = max(0, hard_skip_depth - 1)
+                    if was_fx:
+                        fx_skip_depth = max(0, fx_skip_depth - 1)
                 out.append(tok)
             else:
                 out.append(tok)
         else:
-            if skip_depth == 0 and conteo < MAX_RANGOS_POR_PARRAFO and tok:
+            if hard_skip_depth == 0 and fx_skip_depth == 0 and conteo < MAX_RANGOS_POR_PARRAFO and tok:
                 nuevo_seg, conteo = _envolver_texto_plano(tok, entradas, usados, conteo)
                 out.append(nuevo_seg)
             else:
@@ -181,15 +189,17 @@ def aplicar_rangos_tier_en_html(
 def aplicar_rangos_tier_capitulo(
     elementos: List[Any], db_sitios: Optional[Dict[str, Any]],
 ) -> List[Any]:
-    """Aplica resaltado/enriquecimiento de rangos tier-1..tier-5 a párrafos y diálogos del capítulo."""
+    """Aplica resaltado/enriquecimiento tier-1..5 a párrafos, diálogos y cajas temáticas."""
     entradas = _compilar_entradas_rangos(db_sitios)
     if not entradas or not elementos:
         return elementos
     for elem in elementos:
-        if getattr(elem, "tipo", None) not in ("parrafo", "dialogo"):
-            continue
+        tipo = getattr(elem, "tipo", None)
         html = getattr(elem, "contenido_html", "")
         if not html:
+            continue
+        es_caja = tipo == "html_bloque" and any(c in html for c in _CLASES_CAJA_SOPORTADA)
+        if tipo not in ("parrafo", "dialogo") and not es_caja:
             continue
         nuevo_html = aplicar_rangos_tier_en_html(html, entradas)
         if nuevo_html != html:

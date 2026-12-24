@@ -124,7 +124,7 @@ def test_02_b2_ranks_zero_state_purge_preservation_and_selective_glossary(tmp_pa
 
 
 def test_03_b2_tier_highlighting_inplace_enrichment_cap_and_skip_zones() -> None:
-    """B2: enriquece `<span class='fx-rango-poder'>` sin anidar, tope 2/párrafo y omite zonas protegidas."""
+    """B2: enriquece `<span class='fx-rango-poder'>` sin anidar, tope 4/párrafo y omite zonas protegidas."""
     db_s = {
         "rangos": {
             "rango_supremo": {"nombre_mostrar": "rango Supremo", "tier": 5, "claves": ["Rango Supremo"]},
@@ -167,7 +167,7 @@ def test_03_b2_tier_highlighting_inplace_enrichment_cap_and_skip_zones() -> None
     assert '<span class="fx-rango-poder' not in res[0].contenido_html.split("Orden del Norte")[0][-30:]
     assert "tier-" not in res[0].contenido_html.split("Orden del Norte")[1]
 
-    assert res[1].contenido_html.count("fx-rango-poder tier-") == 2
+    assert res[1].contenido_html.count("fx-rango-poder tier-") == 3
     assert res[2].contenido_html == "<h2>rango Supremo</h2>"
     assert res[3].contenido_html == '<div class="editor-note">rango Supremo</div>'
     assert '<span class="fx-rango-poder tier-1">Guardia de Hierro</span>' in res[4].contenido_html

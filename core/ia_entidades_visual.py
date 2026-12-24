@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from core.ia_entidades_visual_filtros import (
     MAX_CHARS_ATUENDO_HABITUAL,
     MAX_CHARS_EVENTO_VISUAL,
+    MAX_CHARS_GLOSARIO_ATUENDO_PERSONAJE,
     MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE,
     MAX_CHARS_GLOSARIO_VISUAL_SITIO,
     MAX_CHARS_VISUAL_BASE,
@@ -31,6 +32,7 @@ _RE_EPILOGO = re.compile(r'epilogo|epilogue')
 __all__ = [
     "MAX_CHARS_ATUENDO_HABITUAL",
     "MAX_CHARS_EVENTO_VISUAL",
+    "MAX_CHARS_GLOSARIO_ATUENDO_PERSONAJE",
     "MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE",
     "MAX_CHARS_GLOSARIO_VISUAL_SITIO",
     "MAX_CHARS_VISUAL_BASE",
@@ -50,6 +52,7 @@ __all__ = [
     "normalizar_texto_visual",
     "obtener_eventos_activos",
     "resolver_limite_capitulo_visual",
+    "resumir_atuendo_para_glosario",
     "resumir_visual_para_glosario",
     "truncar_por_palabras",
 ]
@@ -259,8 +262,16 @@ def obtener_eventos_activos(lista_raw: Any, campo_texto: str, cap_stem: Optional
     return activos[-max(0, int(limite)):] if limite > 0 else []
 
 
+def resumir_atuendo_para_glosario(entidad: Dict[str, Any]) -> str:
+    """Resumen compacto e independiente de `atuendo_habitual` para `[GLOSARIO ESTRUCTURADO]`."""
+    if not isinstance(entidad, dict) or not entidad.get("atuendo_habitual"):
+        return ""
+    atuendo = limpiar_descripcion_visual(entidad.get("atuendo_habitual"), 1000).rstrip(".…").replace("|", "/")
+    return truncar_por_palabras(atuendo, MAX_CHARS_GLOSARIO_ATUENDO_PERSONAJE)[0]
+
+
 def resumir_visual_para_glosario(entidad: Dict[str, Any], tipo: str, cap_stem: Optional[str] = None) -> str:
-    """Resumen compacto filtrado por capítulo para `[GLOSARIO ESTRUCTURADO]` (truncado único al final)."""
+    """Resumen compacto filtrado por capítulo para `[GLOSARIO ESTRUCTURADO]` (solo anatomía/escenario)."""
     if not isinstance(entidad, dict):
         return ""
     es_sitio = tipo == "sitio"
@@ -269,8 +280,6 @@ def resumir_visual_para_glosario(entidad: Dict[str, Any], tipo: str, cap_stem: O
     )
     tope_chars = MAX_CHARS_GLOSARIO_VISUAL_SITIO if es_sitio else MAX_CHARS_GLOSARIO_VISUAL_PERSONAJE
     partes = [limpiar_descripcion_visual(entidad.get(campo_base), 1000).rstrip(".…")]
-    if not es_sitio and entidad.get("atuendo_habitual"):
-        partes.append(limpiar_descripcion_visual(entidad.get("atuendo_habitual"), 1000).rstrip(".…"))
     partes.extend(a.rstrip(".…") for a in obtener_eventos_activos(entidad.get(campo_lista), campo_texto, cap_stem, 3))
     resumen = "; ".join(p for p in partes if p).replace("|", "/")
     return truncar_por_palabras(resumen, tope_chars)[0]

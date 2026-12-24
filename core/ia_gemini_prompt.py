@@ -26,7 +26,7 @@ from core.ia_gemini_config import (
     formatear_regla_notas_editor,
 )
 from core.ia_gemini_reglas import formatear_regla_ilustraciones
-from core.ia_entidades_visual import resumir_visual_para_glosario
+from core.ia_entidades_visual import resumir_atuendo_para_glosario, resumir_visual_para_glosario
 from core.ia_entidades_visual_filtros import truncar_por_palabras
 from core.ia_terminologia_glosario import formatear_rangos_y_terminos_glosario
 from core.ia_glosario_matching import (
@@ -194,7 +194,8 @@ def formatear_micro_glosario_estructurado(
         rol_breve = _limpiar_texto_breve(pdata.get("personalidad") or pdata.get("rol"), max_chars=max_rol_chars)
         alias_csv = ", ".join(aliases) if aliases else "-"
         vis_p = resumir_visual_para_glosario(pdata, "personaje", nombre_capitulo)
-        extra_p = f" | visual={vis_p}" if vis_p else ""
+        atu_p = resumir_atuendo_para_glosario(pdata)
+        extra_p = (f" | visual={vis_p}" if vis_p else "") + (f" | atuendo={atu_p}" if atu_p else "")
         lineas.append(f"- id={pid} | nombre={nombre} | genero={genero} | alias={alias_csv} | rol={rol_breve}{extra_p}")
         meta_p[pid] = {"nombre": nombre, "genero": genero, "alias": aliases, "rol": rol_breve}
 

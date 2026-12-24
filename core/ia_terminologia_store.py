@@ -11,25 +11,27 @@ from core.ia_glosario_matching import normalizar_busqueda
 from core.repositorio_io import leer_y_actualizar_json_atomico
 
 MAX_CLAVES_SISTEMA = 12
+_RE_NOMBRE_CODIGO_RANGO = re.compile(r'^(?:rango|rank|grado|nivel|tier)\s+[a-z0-9]{1,3}$', re.IGNORECASE)
+
+
+def es_clave_rango_valida(texto: Any) -> bool:
+    """Rechaza tokens ambiguos de 1–2 chars (`A`, `S`, `SS`) aceptando claves compuestas (`rango A`, `S-Rank`)."""
+    return len(re.sub(r'[^a-z0-9]+', '', normalizar_busqueda(texto))) >= 3
 
 
 def _clamp_tier(valor: Any, defecto: int = 1) -> int:
-    try:
-        return max(1, min(5, int(valor)))
-    except (TypeError, ValueError):
-        return defecto
+    try: return max(1, min(5, int(valor)))
+    except (TypeError, ValueError): return defecto
 
 
-def _fusionar_lista_unica(existentes: Iterable[str], nuevas: Iterable[str]) -> Tuple[List[str], bool]:
+def _fusionar_lista_unica(existentes: Iterable[str], nuevas: Iterable[str], validar_fn: Optional[Callable[[Any], bool]] = None) -> Tuple[List[str], bool]:
     salida = list(existentes)
     vistos = {normalizar_busqueda(x) for x in salida if normalizar_busqueda(x)}
     cambio = False
     for c in nuevas:
         cn = normalizar_busqueda(c)
-        if cn and cn not in vistos and len(salida) < MAX_CLAVES_SISTEMA:
-            salida.append(c)
-            vistos.add(cn)
-            cambio = True
+        if cn and cn not in vistos and (validar_fn is None or validar_fn(c)) and len(salida) < MAX_CLAVES_SISTEMA:
+            salida.append(c); vistos.add(cn); cambio = True
     return salida, cambio
 
 
@@ -77,46 +79,41 @@ def formatear_rangos_y_terminos_glosario(
     return lineas, meta_r, meta_t
 
 
-def buscar_sistema_canonico(
-    mapa: Any, seccion: str, item_id: str, datos_norm: Dict[str, Any],
-) -> Optional[str]:
+def buscar_sistema_canonico(mapa: Any, seccion: str, item_id: str, datos_norm: Dict[str, Any]) -> Optional[str]:
     """Localiza una entrada existente por slug exacto, nombre canónico o solapamiento de claves (>= 3 chars)."""
-    if not isinstance(mapa, dict) or not mapa:
-        return None
-    if item_id in mapa and isinstance(mapa[item_id], dict):
-        return item_id
+    if not isinstance(mapa, dict) or not mapa: return None
+    if item_id in mapa and isinstance(mapa[item_id], dict): return item_id
     etiqueta_key = "nombre_mostrar" if seccion == "rangos" else "termino_es"
     claves_key = "claves" if seccion == "rangos" else "claves_origen"
     cand_nom = normalizar_busqueda(datos_norm.get(etiqueta_key))
     cand_keys = {k for c in (datos_norm.get(claves_key) or []) if len(k := normalizar_busqueda(c)) >= 3}
     for eid in sorted(mapa.keys()):
         pdata = mapa.get(eid)
-        if not isinstance(pdata, dict):
-            continue
+        if not isinstance(pdata, dict): continue
         prev_nom = normalizar_busqueda(pdata.get(etiqueta_key))
         prev_keys = {k for c in (pdata.get(claves_key) or []) if len(k := normalizar_busqueda(c)) >= 3}
-        if (
-            (len(cand_nom) >= 3 and cand_nom == prev_nom)
-            or bool(cand_keys & prev_keys)
-            or (len(cand_nom) >= 3 and cand_nom in prev_keys)
-            or (len(prev_nom) >= 3 and prev_nom in cand_keys)
-        ):
+        if (len(cand_nom) >= 3 and (cand_nom == prev_nom or cand_nom in prev_keys)) or bool(cand_keys & prev_keys) or (len(prev_nom) >= 3 and prev_nom in cand_keys):
             return eid
     return None
 
 
-def fusionar_entrada_sistema(
-    prev: Dict[str, Any], datos_norm: Dict[str, Any], seccion: str,
-) -> Tuple[Dict[str, Any], bool]:
-    """Fusiona claves únicas y mejora `tier` (solo rangos) retornando `(entrada, hubo_cambio)`."""
-    claves_key = "claves" if seccion == "rangos" else "claves_origen"
-    claves_f, hubo_c = _fusionar_lista_unica(prev.get(claves_key) or [], datos_norm.get(claves_key) or [])
-    merged = {**prev, claves_key: claves_f}
-    if seccion == "rangos":
+def fusionar_entrada_sistema(prev: Dict[str, Any], datos_norm: Dict[str, Any], seccion: str) -> Tuple[Dict[str, Any], bool]:
+    """Fusiona claves únicas y enriquece `tier`/`nombre_mostrar` (solo rangos) retornando `(entrada, hubo_cambio)`."""
+    es_rango = seccion == "rangos"
+    claves_key = "claves" if es_rango else "claves_origen"
+    nuevas = list(datos_norm.get(claves_key) or [])
+    merged = dict(prev)
+    if es_rango:
+        prev_nom, in_nom = str(prev.get("nombre_mostrar") or "").strip(), str(datos_norm.get("nombre_mostrar") or "").strip()
+        nuevas = [x for x in (prev_nom, in_nom, *nuevas) if x]
+        if prev_nom and in_nom and _RE_NOMBRE_CODIGO_RANGO.match(prev_nom) and not _RE_NOMBRE_CODIGO_RANGO.match(in_nom) and es_clave_rango_valida(in_nom):
+            merged["nombre_mostrar"] = in_nom
+    claves_f, hubo_c = _fusionar_lista_unica(prev.get(claves_key) or [], nuevas, validar_fn=es_clave_rango_valida if es_rango else None)
+    merged[claves_key] = claves_f
+    if es_rango:
+        if merged.get("nombre_mostrar") != prev.get("nombre_mostrar"): hubo_c = True
         tier_prev, tier_new = _clamp_tier(prev.get("tier"), 1), _clamp_tier(datos_norm.get("tier"), 1)
-        if tier_new > tier_prev:
-            merged["tier"] = tier_new
-            hubo_c = True
+        if tier_new > tier_prev: merged["tier"] = tier_new; hubo_c = True
     return merged, hubo_c
 
 

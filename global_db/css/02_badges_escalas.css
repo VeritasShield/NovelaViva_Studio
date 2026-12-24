@@ -220,6 +220,17 @@ span.escala-grito {
   text-shadow: 0 0 11px rgba(248, 113, 113, 0.5), 0 0 4px rgba(251, 191, 36, 0.6);
 }
 
+.fx-dinamico .fx-rango-poder.tier-1,
+.fx-dinamico .fx-rango-poder.tier-2,
+.fx-dinamico .fx-rango-poder.tier-3,
+.fx-dinamico .fx-rango-poder.tier-4,
+.fx-dinamico .fx-rango-poder.tier-5 {
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+}
+
 @media print {
   .fx-rango-poder.tier-1,
   .fx-rango-poder.tier-2,
